@@ -78,14 +78,24 @@ export async function getListingDetail(id: string) {
 }
 
 export async function getMyListings(ownerId: string) {
+  return (await getMyListingsWithArchive(ownerId)).listings;
+}
+
+/**
+ * Mis anuncios, separando los cerrados que he archivado (no salen en la lista
+ * principal; se pueden ver y devolver desde «Archivados»).
+ */
+export async function getMyListingsWithArchive(ownerId: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("listings")
-    .select(`${CARD_COLUMNS}, status, updated_at`)
-    .eq("owner_id", ownerId)
-    .order("updated_at", { ascending: false });
-  if (error) throw error;
-  return data ?? [];
+  const [list, archives] = await Promise.all([
+    supabase.from("listings").select(`${CARD_COLUMNS}, status, updated_at`).eq("owner_id", ownerId).order("updated_at", { ascending: false }),
+    supabase.from("listing_archives").select("listing_id").eq("owner_id", ownerId),
+  ]);
+  if (list.error) throw list.error;
+  // Si falla la lectura del archivo, se enseña todo: mejor de más que esconder un anuncio.
+  const archived = new Set((archives.data ?? []).map((a) => a.listing_id));
+  const all = list.data ?? [];
+  return { listings: all.filter((l) => !archived.has(l.id)), archived: all.filter((l) => archived.has(l.id)) };
 }
 
 export async function getOwnListingForEdit(id: string, ownerId: string) {

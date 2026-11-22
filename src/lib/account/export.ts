@@ -15,7 +15,7 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
   const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
-      supabase.from("listings").select("*, address:listing_addresses(address_line, floor_door, postal_code)").eq("owner_id", uid),
+      supabase.from("listings").select("*, address:listing_addresses(address_line, floor_door, postal_code), archive:listing_archives(archived_at)").eq("owner_id", uid),
       supabase.from("interests").select("id, listing_id, from_user, status, message, created_at, updated_at"),
       supabase.from("messages").select("id, interest_id, body, created_at").eq("sender_id", uid),
       supabase.from("stays").select("*").or(`host_id.eq.${uid},guest_id.eq.${uid}`),

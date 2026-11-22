@@ -204,6 +204,34 @@ export async function setListingStatus(id: string, status: ListingStatus): Promi
   return { ok: true };
 }
 
+/**
+ * Archivar un anuncio cerrado: solo lo quita de «Mis anuncios». El anuncio no
+ * cambia (sigue cerrado) y sus contratos, estancias y reseñas no se tocan.
+ * La BD solo deja archivar anuncios propios y cerrados (RLS de listing_archives).
+ */
+export async function archiveListing(id: string): Promise<SaveResult> {
+  const ctx = await requireOwnListing(id);
+  if (!ctx) return NOT_FOUND;
+  if (ctx.listing.status !== "closed") return { ok: false, message: "Solo se pueden archivar anuncios cerrados." };
+  const { error } = await ctx.supabase.from("listing_archives").upsert(
+    { listing_id: id, owner_id: ctx.user.id },
+    { onConflict: "listing_id", ignoreDuplicates: true },
+  );
+  if (error) return { ok: false, message: "No hemos podido archivar el anuncio." };
+  revalidatePath("/mis-anuncios");
+  return { ok: true };
+}
+
+/** Devolver a la lista un anuncio archivado. */
+export async function unarchiveListing(id: string): Promise<SaveResult> {
+  const ctx = await requireOwnListing(id);
+  if (!ctx) return NOT_FOUND;
+  const { error } = await ctx.supabase.from("listing_archives").delete().eq("listing_id", id);
+  if (error) return { ok: false, message: "No hemos podido devolverlo a la lista." };
+  revalidatePath("/mis-anuncios");
+  return { ok: true };
+}
+
 export async function deleteDraft(id: string): Promise<SaveResult> {
   const ctx = await requireOwnListing(id);
   if (!ctx) return NOT_FOUND;

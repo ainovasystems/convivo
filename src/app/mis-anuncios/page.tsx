@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { MyListingActions } from "@/components/listings/my-listing-actions";
 import { getCurrentUser } from "@/lib/auth";
 import { KIND_LABELS, priceText, STATUS_LABELS, type ListingStatus } from "@/lib/listings/options";
-import { getMyListings } from "@/lib/listings/queries";
+import { getMyListingsWithArchive } from "@/lib/listings/queries";
 
 export const metadata: Metadata = { title: "Mis anuncios", robots: { index: false } };
 
@@ -19,7 +19,7 @@ const STATUS_STYLE: Record<ListingStatus, string> = {
 export default async function MyListingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/mis-anuncios");
-  const listings = await getMyListings(user.id);
+  const { listings, archived } = await getMyListingsWithArchive(user.id);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:py-12">
@@ -57,10 +57,31 @@ export default async function MyListingsPage() {
         </ul>
       ) : (
         <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-          <p className="font-medium">Todavía no has publicado nada.</p>
+          <p className="font-medium">{archived.length ? "No tienes anuncios en la lista." : "Todavía no has publicado nada."}</p>
           <p className="mt-1 text-sm text-muted">Publica una habitación, un piso o cuenta lo que buscas.</p>
         </div>
       )}
+      {archived.length ? (
+        <details className="rounded-2xl border border-border p-4" data-testid="archived-listings">
+          <summary className="cursor-pointer font-semibold">Archivados ({archived.length})</summary>
+          <p className="mt-2 text-sm text-muted">
+            Anuncios cerrados que has quitado de la lista. Siguen existiendo tal cual, igual que sus contratos y reseñas.
+          </p>
+          <ul className="mt-3 space-y-3">
+            {archived.map((l) => (
+              <li key={l.id} className="space-y-2 rounded-2xl bg-surface p-3">
+                <div>
+                  <p className="text-sm text-muted">{KIND_LABELS[l.kind]}</p>
+                  <Link href={`/anuncios/${l.id}`} className="font-semibold hover:text-brand">
+                    {l.title}
+                  </Link>
+                </div>
+                <MyListingActions id={l.id} status={l.status} title={l.title} archived />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

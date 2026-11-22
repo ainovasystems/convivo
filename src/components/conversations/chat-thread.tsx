@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { markRead, sendMessage, type SentMessage } from "@/app/mensajes/actions";
 import { buttonClass } from "@/components/ui/submit-button";
 import { inputClass } from "@/components/ui/field";
+import { shouldSendOnEnter } from "@/lib/conversations/keys";
 import { createClient } from "@/lib/supabase/client";
 
 // Siempre en hora de España: el servidor (UTC) y el navegador tienen que pintar lo
@@ -90,10 +91,21 @@ export function ChatThread({
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
 
+  // Enter envía en escritorio (ratón o panel táctil); en el móvil, Enter es salto de línea.
+  const [sendOnEnter, setSendOnEnter] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: fine)");
+    setSendOnEnter(mq.matches);
+    const onChange = () => setSendOnEnter(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const body = draft.trim();
-    if (!body) return;
+    // Con Enter es fácil pulsar dos veces: no se envía otro mientras sale el anterior.
+    if (!body || pending) return;
     setError(null);
     start(async () => {
       const r = await sendMessage(interestId, body);
@@ -161,11 +173,15 @@ export function ChatThread({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(e);
+              if (shouldSendOnEnter(e, sendOnEnter)) submit(e);
             }}
             className={inputClass}
             placeholder="Escribe un mensaje…"
+            aria-describedby="chat-keys"
           />
+          <p id="chat-keys" className="hidden text-xs text-muted pointer-fine:block">
+            Enter para enviar · Mayús + Enter para saltar de línea
+          </p>
           {error ? (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">
               {error}
@@ -181,3 +197,4 @@ export function ChatThread({
     </section>
   );
 }
+

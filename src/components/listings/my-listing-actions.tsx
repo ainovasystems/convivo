@@ -3,12 +3,22 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { deleteDraft, duplicateListing, setListingStatus } from "@/app/publicar/actions";
+import { archiveListing, deleteDraft, duplicateListing, setListingStatus, unarchiveListing } from "@/app/publicar/actions";
 import type { ListingStatus } from "@/lib/listings/options";
 
 const btn = "rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:border-brand disabled:opacity-50";
 
-export function MyListingActions({ id, status, title }: { id: string; status: ListingStatus; title: string }) {
+export function MyListingActions({
+  id,
+  status,
+  title,
+  archived = false,
+}: {
+  id: string;
+  status: ListingStatus;
+  title: string;
+  archived?: boolean;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -52,6 +62,16 @@ export function MyListingActions({ id, status, title }: { id: string; status: Li
         <button type="button" className={btn} disabled={pending} onClick={() => run(() => duplicateListing(id))}>
           Duplicar
         </button>
+        {status === "closed" && !archived ? (
+          <button type="button" className={btn} disabled={pending} onClick={() => run(() => archiveListing(id))}>
+            Archivar
+          </button>
+        ) : null}
+        {archived ? (
+          <button type="button" className={btn} disabled={pending} onClick={() => run(() => unarchiveListing(id))}>
+            Devolver a la lista
+          </button>
+        ) : null}
         {status === "draft" ? (
           <button
             type="button"
