@@ -184,3 +184,18 @@ describe("solicitud de retirada de una reseña propia (I11)", () => {
     expect(no.text).toContain("La reseña es veraz");
   });
 });
+
+describe("registro: tras un error, las casillas siguen marcadas (auditoría 4A, menor 1)", () => {
+  beforeEach(() => signUpMock.mockReset());
+
+  it("devuelve lo marcado para volver a marcarlo, nunca la contraseña", async () => {
+    // Contraseña demasiado corta: error del servidor.
+    const r = await signUp(initialFormState, form({ displayName: "Lucía", email: "lucia@example.com", password: "corta", isAdult: "on", acceptTerms: "on" }));
+    expect(r.status).toBe("error");
+    expect(r.values).toMatchObject({ isAdult: "on", acceptTerms: "on", email: "lucia@example.com" });
+    expect(r.values).not.toHaveProperty("password");
+    // Sin marcar, vuelven sin marcar.
+    const sin = await signUp(initialFormState, form({ displayName: "Lucía", email: "lucia@example.com", password: "corta" }));
+    expect(sin.values).toMatchObject({ isAdult: "", acceptTerms: "" });
+  });
+});
