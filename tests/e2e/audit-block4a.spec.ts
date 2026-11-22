@@ -75,7 +75,8 @@ test.describe("arreglos de la auditoría 4A", () => {
     const { data: seed } = await admin.from("listings").select("*").eq("id", CLOSED_SEED_LISTING).single();
     expect(seed).toBeTruthy();
     const title = `Cerrado para archivar ${Date.now()}`;
-    const { id: _id, created_at: _c, updated_at: _u, published_at: _p, ...copy } = seed!;
+    const copy: Record<string, unknown> = { ...seed! };
+    for (const k of ["id", "created_at", "updated_at", "published_at"]) delete copy[k];
     const { error } = await admin.from("listings").insert({ ...copy, owner_id: owner, title, photos: [], status: "closed" });
     expect(error).toBeNull();
 
