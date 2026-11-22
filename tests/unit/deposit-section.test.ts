@@ -117,8 +117,9 @@ describe("apartado «Fianza»", () => {
     for (const landlord of [true, false]) {
       const html = render(view(justDeclared), { landlord });
       expect(html).toContain("Pendiente de confirmar");
-      expect(html).toContain("Pendiente de que el casero confirme la fecha de llaves");
-      expect(html).not.toMatch(/no la ha confirmado|el casero no ha confirmado/);
+      // Al casero (o casera) se le habla en segunda persona (auditoría 4A, menor 23).
+      expect(html).toContain(landlord ? "Pendiente de que confirmes la fecha de llaves" : "Pendiente de que el casero confirme la fecha de llaves");
+      expect(html).not.toMatch(/no la ha confirmado|el casero no ha confirmado|no la has confirmado|No has confirmado/);
       expect(html).not.toContain("Preparar el paquete de pruebas");
       expect(html).not.toMatch(/se dará por confirmada|se da por confirmada/);
     }
@@ -126,7 +127,10 @@ describe("apartado «Fianza»", () => {
     // A los 7 días de registrarla (y pasado el mes desde la fecha declarada) ya sí.
     const weekAgo = { keys_declared_on: day(-45), keys_declared_at: new Date(Date.now() - 7 * 86_400_000 - 60_000).toISOString() };
     expect(render(view(weekAgo), { landlord: false })).toContain("Preparar el paquete de pruebas");
-    expect(render(view(weekAgo), { landlord: true })).toContain("el casero no la ha confirmado");
+    const landlordView = render(view(weekAgo), { landlord: true });
+    expect(landlordView).toContain("y no la has confirmado");
+    expect(landlordView).not.toMatch(/el casero no/);
+    expect(render(view(weekAgo), { landlord: false })).toContain("el casero no la ha confirmado");
   });
 
   it("liquidación de salida: se ofrece al casero con el inventario de salida bloqueado; el inquilino solo espera", () => {
@@ -165,7 +169,7 @@ describe("apartado «Fianza»", () => {
       const html = render(view(row), { landlord });
       expect(html).toContain("Quedan 5 días");
       expect(html).toContain("art. 36.4 LAU");
-      expect(html).toContain("Confirmada por el casero");
+      expect(html).toContain(landlord ? "Confirmada por ti" : "Confirmada por el casero");
       expect(html).not.toContain("Preparar el paquete de pruebas");
     }
   });

@@ -59,6 +59,13 @@ const WHY: Record<PersonalDataContext, string> = {
 export const SENSITIVE_DATA_NOTICE =
   "No escribas sobre la salud, la religión, el origen racial o étnico, la orientación o la vida sexual, la ideología política o sindical ni los antecedentes penales de nadie. Si lo haces, la reseña puede ocultarse.";
 
+/**
+ * Pista para los textos libres del contrato que solo ven las dos partes
+ * (cláusulas adicionales, concepto de las partidas de la liquidación y notas
+ * del inventario). Solo avisa: no se bloquea nada (decidido en la planificación).
+ */
+export const PRIVATE_TEXT_HINT = "No pongas teléfonos, IBAN ni datos personales de terceros.";
+
 /** Hint breve y visible para anticiparlo en los formularios. */
 export const PERSONAL_DATA_HINT = "No incluyas teléfonos, emails ni direcciones exactas: usa el chat.";
 

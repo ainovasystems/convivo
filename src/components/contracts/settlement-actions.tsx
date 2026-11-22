@@ -16,6 +16,7 @@ import {
 import { inputClass, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 import { CONFIRM_NOTICE } from "@/lib/contracts/settlement";
+import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
 
 /** Ejecuta una acción y refresca la página con lo que confirmó el servidor. */
 function useSettlementAction() {
@@ -105,7 +106,16 @@ export function AddItemForm({ settlementId, candidates }: { settlementId: string
           </select>
         </div>
       ) : null}
-      <TextField id="settlement-concept" label="Concepto" maxLength={120} required value={concept} onChange={(e) => setConcept(e.target.value)} error={result?.errors?.concept} />
+      <TextField
+        id="settlement-concept"
+        label="Concepto"
+        maxLength={120}
+        required
+        value={concept}
+        onChange={(e) => setConcept(e.target.value)}
+        hint={PRIVATE_TEXT_HINT}
+        error={result?.errors?.concept}
+      />
       <TextField
         id="settlement-amount"
         label="Importe en €"

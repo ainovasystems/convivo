@@ -23,6 +23,20 @@ export const metadata: Metadata = { title: "Contrato", robots: { index: false } 
 const STATUS_LABELS = { draft: "Borrador", sent: "Pendiente de firma", signed: "Firmado", cancelled: "Cancelado" } as const;
 const dateTime = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Madrid" });
 
+const cancelDate = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Madrid" });
+
+/** Quién canceló el contrato y cuándo (auditoría, menor 22). */
+function cancelledText(
+  c: { cancelled_at: string | null; cancelled_by: string | null; landlord_id: string; landlord?: { display_name: string } | null; tenant?: { display_name: string } | null },
+  me: string,
+): string {
+  const when = c.cancelled_at ? ` el ${cancelDate.format(new Date(c.cancelled_at))}` : "";
+  if (!c.cancelled_by) return `Este contrato se canceló${when}.`;
+  if (c.cancelled_by === me) return `Cancelaste este contrato${when}.`;
+  const who = (c.cancelled_by === c.landlord_id ? c.landlord?.display_name : c.tenant?.display_name) || "La otra parte";
+  return `${who} canceló este contrato${when}.`;
+}
+
 export default async function ContractPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getCurrentUser();
@@ -115,7 +129,9 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
               <DepositGuide province={c.listing?.province ?? null} deposit={Number(terms.deposit ?? 0)} />
             ) : null}
             {c.status === "cancelled" ? (
-              <p className="rounded-2xl bg-surface p-4 text-sm text-muted">Este contrato se canceló y ya no se puede firmar.</p>
+              <p className="rounded-2xl bg-surface p-4 text-sm text-muted" data-testid="contract-cancelled">
+                {cancelledText(c, user.id)} Ya no se puede firmar.
+              </p>
             ) : null}
             <section aria-label="Registro de firmas" className="space-y-2 rounded-3xl border border-border p-5 text-sm">
               <h2 className="font-bold">Registro de firmas</h2>

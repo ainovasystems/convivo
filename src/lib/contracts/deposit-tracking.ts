@@ -161,18 +161,30 @@ export function keysAreConfirmed(row: DepositRow): boolean {
   return Boolean(row.keys_confirmed_at);
 }
 
-/** «Quedan 12 días», «Vence hoy», «Venció hace 4 días». */
-export function clockSentence(clock: DepositClock): string {
+/**
+ * «Quedan 12 días», «Vence hoy», «Venció hace 4 días». Con `viewer` =
+ * "landlord" se habla a quien lo lee (el casero o la casera): «no la has
+ * confirmado», sin tercera persona ni género (auditoría, menor 23).
+ */
+export function clockSentence(clock: DepositClock, opts: { viewer?: "landlord" | "tenant"; otherName?: string } = {}): string {
+  const landlord = opts.viewer === "landlord";
+  const tenantName = opts.otherName || "la otra parte";
   switch (clock.state) {
     case "not_started":
       return "El plazo empieza cuando se confirme la entrega de llaves.";
     case "unconfirmed_pending":
       // Sin plazos que suenen a confirmación automática: Hommie nunca la da por confirmada (decisión 68).
-      return "Pendiente de que el casero confirme la fecha de llaves: la declaración se acaba de registrar. Hommie no la da nunca por confirmada.";
+      return landlord
+        ? "Pendiente de que confirmes la fecha de llaves: la declaración se acaba de registrar. Hommie no la da nunca por confirmada."
+        : "Pendiente de que el casero confirme la fecha de llaves: la declaración se acaba de registrar. Hommie no la da nunca por confirmada.";
     case "unconfirmed":
-      return `El casero no ha confirmado la fecha de llaves. Si no la confirma, el inquilino podrá descargar el paquete de pruebas pasado el ${formatDay(clock.dueOn)} (un mes desde la fecha declarada).`;
+      return landlord
+        ? `No has confirmado la fecha de llaves. Si no la confirmas, ${tenantName} podrá descargar el paquete de pruebas pasado el ${formatDay(clock.dueOn)} (un mes desde la fecha declarada).`
+        : `El casero no ha confirmado la fecha de llaves. Si no la confirma, el inquilino podrá descargar el paquete de pruebas pasado el ${formatDay(clock.dueOn)} (un mes desde la fecha declarada).`;
     case "unconfirmed_overdue":
-      return `Ha pasado un mes desde la fecha declarada (${formatDay(clock.dueOn)}) y el casero no la ha confirmado.`;
+      return landlord
+        ? `Ha pasado un mes desde la fecha declarada (${formatDay(clock.dueOn)}) y no la has confirmado.`
+        : `Ha pasado un mes desde la fecha declarada (${formatDay(clock.dueOn)}) y el casero no la ha confirmado.`;
     case "running":
     case "closing":
       if (clock.daysLeft === 0) return `Vence hoy (${formatDay(clock.dueOn)}).`;
@@ -180,7 +192,9 @@ export function clockSentence(clock: DepositClock): string {
     case "overdue":
       return `Venció el ${formatDay(clock.dueOn)} (hace ${clock.daysLate === 1 ? "1 día" : `${clock.daysLate} días`}).`;
     case "awaiting_tenant":
-      return `Devolución marcada; falta que la confirme el inquilino. El plazo terminaba el ${formatDay(clock.dueOn)}.`;
+      return landlord
+        ? `Devolución marcada; falta que la confirme ${tenantName}. El plazo terminaba el ${formatDay(clock.dueOn)}.`
+        : `Devolución marcada; falta que la confirme el inquilino. El plazo terminaba el ${formatDay(clock.dueOn)}.`;
     case "done":
       return "Devolución confirmada por las dos partes.";
   }

@@ -58,7 +58,9 @@ export function ContractSign({
           </button>
         </>
       ) : (
-        <p className="font-semibold">Ya has firmado. Falta que firme la otra parte.</p>
+        <p role="status" className="font-semibold">
+          Ya has firmado. Falta que firme la otra parte.
+        </p>
       )}
       {result?.message ? (
         <p role={result.ok ? "status" : "alert"} className={"text-sm " + (result.ok ? "text-emerald-800" : "text-red-700")}>

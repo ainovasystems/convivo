@@ -146,7 +146,8 @@ export async function signContract(id: string, input: unknown): Promise<Contract
       );
     }
   }
-  return { ok: true, message: data?.status === "signed" ? "Contrato firmado por las dos partes." : "Has firmado. Falta la otra parte." };
+  // Si falta la otra parte, la pantalla ya lo dice («Ya has firmado…»): sin una segunda frase casi igual (menor 21).
+  return data?.status === "signed" ? { ok: true, message: "Contrato firmado por las dos partes." } : { ok: true };
 }
 
 export async function cancelContract(id: string): Promise<ContractResult> {

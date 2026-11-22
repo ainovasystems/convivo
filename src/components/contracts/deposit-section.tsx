@@ -119,24 +119,24 @@ export function DepositSection({
         <Step
           n={2}
           title="Entrega de llaves"
-          state={keysConfirmed ? "Confirmada por el casero" : keysDeclared ? KEYS_UNCONFIRMED_LABEL : "Sin declarar"}
+          state={keysConfirmed ? (isLandlord ? "Confirmada por ti" : "Confirmada por el casero") : keysDeclared ? KEYS_UNCONFIRMED_LABEL : "Sin declarar"}
         >
           {keysConfirmed && row.keys_declared_on ? (
             <p>
-              Llaves entregadas el {formatDay(row.keys_declared_on)}, confirmadas por el casero
+              Llaves entregadas el {formatDay(row.keys_declared_on)}, {isLandlord ? "fecha que confirmaste" : "confirmadas por el casero"}
               {row.keys_confirmed_at ? ` el ${dateTime.format(new Date(row.keys_confirmed_at))}` : ""}.
             </p>
           ) : keysDeclared && row.keys_declared_on && row.keys_declared_at ? (
             <>
               <p>
-                {isLandlord ? "Tu inquilino declara" : "Has declarado"} que se entregaron el {formatDay(row.keys_declared_on)}.{" "}
+                {isLandlord ? `${otherName} declara` : "Has declarado"} que se entregaron el {formatDay(row.keys_declared_on)}.{" "}
                 <strong>{KEYS_UNCONFIRMED_LABEL}</strong>: registrada el {dateTime.format(new Date(row.keys_declared_at))}.
               </p>
               <p className="text-muted">{KEYS_UNCONFIRMED_NOTE}</p>
               {isLandlord ? (
                 <>
                   <p className="text-muted">
-                    Mientras no la confirmes te llegarán recordatorios en la app y por email. Si la fecha no es correcta, habladlo en la conversación: tu inquilino puede
+                    Mientras no la confirmes te llegarán recordatorios en la app y por email. Si la fecha no es correcta, habladlo en la conversación: {otherName} puede
                     corregirla mientras no la confirmes.
                   </p>
                   <ConfirmKeysButton contractId={contractId} />
@@ -176,7 +176,7 @@ export function DepositSection({
                     : undefined
           }
         >
-          <p className={clock.state === "overdue" || clock.state === "unconfirmed_overdue" ? "font-semibold text-red-700" : undefined}>{clockSentence(clock)}</p>
+          <p className={clock.state === "overdue" || clock.state === "unconfirmed_overdue" ? "font-semibold text-red-700" : undefined}>{clockSentence(clock, { viewer: isLandlord ? "landlord" : "tenant", otherName })}</p>
           <p className="text-muted">{RETURN_DEADLINE_TEXT}</p>
         </Step>
 
@@ -184,13 +184,19 @@ export function DepositSection({
           {row.status === "returned" && row.return_marked_on ? (
             <p>
               Devuelta el {formatDay(row.return_marked_on)}
-              {row.returned_amount !== null ? <> · importe indicado por el casero: <strong>{formatMoney(row.returned_amount)}</strong></> : null} y confirmada por el inquilino. El registro ya
+              {row.returned_amount !== null ? (
+                <>
+                  {" "}
+                  · importe indicado {isLandlord ? "por ti" : "por el casero"}: <strong>{formatMoney(row.returned_amount)}</strong>
+                </>
+              ) : null}{" "}
+              y confirmada {isLandlord ? `por ${otherName}` : "por ti"}. El registro ya
               no se puede cambiar.
             </p>
           ) : returnAwaitingTenant && row.return_marked_on ? (
             <>
               <p>
-                El casero marcó la fianza como devuelta el {formatDay(row.return_marked_on)}
+                {isLandlord ? "Marcaste" : "El casero marcó"} la fianza como devuelta el {formatDay(row.return_marked_on)}
                 {row.returned_amount !== null ? <> · importe indicado: <strong>{formatMoney(row.returned_amount)}</strong></> : null}.
               </p>
               {isLandlord ? <p className="text-muted">Falta que {otherName} confirme que la ha recibido.</p> : <RespondReturn contractId={contractId} />}
@@ -222,7 +228,7 @@ export function DepositSection({
                       : `${otherName} está preparando la liquidación.`
                     : view.settlement.status === "sent"
                       ? isLandlord
-                        ? "Esperando la respuesta de tu inquilino."
+                        ? `Esperando la respuesta de ${otherName}.`
                         : "Tienes que responder a cada partida."
                       : "Respondida: falta que las dos partes la confirmen."}
               </p>

@@ -27,6 +27,8 @@ import {
 } from "@/lib/contracts/inventory";
 import type { InventoryItemView } from "@/lib/contracts/inventory-queries";
 import { compressImage } from "@/lib/images/compress";
+import { skippedPhotosText } from "@/lib/images/photo-texts";
+import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
 import { createClient } from "@/lib/supabase/client";
 
 const CONDITION_TONE: Record<ItemCondition, string> = {
@@ -286,7 +288,7 @@ export function InventoryEditor(props: Props) {
   );
 }
 
-function AddItemForm({ contractId, inventoryId, onDone }: Props & { onDone: () => void }) {
+function AddItemForm({ contractId, inventoryId, items, onDone }: Props & { onDone: () => void }) {
   const [area, setArea] = useState("");
   const [name, setName] = useState("");
   const [condition, setCondition] = useState<ItemCondition | "">("good");
@@ -296,6 +298,15 @@ function AddItemForm({ contractId, inventoryId, onDone }: Props & { onDone: () =
   const [result, setResult] = useState<InventoryResult | null>(null);
   const [pending, startTransition] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  // Al aparecer el elemento nuevo en la lista, la página crece por encima del
+  // formulario: se vuelve a dejar el botón (y su aviso) a la vista.
+  const justAdded = useRef(false);
+  useEffect(() => {
+    if (!justAdded.current) return;
+    justAdded.current = false;
+    submitRef.current?.scrollIntoView({ block: "nearest" });
+  }, [items.length]);
   const photosRef = useRef(photos);
   photosRef.current = photos;
 
@@ -312,10 +323,12 @@ function AddItemForm({ contractId, inventoryId, onDone }: Props & { onDone: () =
     if (!files?.length) return;
     const room = MAX_ITEM_PHOTOS - photos.length;
     const selected = Array.from(files).slice(0, room);
+    const skipped = skippedPhotosText(files.length - selected.length, MAX_ITEM_PHOTOS);
     setUploading(true);
     setResult(null);
     const { added, failed } = await uploadInventoryPhotos(selected, contractId, inventoryId);
-    if (failed) setResult({ ok: false, message: UPLOAD_FAILED });
+    if (failed) setResult({ ok: false, message: [UPLOAD_FAILED, skipped].filter(Boolean).join(" ") });
+    else if (skipped) setResult({ ok: true, message: skipped });
     setPhotos((p) => [...p, ...added]);
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
@@ -329,13 +342,15 @@ function AddItemForm({ contractId, inventoryId, onDone }: Props & { onDone: () =
   function submit() {
     startTransition(async () => {
       const r = await addInventoryItem(inventoryId, { area, name, condition, notes, photos: photos.map((p) => p.path) });
-      setResult(r);
+      // El aviso dice qué se ha añadido y sale junto al botón, no al final de la página (menor 26).
+      setResult(r.ok ? { ...r, message: `«${name.trim()}» añadido en ${area.trim()}.` } : r);
       if (r.ok) {
         photosRef.current = [];
         setPhotos([]);
         setName("");
         setNotes("");
         setCondition("good");
+        justAdded.current = true;
         onDone();
       }
     });
@@ -391,7 +406,7 @@ function AddItemForm({ contractId, inventoryId, onDone }: Props & { onDone: () =
         maxLength={500}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        hint="Por ejemplo: «arañazo en la puerta izquierda» o «faltan dos tornillos»."
+        hint={`Por ejemplo: «arañazo en la puerta izquierda» o «faltan dos tornillos». ${PRIVATE_TEXT_HINT}`}
         error={result?.errors?.notes}
       />
       <div className="space-y-2">
@@ -430,10 +445,12 @@ function AddItemForm({ contractId, inventoryId, onDone }: Props & { onDone: () =
           </div>
         ) : null}
       </div>
-      <button type="submit" className={buttonClass} disabled={pending || uploading}>
-        {pending ? "Guardando…" : "Añadir al inventario"}
-      </button>
-      <Message result={result} />
+      <div className="space-y-2">
+        <button ref={submitRef} type="submit" className={buttonClass} disabled={pending || uploading}>
+          {pending ? "Guardando…" : "Añadir al inventario"}
+        </button>
+        <Message result={result} />
+      </div>
     </form>
   );
 }
@@ -472,10 +489,12 @@ function EditItemForm({
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
     const selected = Array.from(files).slice(0, MAX_ITEM_PHOTOS - photos.length);
+    const skipped = skippedPhotosText(files.length - selected.length, MAX_ITEM_PHOTOS);
     setUploading(true);
     setResult(null);
     const { added, failed } = await uploadInventoryPhotos(selected, contractId, inventoryId);
-    if (failed) setResult({ ok: false, message: UPLOAD_FAILED });
+    if (failed) setResult({ ok: false, message: [UPLOAD_FAILED, skipped].filter(Boolean).join(" ") });
+    else if (skipped) setResult({ ok: true, message: skipped });
     uploadedRef.current = [...uploadedRef.current, ...added.map((a) => a.path)];
     setPhotos((p) => [...p, ...added]);
     setUploading(false);
@@ -529,6 +548,7 @@ function EditItemForm({
         maxLength={500}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
+        hint={PRIVATE_TEXT_HINT}
         error={result?.errors?.notes}
       />
       <div className="space-y-2">

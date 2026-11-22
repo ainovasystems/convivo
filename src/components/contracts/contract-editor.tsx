@@ -17,6 +17,7 @@ import {
 } from "@/lib/contracts/schema";
 import { contractToText, renderContract } from "@/lib/contracts/templates";
 import { fieldErrors } from "@/lib/validation/profile";
+import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
 
 type Values = Record<string, string | boolean>;
 
@@ -140,7 +141,7 @@ export function ContractEditor({
             value={v.extra_clauses as string}
             onChange={(e) => set("extra_clauses", e.target.value)}
             error={errors.extra_clauses}
-            hint="Solo lo que hayáis acordado. No pueden ir contra la ley ni contra los derechos del inquilino."
+            hint={`Solo lo que hayáis acordado. No pueden ir contra la ley ni contra los derechos del inquilino. ${PRIVATE_TEXT_HINT}`}
           />
         </fieldset>
 

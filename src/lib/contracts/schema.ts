@@ -20,8 +20,14 @@ export const TEMPLATE_VERSION = "2026-11-borrador-3";
 
 const name = z.string().trim().min(5, { error: "Escribe el nombre y los apellidos" }).max(120);
 const isoDate = z.iso.date({ error: "Fecha no válida" });
+/** Máximo de la renta y de la fianza en el contrato (también lo dice el mensaje: auditoría, menor 19). */
+export const CONTRACT_MONEY_MAX = 20000;
 const money = (label: string, min: number) =>
-  z.coerce.number({ error: `${label}: escribe un número` }).int({ error: `${label}: sin decimales` }).min(min).max(20000);
+  z.coerce
+    .number({ error: `${label}: escribe un número` })
+    .int({ error: `${label}: sin decimales` })
+    .min(min, { error: `${label}: mínimo ${min} €` })
+    .max(CONTRACT_MONEY_MAX, { error: `${label}: máximo ${CONTRACT_MONEY_MAX.toLocaleString("es-ES")} €` });
 
 export const contractTermsSchema = z
   .object({
