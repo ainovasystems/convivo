@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FiltersPanel } from "@/components/listings/filters-form";
 import { ListingCard } from "@/components/listings/listing-card";
 import { Pagination } from "@/components/listings/pagination";
-import { parseFilters } from "@/lib/listings/filters";
+import { invertedPriceRange, parseFilters, serializeFilters } from "@/lib/listings/filters";
 import { KIND_LABELS } from "@/lib/listings/options";
 import { searchListings } from "@/lib/listings/queries";
 
@@ -25,7 +25,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function ListingsPage({ searchParams }: Props) {
-  const asked = parseFilters(await searchParams);
+  const params = await searchParams;
+  const asked = parseFilters(params);
+  // Precio mínimo mayor que el máximo: no se aplica y se explica (auditoría, menor 5).
+  const inverted = invertedPriceRange(params);
   const { items, total, page, requestedPage } = await searchListings(asked);
   // Si se pidió una página que no existe, se enseña la última que sí (auditoría I4).
   const filters = page === requestedPage ? asked : { ...asked, pagina: page === 1 ? undefined : page };
@@ -42,6 +45,19 @@ export default async function ListingsPage({ searchParams }: Props) {
             {total === 1 ? "1 anuncio" : `${total} anuncios`}
           </p>
         </div>
+        {inverted ? (
+          <div role="status" data-testid="price-inverted" className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <p>
+              El precio mínimo ({inverted.min} €) es mayor que el máximo ({inverted.max} €), así que no hemos filtrado por precio.
+            </p>
+            <Link
+              href={`/anuncios${serializeFilters({ ...filters, pagina: undefined, precio_min: inverted.max, precio_max: inverted.min })}`}
+              className="mt-1 inline-block font-semibold text-brand underline"
+            >
+              Buscar entre {inverted.max} y {inverted.min} €
+            </Link>
+          </div>
+        ) : null}
         {page !== requestedPage ? (
           <p role="status" className="rounded-2xl bg-surface px-4 py-3 text-sm">
             No hay página {requestedPage}: no hay más anuncios{items.length ? `, así que te enseñamos la última (la ${page})` : ""}.

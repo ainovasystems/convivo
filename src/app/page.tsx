@@ -4,8 +4,8 @@ import Link from "next/link";
 import { BedIcon, HomeIcon, KeyIcon, SearchIcon, ShieldIcon, StarIcon, UsersIcon } from "@/components/brand/icons";
 import { ListingCard } from "@/components/listings/listing-card";
 import { hasPublicEnv } from "@/lib/env";
-import { searchListings } from "@/lib/listings/queries";
-import { cityPagePath, SEO_CITIES } from "@/lib/seo/cities";
+import { homeCityLinks } from "@/lib/listings/home-cities";
+import { getActiveCountsByCity, searchListings } from "@/lib/listings/queries";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -23,10 +23,14 @@ const STEPS = [
   { title: "Convive y opina", text: "Tras la estancia, os reseñáis mutuamente. Así se construye la confianza." },
 ];
 
-/** Las ciudades con página propia enlazan a ella (SEO); el resto, a la búsqueda. */
-function cityHref(name: string) {
-  const seo = SEO_CITIES.find((c) => c.name === name);
-  return seo ? cityPagePath("habitaciones", seo.slug) : `/anuncios?ciudad=${encodeURIComponent(name)}`;
+/** Solo las ciudades con anuncios (auditoría, menor 7); sin base de datos, ninguna. */
+async function popularCities() {
+  if (!hasPublicEnv()) return [];
+  try {
+    return homeCityLinks(CITIES, await getActiveCountsByCity(CITIES));
+  } catch {
+    return [];
+  }
 }
 
 async function latestListings() {
@@ -39,7 +43,7 @@ async function latestListings() {
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [listings, params] = await Promise.all([latestListings(), searchParams]);
+  const [listings, cities, params] = await Promise.all([latestListings(), popularCities(), searchParams]);
 
   return (
     <div>
@@ -89,18 +93,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             </button>
           </form>
 
-          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Ciudades populares">
-            {CITIES.map((c) => (
-              <li key={c}>
-                <Link
-                  href={cityHref(c)}
-                  className="inline-block rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/20"
-                >
-                  {c}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {cities.length ? (
+            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Ciudades populares">
+              {cities.map((c) => (
+                <li key={c.name}>
+                  <Link
+                    href={c.href}
+                    className="inline-block rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/20"
+                  >
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </section>
 

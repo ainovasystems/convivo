@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { findCity } from "@/lib/listings/cities";
+import { findCity, normalizeCity } from "@/lib/listings/cities";
 import { formatShortDate, KIND_LABELS, LISTING_KINDS, PROVINCES } from "@/lib/listings/options";
 
 /**
@@ -52,10 +52,30 @@ export function parseFilters(params: RawParams): ListingFilters {
     Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]).filter(([, v]) => v !== ""),
   );
   const f = filtersSchema.parse(single);
-  // Una ciudad conocida fija su provincia: "Lugo" + "Madrid" no tiene sentido.
+  // Mínimo mayor que el máximo: no se filtra por precio (la página lo explica; ver invertedPriceRange).
+  if (f.precio_min !== undefined && f.precio_max !== undefined && f.precio_min > f.precio_max) {
+    f.precio_min = undefined;
+    f.precio_max = undefined;
+  }
+  // Una ciudad conocida se escribe con su nombre oficial («lugo» → «Lugo») y
+  // fija su provincia: "Lugo" + "Madrid" no tiene sentido.
   const known = findCity(f.ciudad);
-  if (known && f.provincia) f.provincia = known.province;
+  if (known) {
+    f.ciudad = known.name;
+    if (f.provincia) f.provincia = known.province;
+  }
   return f;
+}
+
+/**
+ * Precio mínimo mayor que el máximo («500–100 €»): parseFilters no lo aplica y
+ * la página avisa con este par, para ofrecer la búsqueda al revés (menor 5).
+ */
+export function invertedPriceRange(params: RawParams): { min: number; max: number } | null {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
+  const min = filtersSchema.shape.precio_min.parse(one(params.precio_min));
+  const max = filtersSchema.shape.precio_max.parse(one(params.precio_max));
+  return min !== undefined && max !== undefined && min > max ? { min, max } : null;
 }
 
 /** Filtros -> query string canónica (sin valores vacíos ni página 1). */
@@ -92,8 +112,15 @@ export function filterChips(f: ListingFilters): FilterChip[] {
     chips.push({ key, label, removeHref: without(...remove) });
 
   if (f.tipo) add("tipo", KIND_LABELS[f.tipo], "tipo");
-  if (f.ciudad) add("ciudad", f.ciudad, "ciudad");
-  if (f.provincia) add("provincia", f.provincia, "provincia");
+  // Ciudad conocida con su propia provincia: un solo chip («Lugo», no «Lugo» y «Lugo»).
+  const known = findCity(f.ciudad);
+  if (f.ciudad && f.provincia && known?.province === f.provincia) {
+    const label = normalizeCity(known.name) === normalizeCity(f.provincia) ? known.name : `${known.name} (${f.provincia})`;
+    add("ciudad", label, "ciudad", "provincia");
+  } else {
+    if (f.ciudad) add("ciudad", f.ciudad, "ciudad");
+    if (f.provincia) add("provincia", f.provincia, "provincia");
+  }
   if (f.precio_min !== undefined || f.precio_max !== undefined) {
     const label =
       f.precio_min !== undefined && f.precio_max !== undefined

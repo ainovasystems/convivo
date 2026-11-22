@@ -158,3 +158,26 @@ export async function getSitemapListings(limit = 5000) {
   if (error) throw error;
   return data ?? [];
 }
+
+/**
+ * Anuncios activos por ciudad y tipo, para enseñar en la portada solo las
+ * ciudades que tienen alguno (auditoría, menor 7). Las ciudades conocidas se
+ * guardan con su nombre oficial, así que basta con comparar el nombre exacto.
+ */
+export async function getActiveCountsByCity(cities: readonly string[]) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("listings")
+    .select("city, kind")
+    .eq("status", "active")
+    .in("city", [...cities])
+    .limit(5000);
+  if (error) throw error;
+  const counts: Record<string, Record<"room" | "flat" | "seeking", number>> = {};
+  for (const row of data ?? []) {
+    if (!row.city) continue;
+    const c = (counts[row.city] ??= { room: 0, flat: 0, seeking: 0 });
+    c[row.kind] += 1;
+  }
+  return counts;
+}
