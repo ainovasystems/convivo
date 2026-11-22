@@ -5,6 +5,8 @@
 > Fecha: 17 de noviembre de 2026. Navegador: Chromium (Playwright), en **escritorio** (1280 px) y **móvil** (375 px, táctil).
 > Cada hallazgo se comprobó en la web real. Donde se indica, se miró además la base de datos **solo en lectura** para confirmar lo que la pantalla decía.
 
+> **Bloque «Arreglos de la auditoría 4A · pantallas y textos» (22 de noviembre de 2026):** arreglados los menores **1 a 16, 19, 21, 22, 23, 26 y 27** (de este último, todo salvo la fecha de `/terminos` y `/privacidad`, que no se tocan sin cambiar los textos legales). Resueltas las dudas **4** (margen de 7 días, ya en el bloque 1), **6 y 10** (al nombrar un admin) y, por decisión de la planificación, **7** (pista visible en los textos libres del contrato), **8** (Enter envía en escritorio) y **9** («Archivar» los anuncios cerrados). Quedan para el bloque **4B**: los menores **17 y 18** y las dudas **1, 2, 3 y 5**. Y sigue **I14** (espera al abogado).
+>
 > **Bloque «Arreglos de la auditoría 3» (19 de noviembre de 2026):** arreglados **I10, I11 e I13**. De los importantes solo queda **I14** (notas internas en el contrato: espera al abogado), más los menores y dudas (bloque 4).
 >
 > **Bloque «Recuperar contraseña» (19 de noviembre de 2026):** arreglado **I12**. Quedan I10, I11, I13 e I14 (bloque 3) y los menores y dudas (bloque 4).
@@ -191,61 +193,61 @@ Direcciones que se citan en los pasos:
 
 **Registro, acceso y perfil**
 
-1. Tras un error en el registro se desmarcan las dos casillas (18 años y condiciones).
-2. Las iniciales del avatar toman símbolos: un nombre que empieza por «[» sale como «[C».
-3. Hábitos del perfil con mayúsculas y género mezclados: «casi nunca», «relajada», «ordenado/a».
-4. El perfil de una cuenta borrada sin reseñas sigue abierto como «Usuario eliminado», vacío.
+1. ✅ **Arreglado (4A).** ~~Tras un error en el registro se desmarcan las dos casillas (18 años y condiciones).~~ Tras un error del servidor las dos casillas siguen marcadas.
+2. ✅ **Arreglado (4A).** ~~Las iniciales del avatar toman símbolos: un nombre que empieza por «[» sale como «[C».~~ Las iniciales solo toman letras («[AUDITORÍA] Casera» → «AC»).
+3. ✅ **Arreglado (4A).** ~~Hábitos del perfil con mayúsculas y género mezclados: «casi nunca», «relajada», «ordenado/a».~~ Redacción neutra y con el mismo formato: «Fuma / No fuma», «Horario: de mañanas», «Limpieza: alta», «Ambiente: tranquilo», «Visitas: casi nunca».
+4. ✅ **Arreglado (4A).** ~~El perfil de una cuenta borrada sin reseñas sigue abierto como «Usuario eliminado», vacío.~~ Sin reseñas, el perfil de una cuenta borrada dice «Perfil no disponible». Con reseñas se sigue viendo como «Usuario eliminado» (son constancia).
 
 **Buscar**
 
-5. Precio mínimo mayor que el máximo: chip «500–100 €» y 0 resultados, sin pista.
-6. Ciudad «lugo» más provincia: salen dos chips, «lugo» y «Lugo».
-7. En la portada, Valencia y Sevilla llevan a una búsqueda con 0 anuncios.
+5. ✅ **Arreglado (4A).** ~~Precio mínimo mayor que el máximo: chip «500–100 €» y 0 resultados, sin pista.~~ No se filtra por precio, no sale el chip y un aviso lo explica con un enlace a «Buscar entre 100 y 500 €».
+6. ✅ **Arreglado (4A).** ~~Ciudad «lugo» más provincia: salen dos chips, «lugo» y «Lugo».~~ La ciudad conocida se escribe con su nombre oficial y, con su propia provincia, sale un solo chip.
+7. ✅ **Arreglado (4A).** ~~En la portada, Valencia y Sevilla llevan a una búsqueda con 0 anuncios.~~ Solo salen las ciudades con anuncios activos; cada una enlaza a su página de habitaciones o de pisos, o a la búsqueda.
 
 **Publicar y mis anuncios**
 
-8. Doble clic al elegir el tipo en `/publicar` crea dos borradores.
-9. Los avisos salen por capas: con datos personales no se ve el de discriminación hasta quitarlos.
-10. El aviso de discriminación cita «solo espanoles», sin ñ.
-11. «Disponible desde» admite fechas pasadas (se publicó con 1 de enero de 2020).
-12. Fecha de fin anterior a la de entrada: solo se avisa en «Revisión» y sin decir qué campo («Debe ser posterior a la fecha de entrada»).
-13. La revisión enseña «Periodo: Sin fecha de fin» sin haberlo elegido, y «Fotos: Gestionadas en el paso Fotos»; no enseña descripción ni fianza.
-14. Fotos: un fichero que no es imagen dice «Inténtalo de nuevo» (no servirá); «1 foto(s) añadida(s)»; al pasar de 8 (o de 6 en el inventario) descarta las sobrantes sin decirlo.
-15. Al editar un anuncio publicado, «Guardar cambios» solo está en el paso 4, y después de guardar sigue diciendo «Guarda para aplicar los cambios».
-16. En la ficha, vista por el dueño: «27001(solo la ves tú…», falta un espacio.
+8. ✅ **Arreglado (4A).** ~~Doble clic al elegir el tipo en `/publicar` crea dos borradores.~~ El segundo envío se descarta y, si llega igual (sin JavaScript), se reutiliza el borrador vacío recién creado.
+9. ✅ **Arreglado (4A).** ~~Los avisos salen por capas: con datos personales no se ve el de discriminación hasta quitarlos.~~ Los dos avisos salen a la vez, en el mismo campo.
+10. ✅ **Arreglado (4A).** ~~El aviso de discriminación cita «solo espanoles», sin ñ.~~ El aviso cita lo que se escribió, con ñ y tildes («Solo españoles»).
+11. ✅ **Arreglado (4A).** ~~«Disponible desde» admite fechas pasadas (se publicó con 1 de enero de 2020).~~ En un anuncio nuevo, «Disponible desde» no puede ser una fecha pasada (se avisa en el campo y lo comprueba el servidor al publicar). Un anuncio ya publicado conserva su fecha.
+12. ✅ **Arreglado (4A).** ~~Fecha de fin anterior a la de entrada: solo se avisa en «Revisión» y sin decir qué campo («Debe ser posterior a la fecha de entrada»).~~ Se avisa mientras se escribe, en el propio campo, y dice cuál: «“Hasta (último día)” tiene que ser posterior a “Disponible desde”».
+13. ✅ **Arreglado (4A).** ~~La revisión enseña «Periodo: Sin fecha de fin» sin haberlo elegido, y «Fotos: Gestionadas en el paso Fotos»; no enseña descripción ni fianza.~~ La revisión enseña descripción, fianza y fotos (cuántas, con enlace para cambiarlas). Si no se ha elegido el periodo, dice «Sin elegir: se publicará sin fecha de fin».
+14. ✅ **Arreglado (4A).** ~~Fotos: un fichero que no es imagen dice «Inténtalo de nuevo» (no servirá); «1 foto(s) añadida(s)»; al pasar de 8 (o de 6 en el inventario) descarta las sobrantes sin decirlo.~~ Un fichero que no es imagen o no se puede abrir lo dice con su nombre; «1 foto añadida» / «2 fotos añadidas»; y se avisa de las que se quedan fuera por pasar del máximo (también en el inventario).
+15. ✅ **Arreglado (4A).** ~~Al editar un anuncio publicado, «Guardar cambios» solo está en el paso 4, y después de guardar sigue diciendo «Guarda para aplicar los cambios».~~ «Guardar cambios» en todos los pasos; tras guardar dice «No hay cambios sin guardar».
+16. ✅ **Arreglado (4A).** ~~En la ficha, vista por el dueño: «27001(solo la ves tú…», falta un espacio.~~ Arreglado el espacio.
 
 **Chat y estancias**
 
-17. El aviso del chat dice «Si te pasa, denúncialo», pero en el chat no hay botón para denunciar ni bloquear.
-18. Las estancias con fecha de fin ya pasada siguen como «Activa» hasta pulsar «Terminar estancia».
+17. El aviso del chat dice «Si te pasa, denúncialo», pero en el chat no hay botón para denunciar ni bloquear. **(Pendiente: bloque 4B.)**
+18. Las estancias con fecha de fin ya pasada siguen como «Activa» hasta pulsar «Terminar estancia». **(Pendiente: bloque 4B.)**
 
 **Contratos, inventario y fianza**
 
-19. Fianza de 99999 en el borrador: «Fianza: escribe un número» (el problema es el máximo).
+19. ✅ **Arreglado (4A).** ~~Fianza de 99999 en el borrador: «Fianza: escribe un número» (el problema es el máximo).~~ El mensaje dice el máximo: «Fianza: máximo 20.000 €».
 20. ✅ **Arreglado.** ~~El registro de firmas guarda el nombre tal como se tecleó («iván INQUILINO prueba»), no como figura en el contrato.~~ Ahora guarda y enseña el nombre del contrato y, si difiere, lo tecleado.
-21. Tras firmar salen dos frases casi iguales: «Ya has firmado. Falta que firme la otra parte.» y «Has firmado. Falta la otra parte.»
-22. Un contrato cancelado no dice quién lo canceló ni cuándo, y el aviso «Se ha cancelado un contrato» no dice cuál.
-23. Vista de la casera: «…y el casero no la ha confirmado», en tercera persona.
+21. ✅ **Arreglado (4A).** ~~Tras firmar salen dos frases casi iguales: «Ya has firmado. Falta que firme la otra parte.» y «Has firmado. Falta la otra parte.»~~ Queda una sola frase.
+22. ✅ **Arreglado (4A).** ~~Un contrato cancelado no dice quién lo canceló ni cuándo, y el aviso «Se ha cancelado un contrato» no dice cuál.~~ El contrato dice quién lo canceló y cuándo, y el aviso lleva el título del anuncio, quién y la fecha.
+23. ✅ **Arreglado (4A).** ~~Vista de la casera: «…y el casero no la ha confirmado», en tercera persona.~~ Al casero o la casera se le habla en segunda persona («no la has confirmado», «Confirmada por ti»), y el inquilino aparece por su nombre.
 24. ✅ **Arreglado.** ~~«Confirmar la entrega de llaves» no pide confirmación y es definitivo; «Enviar para firmar» tampoco.~~ Las dos, y confirmar el inventario, piden una confirmación clara antes.
 25. ✅ **Arreglado.** ~~La cronología no dice la fecha ni el importe de cada «marcó la fianza como devuelta»; tras reabrir la liquidación, las respuestas anteriores no se ven.~~ Ahora salen la fecha y el importe de cada devolución y, en la reapertura, las partidas y respuestas que había.
-26. «Elemento añadido» sale al final de una página larga, lejos del botón.
+26. ✅ **Arreglado (4A).** ~~«Elemento añadido» sale al final de una página larga, lejos del botón.~~ El aviso dice qué se ha añadido («“Colchón” añadido en Habitación») y queda a la vista junto al botón.
 
 **Textos**
 
-27. El aviso de datos sensibles dice «la reseña puede ocultarse» también en la biografía y en la respuesta pública. En la reseña del inmueble, la pista de «Limpieza» junta dos frases («¿Estaba limpio como en el anuncio? / ¿Mantiene limpios los espacios comunes?»). `/terminos` y `/privacidad` llevan fecha del 18 de noviembre (un día después de la auditoría).
+27. ✅ **Arreglado en parte (4A).** ~~El aviso de datos sensibles dice «la reseña puede ocultarse» también en la biografía y en la respuesta pública. En la reseña del inmueble, la pista de «Limpieza» junta dos frases («¿Estaba limpio como en el anuncio? / ¿Mantiene limpios los espacios comunes?»).~~ El aviso dice «la respuesta puede retirarse» o «ese texto puede retirarse de tu perfil» donde toca, y cada «Limpieza» tiene su pregunta. **Pendiente:** `/terminos` y `/privacidad` llevan fecha del 18 de noviembre (un día después de la auditoría); no se tocan sin revisar los textos legales.
 
 ## 6. Dudas de producto (para decidir, no resueltas)
 
-1. **Rechazo definitivo:** un interesado rechazado no puede volver a escribir sobre ese anuncio y el casero no puede deshacerlo. ¿Se quiere así?
-2. **Estancias retroactivas:** la decisión 14 dice «sin interés previo», pero en la web solo se pueden proponer desde una conversación con interés aceptado. Dos cuentas nuevas pudieron registrar una estancia de 2025-2026 y abrir reseñas el mismo día.
-3. **Contrato con fechas totalmente pasadas:** se firmó hoy uno de agosto a octubre de 2026 sin ningún aviso, y con él se abrieron reseñas, llaves y plazo vencido.
-4. **Llaves con fecha antigua** (I6): ¿debe pasar un tiempo desde la declaración antes de decir que el casero no ha confirmado y de ofrecer el paquete?
-5. **Ocultación cautelar:** quien recibe una reseña negativa puede ocultarla al momento eligiendo «datos personales». El autor no recibe aviso y la sigue viendo como «Publicada».
-6. **Sin administradores:** en «Convivo pruebas» no hay ninguno. La reseña oculta en la auditoría y la notificación E6D1D0B7 no las verá nadie hasta nombrar uno.
-7. **Cláusulas adicionales del contrato, concepto de las partidas y notas del inventario:** texto libre sin control (se aceptó un teléfono, un IBAN y «solo españoles»). Es privado entre las partes.
-8. **Enter no envía** el mensaje del chat (ni en escritorio).
-9. **Anuncios cerrados:** se quedan para siempre en «Mis anuncios», sin forma de ocultarlos.
-10. **Marcas de fraude:** se publicó a propósito un anuncio con «Western Union» y «paga por adelantado»; se publicó sin aviso, como está decidido. No se pudo comprobar que saliera marcado (hace falta un admin).
+1. **Rechazo definitivo:** un interesado rechazado no puede volver a escribir sobre ese anuncio y el casero no puede deshacerlo. ¿Se quiere así? **(Pendiente: bloque 4B.)**
+2. **Estancias retroactivas:** la decisión 14 dice «sin interés previo», pero en la web solo se pueden proponer desde una conversación con interés aceptado. Dos cuentas nuevas pudieron registrar una estancia de 2025-2026 y abrir reseñas el mismo día. **(Pendiente: bloque 4B.)**
+3. **Contrato con fechas totalmente pasadas:** se firmó hoy uno de agosto a octubre de 2026 sin ningún aviso, y con él se abrieron reseñas, llaves y plazo vencido. **(Pendiente: bloque 4B.)**
+4. **Llaves con fecha antigua** (I6): ¿debe pasar un tiempo desde la declaración antes de decir que el casero no ha confirmado y de ofrecer el paquete? ✅ **Resuelta:** sí, con el margen de 7 días desde que se registra la declaración (bloque 1, I6; decisión 77).
+5. **Ocultación cautelar:** quien recibe una reseña negativa puede ocultarla al momento eligiendo «datos personales». El autor no recibe aviso y la sigue viendo como «Publicada». **(Pendiente: bloque 4B.)**
+6. **Sin administradores:** en «Convivo pruebas» no hay ninguno. La reseña oculta en la auditoría y la notificación E6D1D0B7 no las verá nadie hasta nombrar uno. ✅ **Resuelta:** se ha nombrado un admin.
+7. **Cláusulas adicionales del contrato, concepto de las partidas y notas del inventario:** texto libre sin control (se aceptó un teléfono, un IBAN y «solo españoles»). Es privado entre las partes. ✅ **Decidida (4A):** sin bloquear nada; esos tres campos llevan la pista visible «No pongas teléfonos, IBAN ni datos personales de terceros».
+8. **Enter no envía** el mensaje del chat (ni en escritorio). ✅ **Decidida (4A):** en escritorio Enter envía y Mayús + Enter salta de línea; en el móvil, Enter salta de línea.
+9. **Anuncios cerrados:** se quedan para siempre en «Mis anuncios», sin forma de ocultarlos. ✅ **Decidida (4A):** los cerrados tienen «Archivar», que los quita de la lista (siguen existiendo, se pueden devolver desde «Archivados» y sus contratos no cambian).
+10. **Marcas de fraude:** se publicó a propósito un anuncio con «Western Union» y «paga por adelantado»; se publicó sin aviso, como está decidido. No se pudo comprobar que saliera marcado (hace falta un admin). ✅ **Resuelta:** se ha nombrado un admin.
 
 ## 7. Posibles preguntas para el abogado (sin respuesta definitiva)
 
