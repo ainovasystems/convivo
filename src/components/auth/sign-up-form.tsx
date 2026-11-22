@@ -67,6 +67,8 @@ export function SignUpForm() {
             name="isAdult"
             type="checkbox"
             required
+            // Tras un error del servidor el formulario se vacía: se vuelve a marcar lo que estaba marcado.
+            defaultChecked={state.values?.isAdult === "on"}
             className="mt-1 size-4 accent-[var(--brand)]"
             aria-invalid={errors.isAdult ? true : undefined}
             aria-describedby={errors.isAdult ? "isAdult-error" : undefined}
@@ -88,6 +90,7 @@ export function SignUpForm() {
             name="acceptTerms"
             type="checkbox"
             required
+            defaultChecked={state.values?.acceptTerms === "on"}
             className="mt-1 size-4 accent-[var(--brand)]"
             aria-invalid={errors.acceptTerms ? true : undefined}
             aria-describedby={errors.acceptTerms ? "acceptTerms-error" : undefined}

@@ -4,6 +4,22 @@ import { publicStorageUrl } from "@/lib/storage";
 
 const SIZES = { sm: 40, md: 64, lg: 112 } as const;
 
+/**
+ * Iniciales del nombre, solo con letras (de cualquier alfabeto): «[Cuenta] de
+ * prueba» da «CD», no «[D». Si no hay ninguna letra, «?».
+ */
+export function initialsOf(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .map((w) => w.match(/\p{L}/u)?.[0])
+      .filter((c): c is string => Boolean(c))
+      .slice(0, 2)
+      .map((c) => c.toLocaleUpperCase("es"))
+      .join("") || "?"
+  );
+}
+
 export function Avatar({
   name,
   path,
@@ -14,12 +30,7 @@ export function Avatar({
   size?: keyof typeof SIZES;
 }) {
   const px = SIZES[size];
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
+  const initials = initialsOf(name);
 
   if (path) {
     return (
@@ -39,7 +50,7 @@ export function Avatar({
       className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand/15 font-semibold text-brand"
       style={{ width: px, height: px, fontSize: px / 2.6 }}
     >
-      {initials || "?"}
+      {initials}
     </span>
   );
 }

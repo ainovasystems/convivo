@@ -86,10 +86,15 @@ describe("sniffImageType", () => {
 describe("habitChips y overallRating", () => {
   it("genera chips legibles", () => {
     expect(habitChips({ smoker: false, pets: true, schedule: "shifts" })).toEqual([
-      "No fumador/a",
+      "No fuma",
       "Con mascotas",
-      "Trabajo a turnos",
+      "Horario: a turnos",
     ]);
+  });
+  it("redacción neutra y coherente: «Tema: valor» en minúscula y sin «/a» (auditoría, menor 3)", () => {
+    const chips = habitChips({ smoker: true, pets: false, schedule: "early", cleanliness: 1, noise: 5, guests: "rarely" });
+    expect(chips).toEqual(["Fuma", "Sin mascotas", "Horario: de mañanas", "Limpieza: flexible", "Ambiente: muy animado", "Visitas: casi nunca"]);
+    for (const c of chips) expect(c).not.toMatch(/\/a\b|o\/a/);
   });
   it("pondera la media global por número de reseñas", () => {
     expect(overallRating([])).toBeNull();

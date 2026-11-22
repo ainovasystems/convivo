@@ -35,8 +35,8 @@ test.describe("registro → completar perfil → perfil público", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Marta E2E" })).toBeVisible();
     await expect(page.getByText("A Coruña · Estudiante · 21 años")).toBeVisible();
     await expect(page.getByText("Email verificado")).toBeVisible();
-    await expect(page.getByText("No fumador/a")).toBeVisible();
-    await expect(page.getByText("Limpieza: muy ordenado/a")).toBeVisible();
+    await expect(page.getByText("No fuma", { exact: true })).toBeVisible();
+    await expect(page.getByText("Limpieza: muy alta")).toBeVisible();
     await expect(page.getByText("Idiomas: Gallego")).toBeVisible();
     await expect(page.getByText("Aún no tiene reseñas como inquilino/a.")).toBeVisible();
 

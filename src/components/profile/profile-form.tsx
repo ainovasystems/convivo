@@ -46,7 +46,7 @@ const YES_NO = [
 ];
 const toYesNo = (v: boolean | undefined) => (v === undefined ? "" : v ? "yes" : "no");
 const scale = (labels: Record<number, string>) =>
-  [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: labels[n].replace(/^.*?: /, "") }));
+  [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: labels[n] }));
 
 export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
   const [state, action] = useActionState(updateProfile, initialFormState);
@@ -223,14 +223,14 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
           />
           <SelectField
             id="schedule"
-            label="Horarios"
+            label="Horario"
             options={SCHEDULES.map((s) => ({ value: s, label: SCHEDULE_LABELS[s] }))}
             defaultValue={initial.habits.schedule ?? ""}
           />
           <SelectField
             id="guests"
             label="Visitas en casa"
-            options={GUESTS.map((g) => ({ value: g, label: GUESTS_LABELS[g].replace("Visitas: ", "") }))}
+            options={GUESTS.map((g) => ({ value: g, label: GUESTS_LABELS[g] }))}
             defaultValue={initial.habits.guests ?? ""}
           />
           <SelectField
@@ -241,7 +241,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
           />
           <SelectField
             id="noise"
-            label="Ruido"
+            label="Ambiente en casa"
             options={scale(NOISE_LABELS)}
             defaultValue={initial.habits.noise ? String(initial.habits.noise) : ""}
           />

@@ -162,11 +162,11 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     acceptTerms: formData.get("acceptTerms"),
   });
   if (!parsed.success) {
-    return { status: "error", values: keep(formData, "email", "displayName"), errors: fieldErrors(parsed.error) };
+    return { status: "error", values: keep(formData, "email", "displayName", "isAdult", "acceptTerms"), errors: fieldErrors(parsed.error) };
   }
 
   if (!(await authAttemptAllowed("signup", parsed.data.email))) {
-    return { status: "error", values: keep(formData, "email", "displayName"), message: TOO_MANY_ATTEMPTS };
+    return { status: "error", values: keep(formData, "email", "displayName", "isAdult", "acceptTerms"), message: TOO_MANY_ATTEMPTS };
   }
 
   const supabase = await createClient();
@@ -194,14 +194,14 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   if (error) {
     if (error.code === "user_already_exists" || error.code === "email_exists") return sent;
     if (error.code === "weak_password") {
-      return { status: "error", values: keep(formData, "email", "displayName"), errors: { password: "Esa contraseña es demasiado débil. Prueba con otra más larga." } };
+      return { status: "error", values: keep(formData, "email", "displayName", "isAdult", "acceptTerms"), errors: { password: "Esa contraseña es demasiado débil. Prueba con otra más larga." } };
     }
     if (error.status === 429) {
       console.error("signUp", error.status, error.code);
       return sent;
     }
     console.error("signUp", error.status, error.code);
-    return { status: "error", values: keep(formData, "email", "displayName"), message: "No hemos podido crear la cuenta. Inténtalo de nuevo." };
+    return { status: "error", values: keep(formData, "email", "displayName", "isAdult", "acceptTerms"), message: "No hemos podido crear la cuenta. Inténtalo de nuevo." };
   }
 
   // Con la confirmación de email desactivada (solo en local) ya hay sesión.

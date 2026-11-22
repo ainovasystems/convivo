@@ -36,36 +36,44 @@ export const LANGUAGES = {
 export type LanguageCode = keyof typeof LANGUAGES;
 export const LANGUAGE_CODES = Object.keys(LANGUAGES) as [LanguageCode, ...LanguageCode[]];
 
+/*
+ * Hábitos: redacción neutra (sin «/a») y con el mismo formato en todas partes.
+ * En el formulario se elige el valor («De mañanas»); en el perfil se enseña
+ * con su tema delante y en minúscula («Horario: de mañanas»).
+ */
 export const SCHEDULES = ["early", "standard", "night", "shifts"] as const;
 export const SCHEDULE_LABELS: Record<(typeof SCHEDULES)[number], string> = {
-  early: "Madrugador/a",
-  standard: "Horario estándar",
-  night: "Nocturno/a",
-  shifts: "Trabajo a turnos",
+  early: "De mañanas",
+  standard: "Estándar",
+  night: "De noche",
+  shifts: "A turnos",
 };
 
 export const GUESTS = ["rarely", "sometimes", "often"] as const;
 export const GUESTS_LABELS: Record<(typeof GUESTS)[number], string> = {
-  rarely: "Visitas: casi nunca",
-  sometimes: "Visitas: a veces",
-  often: "Visitas: a menudo",
+  rarely: "Casi nunca",
+  sometimes: "A veces",
+  often: "A menudo",
 };
 
 export const CLEANLINESS_LABELS: Record<number, string> = {
-  1: "Limpieza: relajada",
-  2: "Limpieza: básica",
-  3: "Limpieza: normal",
-  4: "Limpieza: ordenado/a",
-  5: "Limpieza: muy ordenado/a",
+  1: "Flexible",
+  2: "Básica",
+  3: "Normal",
+  4: "Alta",
+  5: "Muy alta",
 };
 
 export const NOISE_LABELS: Record<number, string> = {
-  1: "Muy tranquilo/a",
-  2: "Tranquilo/a",
-  3: "Ruido normal",
-  4: "Animado/a",
-  5: "Muy animado/a",
+  1: "Muy tranquilo",
+  2: "Tranquilo",
+  3: "Normal",
+  4: "Animado",
+  5: "Muy animado",
 };
+
+/** «Horario» + «De mañanas» → «Horario: de mañanas». */
+const topic = (name: string, value: string) => `${name}: ${value.charAt(0).toLocaleLowerCase("es")}${value.slice(1)}`;
 
 export type Habits = {
   smoker?: boolean;
@@ -79,11 +87,11 @@ export type Habits = {
 /** Convierte los hábitos en "chips" legibles. */
 export function habitChips(habits: Habits): string[] {
   const chips: string[] = [];
-  if (habits.smoker !== undefined) chips.push(habits.smoker ? "Fumador/a" : "No fumador/a");
+  if (habits.smoker !== undefined) chips.push(habits.smoker ? "Fuma" : "No fuma");
   if (habits.pets !== undefined) chips.push(habits.pets ? "Con mascotas" : "Sin mascotas");
-  if (habits.schedule) chips.push(SCHEDULE_LABELS[habits.schedule]);
-  if (habits.cleanliness) chips.push(CLEANLINESS_LABELS[habits.cleanliness]);
-  if (habits.noise) chips.push(NOISE_LABELS[habits.noise]);
-  if (habits.guests) chips.push(GUESTS_LABELS[habits.guests]);
+  if (habits.schedule) chips.push(topic("Horario", SCHEDULE_LABELS[habits.schedule]));
+  if (habits.cleanliness && CLEANLINESS_LABELS[habits.cleanliness]) chips.push(topic("Limpieza", CLEANLINESS_LABELS[habits.cleanliness]));
+  if (habits.noise && NOISE_LABELS[habits.noise]) chips.push(topic("Ambiente", NOISE_LABELS[habits.noise]));
+  if (habits.guests) chips.push(topic("Visitas", GUESTS_LABELS[habits.guests]));
   return chips;
 }

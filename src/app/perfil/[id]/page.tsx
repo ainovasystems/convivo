@@ -23,11 +23,16 @@ type Props = { params: Promise<{ id: string }> };
 const KIND_LABELS = { room: "Habitación", flat: "Piso entero", seeking: "Busca piso" } as const;
 const euro = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
+const UNAVAILABLE_TITLE = "Perfil no disponible";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   if (!profileIdSchema.safeParse(id).success) return {};
   const profile = await getProfile(id);
   if (!profile) return {};
+  if (profile.deleted_at && (await getReceivedReviews(id)).length === 0) {
+    return { title: UNAVAILABLE_TITLE, robots: { index: false, follow: false } };
+  }
   return {
     title: profile.display_name,
     description: profile.bio?.slice(0, 155) ?? `Perfil de ${profile.display_name} en Hommie.`,
@@ -49,6 +54,20 @@ export default async function ProfilePage({ params }: Props) {
     getActiveListingsByOwner(id),
     getCurrentUser(),
   ]);
+
+  // Cuenta borrada sin reseñas: no queda nada que enseñar (auditoría, menor 4).
+  // Con reseñas se sigue viendo como «Usuario eliminado», porque son constancia.
+  if (profile.deleted_at && reviews.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl space-y-3 px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold tracking-tight">{UNAVAILABLE_TITLE}</h1>
+        <p className="text-muted">Esta cuenta ya no está en Hommie.</p>
+        <Link href="/anuncios" className="inline-block font-semibold text-brand underline">
+          Ver anuncios
+        </Link>
+      </div>
+    );
+  }
 
   const withdrawalPending = await getWithdrawalPendingFor(viewer?.id, reviews);
   const overall = overallRating(stats);
