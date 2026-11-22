@@ -60,6 +60,17 @@ export const SENSITIVE_DATA_NOTICE =
   "No escribas sobre la salud, la religión, el origen racial o étnico, la orientación o la vida sexual, la ideología política o sindical ni los antecedentes penales de nadie. Si lo haces, la reseña puede ocultarse.";
 
 /**
+ * El mismo aviso para cada texto público, con la consecuencia que es cierta
+ * en cada caso (auditoría, menor 27): la reseña se puede ocultar mientras se
+ * revisa; la respuesta pública y la biografía se pueden retirar.
+ */
+export const SENSITIVE_DATA_NOTICES = {
+  review: SENSITIVE_DATA_NOTICE,
+  response: SENSITIVE_DATA_NOTICE.replace("Si lo haces, la reseña puede ocultarse.", "Si lo haces, la respuesta puede retirarse."),
+  profile: SENSITIVE_DATA_NOTICE.replace("Si lo haces, la reseña puede ocultarse.", "Si lo haces, ese texto puede retirarse de tu perfil."),
+} as const;
+
+/**
  * Pista para los textos libres del contrato que solo ven las dos partes
  * (cláusulas adicionales, concepto de las partidas de la liquidación y notas
  * del inventario). Solo avisa: no se bloquea nada (decidido en la planificación).

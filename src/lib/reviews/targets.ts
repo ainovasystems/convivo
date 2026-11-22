@@ -53,9 +53,12 @@ export const RELATIONSHIP_TITLES: Record<ReviewRelationship, string> = {
   flatmate_to_flatmate: "Reseña de compañero/a de piso",
 };
 
-/** Ayuda contextual de cada criterio (lo que se valora). */
+/**
+ * Ayuda contextual de cada criterio (lo que se valora). «cleanliness» se usa
+ * en dos relaciones con preguntas distintas: ver criterionHint().
+ */
 export const CRITERIA_HINTS: Record<string, string> = {
-  cleanliness: "¿Estaba limpio como en el anuncio? / ¿Mantiene limpios los espacios comunes?",
+  cleanliness: "¿Mantiene limpios los espacios comunes?",
   accuracy: "¿Las fotos y la descripción eran fieles?",
   area: "Zona, transporte y servicios cercanos.",
   condition: "Estado de la vivienda, muebles y electrodomésticos.",
@@ -70,3 +73,9 @@ export const CRITERIA_HINTS: Record<string, string> = {
   noise: "Respeto de los descansos y del silencio.",
   respect: "Respeto hacia las demás personas y sus cosas.",
 };
+
+/** Ayuda de un criterio según la relación: la limpieza del inmueble no es la de un compañero (auditoría, menor 27). */
+export function criterionHint(relationship: ReviewRelationship, key: string): string | undefined {
+  if (relationship === "tenant_to_listing" && key === "cleanliness") return "¿Estaba limpio como en el anuncio?";
+  return CRITERIA_HINTS[key];
+}

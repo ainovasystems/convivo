@@ -11,7 +11,7 @@ import { initialFormState } from "@/lib/forms";
 import { personalDataError, PERSONAL_DATA_HINT } from "@/lib/moderation/personal-data";
 import { CRITERIA_LABELS, type ReviewRelationship } from "@/lib/reviews/labels";
 import { reviewFormDataToObject, reviewSchema } from "@/lib/reviews/schema";
-import { CRITERIA_BY_RELATIONSHIP, CRITERIA_HINTS } from "@/lib/reviews/targets";
+import { CRITERIA_BY_RELATIONSHIP, criterionHint } from "@/lib/reviews/targets";
 import { useClientValidation } from "@/lib/use-client-validation";
 
 /** Selector de 1 a 5 accesible (grupo de radios). */
@@ -79,7 +79,7 @@ export function ReviewForm({
             key={key}
             name={`criteria.${key}`}
             label={CRITERIA_LABELS[key] ?? key}
-            hint={CRITERIA_HINTS[key]}
+            hint={criterionHint(relationship, key)}
             error={errors[`criteria.${key}`]}
           />
         ))}
@@ -99,7 +99,7 @@ export function ReviewForm({
         hint={`${length}/1500 caracteres (mínimo 50). Sé concreto/a y justo/a. ${PERSONAL_DATA_HINT}`}
         error={errors.body}
       />
-      <SensitiveDataNotice />
+      <SensitiveDataNotice context="review" />
 
       <div className="rounded-xl bg-brand-soft p-3 text-sm">
         <p className="font-medium">Cómo funciona el doble ciego</p>

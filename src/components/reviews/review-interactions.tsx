@@ -50,7 +50,7 @@ export function RespondForm({ reviewId, path }: { reviewId: string; path: string
           hint={`Solo puedes responder una vez y no podrás editarla. Mantén un tono respetuoso. ${PERSONAL_DATA_HINT}`}
           error={live ?? state.errors?.body}
         />
-        <SensitiveDataNotice />
+        <SensitiveDataNotice context="response" />
         <SubmitButton pendingText="Publicando…">Publicar respuesta</SubmitButton>
       </form>
     </details>

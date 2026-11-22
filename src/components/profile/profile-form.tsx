@@ -139,7 +139,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
           hint="Cuéntales a tus futuros compañeros cómo eres en casa (máx. 1000 caracteres). No incluyas teléfonos, emails ni direcciones exactas: usa el chat."
           error={bioLive ?? errors.bio}
         />
-        <SensitiveDataNotice />
+        <SensitiveDataNotice context="profile" />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             id="city"
