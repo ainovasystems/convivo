@@ -46,6 +46,21 @@ export async function createDraft(formData: FormData) {
   if (!kind.success) redirect("/publicar");
 
   const supabase = await createClient();
+  // Doble envío (doble clic sin JavaScript, reintento de la red): si hace un
+  // momento se creó un borrador vacío del mismo tipo, se sigue con ese (menor 8).
+  const { data: recent } = await supabase
+    .from("listings")
+    .select("id")
+    .eq("owner_id", user.id)
+    .eq("kind", kind.data)
+    .eq("status", "draft")
+    .eq("title", "")
+    .gte("created_at", new Date(Date.now() - 15_000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (recent) redirect(`/publicar/${recent.id}?paso=datos`);
+
   const { data, error } = await supabase
     .from("listings")
     .insert({ owner_id: user.id, kind: kind.data })
@@ -136,7 +151,7 @@ export async function publishListing(id: string, input: unknown): Promise<SaveRe
 
   const parsed = listingDraftSchema.safeParse(input);
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Revisa los campos marcados." };
-  const errors = publishErrors(ctx.listing.kind as ListingKind, parsed.data);
+  const errors = publishErrors(ctx.listing.kind as ListingKind, parsed.data, { newListing: true });
   if (Object.keys(errors).length) return { ok: false, errors, message: "Faltan datos para publicar." };
 
   const result = await persist(ctx, parsed.data, "active");

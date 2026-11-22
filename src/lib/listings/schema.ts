@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { madridToday } from "@/lib/contracts/deposit-tracking";
 import { findCity } from "@/lib/listings/cities";
 import { listingTextSchema } from "@/lib/listings/discrimination";
 import { listingPersonalDataSchema } from "@/lib/moderation/personal-data";
@@ -104,12 +105,66 @@ export function listingTextErrors(d: Pick<ListingDraft, "title" | "description" 
   return e;
 }
 
+/** Junta los avisos de un mismo campo en vez de enseñar solo el primero (auditoría, menor 9). */
+function addError(e: Record<string, string>, field: string, message: string) {
+  if (!e[field]) e[field] = message;
+  else if (!e[field].includes(message)) e[field] = `${e[field]} ${message}`;
+}
+
+/**
+ * Avisos del texto público que se marcan mientras se escribe: requisitos
+ * discriminatorios (src/lib/listings/discrimination.ts) y datos personales
+ * (src/lib/moderation/personal-data.ts). Si un campo tiene los dos, se ven
+ * los dos a la vez, no uno detrás de otro (auditoría, menor 9).
+ */
+export function liveTextErrors(d: Pick<ListingDraft, "title" | "description" | "zones" | "neighborhood">): Record<string, string> {
+  const e: Record<string, string> = {};
+  const text = listingTextSchema.safeParse({ title: d.title, description: d.description, zones: d.zones });
+  if (!text.success) {
+    for (const issue of text.error.issues) addError(e, String(issue.path[0]), issue.message);
+  }
+  for (const [field, message] of Object.entries(listingTextErrors(d))) addError(e, field, message);
+  return e;
+}
+
+/** Nombre visible del campo de entrada, para decir qué fecha está mal. */
+const startLabel = (kind: (typeof LISTING_KINDS)[number]) => (kind === "seeking" ? "Fecha de entrada" : "Disponible desde");
+
+/**
+ * Errores de fechas que se pueden marcar mientras se escribe, en su propio campo
+ * (auditoría, menores 11 y 12):
+ *  - en un anuncio nuevo (borrador), «Disponible desde» no puede ser anterior a hoy;
+ *  - el fin del periodo tiene que ser posterior a la fecha de entrada, y el aviso dice cuál de las dos.
+ * Un anuncio ya publicado conserva su fecha aunque haya pasado.
+ */
+export function dateErrors(
+  kind: (typeof LISTING_KINDS)[number],
+  d: Pick<ListingDraft, "availableFrom" | "moveInDate" | "rentalTerm" | "availableUntil">,
+  opts: { newListing?: boolean; today?: string } = {},
+): Record<string, string> {
+  const e: Record<string, string> = {};
+  const today = opts.today ?? madridToday();
+  if (opts.newListing && kind !== "seeking" && d.availableFrom && d.availableFrom < today) {
+    e.availableFrom = "«Disponible desde» no puede ser una fecha pasada: pon hoy o una fecha futura.";
+  }
+  const start = kind === "seeking" ? d.moveInDate : d.availableFrom;
+  if (d.rentalTerm !== "indefinite" && d.availableUntil && start && d.availableUntil <= start) {
+    e.availableUntil = `«Hasta (último día)» tiene que ser posterior a «${startLabel(kind)}».`;
+  }
+  return e;
+}
+
 /**
  * Comprueba lo necesario para publicar. Devuelve errores por campo (vacío si
  * se puede publicar). Separado del esquema de borrador para poder enseñar en
- * el paso "Revisión" qué falta exactamente.
+ * el paso "Revisión" qué falta exactamente. `newListing`: es un borrador (las
+ * fechas pasadas no valen al publicarlo por primera vez).
  */
-export function publishErrors(kind: (typeof LISTING_KINDS)[number], d: ListingDraft): Record<string, string> {
+export function publishErrors(
+  kind: (typeof LISTING_KINDS)[number],
+  d: ListingDraft,
+  opts: { newListing?: boolean; today?: string } = {},
+): Record<string, string> {
   const e: Record<string, string> = {};
   if (d.title.trim().length < 10) e.title = "El título debe tener al menos 10 caracteres";
   if (d.description.trim().length < 30) e.description = "La descripción debe tener al menos 30 caracteres";
@@ -124,19 +179,10 @@ export function publishErrors(kind: (typeof LISTING_KINDS)[number], d: ListingDr
     if (!required(d.monthlyRent)) e.monthlyRent = "Indica el precio mensual";
     if (!required(d.availableFrom)) e.availableFrom = "Indica desde cuándo está disponible";
   }
-  // Sin requisitos discriminatorios (lista en src/lib/listings/discrimination.ts).
-  const text = listingTextSchema.safeParse({ title: d.title, description: d.description, zones: d.zones });
-  if (!text.success) {
-    for (const issue of text.error.issues) e[String(issue.path[0])] ??= issue.message;
-  }
-  // Sin teléfonos, emails ni direcciones exactas (src/lib/moderation/personal-data.ts).
-  for (const [field, message] of Object.entries(listingTextErrors(d))) e[field] ??= message;
+  for (const [field, message] of Object.entries(liveTextErrors(d))) addError(e, field, message);
 
-  const start = kind === "seeking" ? d.moveInDate : d.availableFrom;
-  if (d.rentalTerm !== "indefinite") {
-    if (!d.availableUntil) e.availableUntil = "Indica hasta cuándo";
-    else if (start && d.availableUntil <= start) e.availableUntil = "Debe ser posterior a la fecha de entrada";
-  }
+  if (d.rentalTerm !== "indefinite" && !d.availableUntil) e.availableUntil = "Indica hasta cuándo";
+  for (const [field, message] of Object.entries(dateErrors(kind, d, opts))) e[field] ??= message;
   return e;
 }
 

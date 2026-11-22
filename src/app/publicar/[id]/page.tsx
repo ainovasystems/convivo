@@ -49,7 +49,8 @@ export default async function EditListingPage({
     maxBudget: str(l.max_budget),
     zones: l.zones.join(", "),
     moveInDate: str(l.move_in_date),
-    rentalTerm: l.rental_term,
+    // En un borrador, «indefinido» es el valor por defecto de la BD: no se da por elegido (menor 13).
+    rentalTerm: l.status === "draft" && l.rental_term === "indefinite" ? "" : l.rental_term,
     availableUntil: str(l.available_until),
     addressLine: str(address?.address_line),
     floorDoor: str(address?.floor_door),

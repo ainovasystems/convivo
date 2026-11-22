@@ -65,6 +65,49 @@ export function normalizeForMatching(s: string) {
     .trim();
 }
 
+/**
+ * Igual que normalizeForMatching, pero recordando de qué posición del texto
+ * original sale cada carácter: así el aviso cita lo que escribió la persona
+ * («solo españoles», con ñ y tildes), no la versión normalizada (menor 10).
+ */
+function normalizeWithMap(s: string): { text: string; map: number[]; ends: number[] } {
+  let text = "";
+  const map: number[] = [];
+  const ends: number[] = [];
+  let i = 0;
+  for (const ch of s) {
+    const n = ch
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9ñ]+/g, " ");
+    for (const c of n) {
+      if (c === " " && (text === "" || text.endsWith(" "))) continue;
+      text += c;
+      map.push(i);
+      ends.push(i + ch.length);
+    }
+    i += ch.length;
+  }
+  while (text.endsWith(" ")) {
+    text = text.slice(0, -1);
+    map.pop();
+    ends.pop();
+  }
+  return { text, map, ends };
+}
+
+/** Fragmentos discriminatorios tal como están escritos en el texto original, o [] si no hay. */
+export function findDiscriminatoryFragments(original: string): string[] {
+  const { text, map, ends } = normalizeWithMap(original);
+  const found = new Set<string>();
+  for (const re of PATTERNS) {
+    const m = re.exec(text);
+    if (m) found.add(original.slice(map[m.index], ends[m.index + m[0].length - 1]));
+  }
+  return [...found];
+}
+
 /** Fragmentos discriminatorios encontrados (normalizados), o [] si no hay. */
 export function findDiscriminatoryTerms(text: string): string[] {
   const t = normalizeForMatching(text);
@@ -95,7 +138,7 @@ export const listingTextSchema = z
       ["description", v.description],
       ["zones", v.zones.join(", ")],
     ] as const) {
-      const terms = findDiscriminatoryTerms(text);
+      const terms = findDiscriminatoryFragments(text);
       if (terms.length) ctx.addIssue({ code: "custom", path: [field], message: `${DISCRIMINATION_MESSAGE} «${terms[0]}».` });
     }
   });

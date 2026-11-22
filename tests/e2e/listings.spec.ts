@@ -27,7 +27,8 @@ test.describe("anuncios", () => {
     await page.getByLabel("Ciudad").fill("Ourense");
     await page.getByLabel("Barrio o zona").fill("O Couto");
     await page.getByLabel("Precio (€/mes)").fill("275");
-    await page.getByLabel("Disponible desde").fill("2026-01-15");
+    // Un anuncio nuevo no admite «Disponible desde» en el pasado (auditoría, menor 11).
+    await page.getByLabel("Disponible desde").fill(`${new Date().getFullYear() + 1}-01-15`);
     await page.getByLabel("¿Amueblado?").selectOption("yes");
     await page.getByLabel("¿Se admiten mascotas?").selectOption("yes");
     await page.getByLabel("Calle y número").fill("Rúa do Paseo 1");
@@ -37,7 +38,7 @@ test.describe("anuncios", () => {
 
     await page.getByRole("button", { name: "Siguiente →" }).click();
     await page.getByLabel(/Añadir fotos/).setInputFiles("tests/e2e/fixtures/piso.png");
-    await expect(page.getByText("1 foto(s) añadida(s).")).toBeVisible();
+    await expect(page.getByText("1 foto añadida.")).toBeVisible();
     await expect(page.getByText("Portada", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Siguiente →" }).click();

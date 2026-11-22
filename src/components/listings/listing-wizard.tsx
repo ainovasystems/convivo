@@ -22,9 +22,8 @@ import {
   type RuleKey,
 } from "@/lib/listings/options";
 import { findCity, KNOWN_CITY_NAMES } from "@/lib/listings/cities";
-import { DISCRIMINATION_MESSAGE } from "@/lib/listings/discrimination";
 import { PERSONAL_DATA_HINT } from "@/lib/moderation/personal-data";
-import { listingDraftSchema, listingTextErrors, publishErrors } from "@/lib/listings/schema";
+import { dateErrors, listingDraftSchema, liveTextErrors, publishErrors } from "@/lib/listings/schema";
 import { fieldErrors } from "@/lib/validation/profile";
 
 /** Valores del formulario tal como los escribe el usuario (texto). */
@@ -47,7 +46,8 @@ export type WizardValues = {
   maxBudget: string;
   zones: string; // separadas por comas
   moveInDate: string;
-  rentalTerm: RentalTerm;
+  /** "" = todavía no se ha elegido (se publicaría como «sin fecha de fin»). */
+  rentalTerm: RentalTerm | "";
   availableUntil: string;
   addressLine: string;
   floorDoor: string;
@@ -83,8 +83,8 @@ export function toDraftInput(v: WizardValues) {
       .map((z) => z.trim())
       .filter(Boolean),
     moveInDate: v.moveInDate,
-    rentalTerm: v.rentalTerm,
-    availableUntil: v.rentalTerm === "indefinite" ? "" : v.availableUntil,
+    rentalTerm: v.rentalTerm || "indefinite",
+    availableUntil: !v.rentalTerm || v.rentalTerm === "indefinite" ? "" : v.availableUntil,
     rules: Object.fromEntries(
       Object.entries(v.rules)
         .map(([k, val]) => [k, triToBool(val ?? "")])
@@ -93,6 +93,8 @@ export function toDraftInput(v: WizardValues) {
     address: { addressLine: v.addressLine, floorDoor: v.floorDoor, postalCode: v.postalCode },
   };
 }
+
+const photoCount = (n: number) => (n === 1 ? "1 foto" : `${n} fotos`);
 
 const YES_NO = [
   { value: "yes", label: "Sí" },
@@ -122,21 +124,24 @@ export function ListingWizard({
   });
   const [pending, startTransition] = useTransition();
   const dirty = useRef(false);
+  // Fotos actuales (el paso Fotos las guarda al momento): la revisión y el
+  // propio paso las ven aunque se vaya y se vuelva.
+  const [photos, setPhotos] = useState(listing.photos);
+  // Anuncio publicado: ¿hay cambios sin guardar? (los borradores se guardan solos).
+  const [unsaved, setUnsaved] = useState(false);
 
   const parsed = useMemo(() => listingDraftSchema.safeParse(toDraftInput(values)), [values]);
   const fieldErrs = parsed.success ? {} : fieldErrors(parsed.error);
-  const missing = parsed.success ? publishErrors(listing.kind, parsed.data) : {};
-  // Los textos discriminatorios se marcan mientras se escribe (el resto de lo
-  // que falta para publicar se enseña en el paso Revisión).
-  const discrimination = Object.fromEntries(
-    Object.entries(missing).filter(([, msg]) => msg.startsWith(DISCRIMINATION_MESSAGE)),
-  );
-  // Lo mismo con los datos personales (teléfono, email, dirección exacta…).
-  const personal = parsed.success ? listingTextErrors(parsed.data) : {};
-  const errors = { ...serverErrors, ...discrimination, ...personal, ...fieldErrs };
+  const missing = parsed.success ? publishErrors(listing.kind, parsed.data, { newListing: isDraft }) : {};
+  // Se marcan mientras se escribe, a la vez y en su campo: requisitos
+  // discriminatorios, datos personales y fechas que no encajan. El resto de lo
+  // que falta para publicar se enseña en el paso Revisión.
+  const live = parsed.success ? { ...liveTextErrors(parsed.data), ...dateErrors(listing.kind, parsed.data, { newListing: isDraft }) } : {};
+  const errors = { ...serverErrors, ...live, ...fieldErrs };
 
   const set = useCallback(<K extends keyof WizardValues>(key: K, value: WizardValues[K]) => {
     dirty.current = true;
+    setUnsaved(true);
     setValues((v) => ({ ...v, [key]: value }));
   }, []);
 
@@ -170,8 +175,22 @@ export function ListingWizard({
 
   function saveNow() {
     setSaveState({ tone: "saving", text: "Guardando…" });
-    startTransition(async () => handleResult(await saveListing(listing.id, toDraftInput(values))));
+    startTransition(async () => {
+      const r = await saveListing(listing.id, toDraftInput(values));
+      handleResult(r);
+      if (r.ok && !r.message) {
+        setUnsaved(false);
+        setSaveState({ tone: "saved", text: "Cambios guardados." });
+      }
+    });
   }
+
+  /** Anuncio publicado o pausado: «Guardar cambios» está en todos los pasos (auditoría, menor 15). */
+  const saveChangesButton = !isDraft ? (
+    <button type="button" className={buttonClass} disabled={pending || !unsaved} onClick={saveNow}>
+      {pending ? "Guardando…" : unsaved ? "Guardar cambios" : "Sin cambios por guardar"}
+    </button>
+  ) : null;
 
   function publish() {
     setSaveState({ tone: "saving", text: "Publicando…" });
@@ -197,8 +216,9 @@ export function ListingWizard({
   const knownCity = findCity(values.city);
 
   /** Periodo de alquiler. Al elegir "curso" se propone el fin del curso en marcha según la fecha de entrada. */
-  function changeTerm(term: RentalTerm, startKey: "availableFrom" | "moveInDate") {
+  function changeTerm(term: RentalTerm | "", startKey: "availableFrom" | "moveInDate") {
     dirty.current = true;
+    setUnsaved(true);
     setValues((v) => {
       if (term !== "academic_year") return { ...v, rentalTerm: term };
       const course = academicYearFor(v[startKey]);
@@ -213,10 +233,10 @@ export function ListingWizard({
         options={RENTAL_TERMS.map((t) => ({ value: t, label: RENTAL_TERM_LABELS[t] }))}
         placeholder="Elige el periodo"
         value={values.rentalTerm}
-        onChange={(e) => changeTerm((e.target.value || "indefinite") as RentalTerm, startKey)}
+        onChange={(e) => changeTerm(e.target.value as RentalTerm | "", startKey)}
         hint={values.rentalTerm === "academic_year" ? "Normalmente de septiembre a junio (9-10 meses). Ajusta las fechas si hace falta." : undefined}
       />
-      {values.rentalTerm !== "indefinite" ? text("availableUntil", "Hasta (último día)", { type: "date" }) : null}
+      {values.rentalTerm && values.rentalTerm !== "indefinite" ? text("availableUntil", "Hasta (último día)", { type: "date" }) : null}
     </div>
   );
 
@@ -362,7 +382,7 @@ export function ListingWizard({
       ) : null}
 
       {step === "fotos" ? (
-        <PhotoManager listingId={listing.id} ownerId={listing.ownerId} initialPhotos={listing.photos} />
+        <PhotoManager listingId={listing.id} ownerId={listing.ownerId} initialPhotos={photos} onChange={setPhotos} />
       ) : null}
 
       {step === "revision" ? (
@@ -385,7 +405,8 @@ export function ListingWizard({
             </div>
           ) : (
             <p className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
-              Todo listo. {isDraft ? "Al publicar, tu anuncio aparecerá en las búsquedas." : "Guarda para aplicar los cambios."}
+              Todo listo.{" "}
+              {isDraft ? "Al publicar, tu anuncio aparecerá en las búsquedas." : unsaved ? "Guarda para aplicar los cambios." : "No hay cambios sin guardar."}
             </p>
           )}
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -400,8 +421,19 @@ export function ListingWizard({
             <div>
               <dt className="text-muted">Periodo</dt>
               <dd className="font-medium">
-                {RENTAL_TERM_LABELS[values.rentalTerm]}
-                {values.rentalTerm !== "indefinite" && values.availableUntil ? ` (hasta el ${values.availableUntil.split("-").reverse().join("/")})` : ""}
+                {values.rentalTerm ? (
+                  <>
+                    {RENTAL_TERM_LABELS[values.rentalTerm]}
+                    {values.rentalTerm !== "indefinite" && values.availableUntil ? ` (hasta el ${values.availableUntil.split("-").reverse().join("/")})` : ""}
+                  </>
+                ) : (
+                  <>
+                    Sin elegir: se publicará sin fecha de fin.{" "}
+                    <button type="button" className="font-normal text-brand underline" onClick={() => goTo("datos")}>
+                      Elegir el periodo
+                    </button>
+                  </>
+                )}
               </dd>
             </div>
             <div>
@@ -410,10 +442,27 @@ export function ListingWizard({
             </div>
             {!isSeeking ? (
               <div>
-                <dt className="text-muted">Fotos</dt>
-                <dd className="font-medium">{listing.photos.length ? "Gestionadas en el paso Fotos" : "Sin fotos"}</dd>
+                <dt className="text-muted">Fianza</dt>
+                <dd className="font-medium">{values.deposit ? `${values.deposit} €` : "Sin indicar"}</dd>
               </div>
             ) : null}
+            {!isSeeking ? (
+              <div>
+                <dt className="text-muted">Fotos</dt>
+                <dd className="font-medium">
+                  {photos.length ? `${photoCount(photos.length)} (la primera es la portada)` : "Sin fotos: los anuncios con fotos reciben muchas más visitas"}.{" "}
+                  <button type="button" className="font-normal text-brand underline" onClick={() => goTo("fotos")}>
+                    {photos.length ? "Cambiar las fotos" : "Añadir fotos"}
+                  </button>
+                </dd>
+              </div>
+            ) : null}
+            <div className="sm:col-span-2">
+              <dt className="text-muted">Descripción</dt>
+              <dd className="font-medium whitespace-pre-line">
+                {values.description.trim() ? (values.description.length > 300 ? `${values.description.slice(0, 300).trimEnd()}…` : values.description) : "—"}
+              </dd>
+            </div>
           </dl>
           <div className="flex flex-wrap gap-3">
             {isDraft ? (
@@ -421,9 +470,7 @@ export function ListingWizard({
                 {pending ? "Publicando…" : "Publicar anuncio"}
               </button>
             ) : (
-              <button type="button" className={buttonClass} disabled={pending || Object.keys(missing).length > 0 || !parsed.success} onClick={saveNow}>
-                {pending ? "Guardando…" : "Guardar cambios"}
-              </button>
+              saveChangesButton
             )}
             <Link href="/mis-anuncios" className="rounded-full px-3 py-2.5 font-semibold text-brand underline">
               {isDraft ? "Seguir más tarde" : "Volver a mis anuncios"}
@@ -441,9 +488,12 @@ export function ListingWizard({
           <span />
         )}
         {stepIndex < steps.length - 1 ? (
-          <button type="button" onClick={() => goTo(steps[stepIndex + 1])} className={buttonClass}>
-            Siguiente →
-          </button>
+          <div className="flex flex-wrap justify-end gap-3">
+            {saveChangesButton}
+            <button type="button" onClick={() => goTo(steps[stepIndex + 1])} className={buttonClass}>
+              Siguiente →
+            </button>
+          </div>
         ) : null}
       </div>
     </div>

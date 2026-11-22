@@ -58,7 +58,7 @@ describe("al publicar", () => {
 
   it("bloquea título, descripción o zonas discriminatorios con un mensaje claro", () => {
     const e = publishErrors("room", listingDraftSchema.parse({ ...base, description: `${base.description} Solo españoles.` }));
-    expect(e.description).toMatch(/No se pueden poner requisitos por origen.*«solo espanoles»/);
+    expect(e.description).toMatch(/No se pueden poner requisitos por origen.*«Solo españoles»/);
     expect(publishErrors("room", listingDraftSchema.parse({ ...base, title: "Habitación, no extranjeros" })).title).toBeDefined();
     const seeking = listingDraftSchema.parse({ ...base, zones: ["Centro", "sin inmigrantes"], maxBudget: 300, moveInDate: "2027-09-01" });
     expect(publishErrors("seeking", seeking).zones).toBeDefined();

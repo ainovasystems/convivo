@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { updatePhotos } from "@/app/publicar/actions";
 import { compressImage } from "@/lib/images/compress";
+import { photosAddedText, skippedPhotosText } from "@/lib/images/photo-texts";
 import { MAX_PHOTOS } from "@/lib/listings/options";
 import { publicStorageUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
@@ -16,12 +17,19 @@ export function PhotoManager({
   listingId,
   ownerId,
   initialPhotos,
+  onChange,
 }: {
   listingId: string;
   ownerId: string;
   initialPhotos: string[];
+  /** Avisa al asistente de las fotos guardadas (para la revisión). */
+  onChange?: (photos: string[]) => void;
 }) {
-  const [photos, setPhotos] = useState(initialPhotos);
+  const [photos, setPhotosState] = useState(initialPhotos);
+  const setPhotos = (next: string[]) => {
+    setPhotosState(next);
+    onChange?.(next);
+  };
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -44,20 +52,33 @@ export function PhotoManager({
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
     const room = MAX_PHOTOS - photos.length;
-    const selected = Array.from(files).slice(0, room);
+    const all = Array.from(files);
+    const selected = all.slice(0, room);
+    // Pasarse del máximo no es un error, pero se dice qué se ha quedado fuera.
+    const skipped = skippedPhotosText(all.length - selected.length, MAX_PHOTOS);
     const invalid = selected.find((f) => !ACCEPTED.includes(f.type) || f.size > MAX_INPUT_BYTES);
     if (invalid) {
-      setMessage({ tone: "error", text: `«${invalid.name}» no es una imagen JPG, PNG o WebP de menos de 15 MB.` });
+      setMessage({
+        tone: "error",
+        text: ACCEPTED.includes(invalid.type)
+          ? `«${invalid.name}» pesa más de 15 MB. Prueba con una foto más ligera.`
+          : `«${invalid.name}» no se puede subir: solo valen imágenes JPG, PNG o WebP. No se ha subido nada.`,
+      });
       return;
     }
 
     setUploading(true);
-    setMessage({ tone: "info", text: `Subiendo ${selected.length} foto(s)…` });
+    setMessage({ tone: "info", text: selected.length === 1 ? "Subiendo 1 foto…" : `Subiendo ${selected.length} fotos…` });
     const supabase = createClient();
     const uploaded: string[] = [];
+    let current: File | null = null;
+    let stage: "read" | "upload" = "read";
     try {
       for (const file of selected) {
+        current = file;
+        stage = "read";
         const blob = await compressImage(file);
+        stage = "upload";
         const path = `${ownerId}/${listingId}/${crypto.randomUUID()}.webp`;
         const { error } = await supabase.storage
           .from("listing-photos")
@@ -65,10 +86,16 @@ export function PhotoManager({
         if (error) throw error;
         uploaded.push(path);
       }
-      save([...photos, ...uploaded], `${uploaded.length} foto(s) añadida(s).`);
+      save([...photos, ...uploaded], [photosAddedText(uploaded.length), skipped].filter(Boolean).join(" "));
     } catch {
       if (uploaded.length) await supabase.storage.from("listing-photos").remove(uploaded);
-      setMessage({ tone: "error", text: "No hemos podido subir alguna foto. Inténtalo de nuevo." });
+      setMessage({
+        tone: "error",
+        text:
+          stage === "read" && current
+            ? `No hemos podido abrir «${current.name}» como imagen (puede estar dañada o no ser una foto). Prueba con otra. No se ha subido nada.`
+            : "No hemos podido subir las fotos por un problema de conexión. Inténtalo de nuevo.",
+      });
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";

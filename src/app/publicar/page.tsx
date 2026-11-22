@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { createDraft } from "@/app/publicar/actions";
+import { KindPicker } from "@/components/listings/kind-picker";
 import { getCurrentUser } from "@/lib/auth";
-import { KIND_DESCRIPTIONS, KIND_LABELS, LISTING_KINDS } from "@/lib/listings/options";
+import { KIND_LABELS } from "@/lib/listings/options";
 import { getMyListings } from "@/lib/listings/queries";
 
 export const metadata: Metadata = { title: "Publicar anuncio", robots: { index: false } };
@@ -21,23 +21,7 @@ export default async function PublishPage() {
         <p className="mt-2 text-muted">Paso 1 de 4: ¿qué quieres publicar?</p>
       </div>
 
-      <form action={createDraft}>
-        <fieldset className="space-y-3">
-          <legend className="sr-only">Tipo de anuncio</legend>
-          {LISTING_KINDS.map((kind) => (
-            <button
-              key={kind}
-              type="submit"
-              name="kind"
-              value={kind}
-              className="block w-full rounded-2xl border border-border bg-background p-4 text-left hover:border-brand focus-visible:outline-2"
-            >
-              <span className="block font-semibold">{KIND_LABELS[kind]}</span>
-              <span className="block text-sm text-muted">{KIND_DESCRIPTIONS[kind]}</span>
-            </button>
-          ))}
-        </fieldset>
-      </form>
+      <KindPicker />
 
       {drafts.length ? (
         <section aria-labelledby="borradores" className="space-y-3">

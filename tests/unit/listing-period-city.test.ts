@@ -63,7 +63,7 @@ describe("periodo de alquiler", () => {
     const course = (until: string | null) =>
       publishErrors("room", listingDraftSchema.parse({ ...base, rentalTerm: "academic_year", availableUntil: until }));
     expect(course(null).availableUntil).toBe("Indica hasta cuándo");
-    expect(course("2027-08-01").availableUntil).toBe("Debe ser posterior a la fecha de entrada");
+    expect(course("2027-08-01").availableUntil).toBe("«Hasta (último día)» tiene que ser posterior a «Disponible desde».");
     expect(course("2028-06-30")).toEqual({});
   });
 

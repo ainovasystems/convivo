@@ -220,7 +220,12 @@ export default async function ListingPage({ params, searchParams }: Props) {
                   {address.address_line}
                   {address.floor_door ? `, ${address.floor_door}` : ""}
                   {address.postal_code ? ` · ${address.postal_code}` : ""}
-                  {isOwner ? <span className="ml-2 text-sm text-muted">(solo la ves tú y los interesados aceptados)</span> : null}
+                  {isOwner ? (
+                    <>
+                      {" "}
+                      <span className="ml-1 text-sm text-muted">(solo la ves tú y los interesados aceptados)</span>
+                    </>
+                  ) : null}
                 </p>
               ) : (
                 <p className="text-muted">
