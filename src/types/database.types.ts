@@ -752,6 +752,40 @@ export type Database = {
           },
         ];
       };
+      listing_archives: {
+        Row: {
+          archived_at: string;
+          listing_id: string;
+          owner_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string;
+          listing_id: string;
+          owner_id: string;
+        };
+        Update: {
+          archived_at?: string;
+          listing_id?: string;
+          owner_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "listing_archives_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: true;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listing_archives_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       listing_flags: {
         Row: {
           created_at: string;

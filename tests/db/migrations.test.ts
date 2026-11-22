@@ -22,6 +22,7 @@ describe("migraciones", () => {
       "inventory_items",
       "legal_notices",
       "listing_addresses",
+      "listing_archives",
       "listing_flags",
       "listings",
       "messages",
