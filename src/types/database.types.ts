@@ -1314,6 +1314,7 @@ export type Database = {
           id: string;
           published_at: string;
           rating: number | null;
+          registered_late: boolean;
           relationship: Database["public"]["Enums"]["review_relationship"];
           stay_id: string;
           subject_listing_id: string | null;
@@ -1332,6 +1333,7 @@ export type Database = {
           id?: string;
           published_at: string;
           rating?: number | null;
+          registered_late?: boolean;
           relationship: Database["public"]["Enums"]["review_relationship"];
           stay_id: string;
           subject_listing_id?: string | null;
@@ -1349,6 +1351,7 @@ export type Database = {
           id?: string;
           published_at?: string;
           rating?: number | null;
+          registered_late?: boolean;
           relationship?: Database["public"]["Enums"]["review_relationship"];
           stay_id?: string;
           subject_listing_id?: string | null;
@@ -1456,6 +1459,7 @@ export type Database = {
           is_retroactive: boolean;
           listing_id: string;
           proposed_by: string | null;
+          registered_late: boolean;
           start_date: string;
           status: Database["public"]["Enums"]["stay_status"];
           updated_at: string;
@@ -1476,6 +1480,7 @@ export type Database = {
           is_retroactive?: boolean;
           listing_id: string;
           proposed_by?: string | null;
+          registered_late?: boolean;
           start_date: string;
           status?: Database["public"]["Enums"]["stay_status"];
           updated_at?: string;
@@ -1495,6 +1500,7 @@ export type Database = {
           is_retroactive?: boolean;
           listing_id?: string;
           proposed_by?: string | null;
+          registered_late?: boolean;
           start_date?: string;
           status?: Database["public"]["Enums"]["stay_status"];
           updated_at?: string;
@@ -1680,6 +1686,7 @@ export type Database = {
           is_retroactive: boolean;
           listing_id: string;
           proposed_by: string | null;
+          registered_late: boolean;
           start_date: string;
           status: Database["public"]["Enums"]["stay_status"];
           updated_at: string;
@@ -2056,6 +2063,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      conversation_closed: { Args: { p_interest_id: string }; Returns: boolean };
       confirm_stay: {
         Args: { p_stay_id: string };
         Returns: {
@@ -2073,6 +2081,7 @@ export type Database = {
           is_retroactive: boolean;
           listing_id: string;
           proposed_by: string | null;
+          registered_late: boolean;
           start_date: string;
           status: Database["public"]["Enums"]["stay_status"];
           updated_at: string;
@@ -2120,6 +2129,7 @@ export type Database = {
           is_retroactive: boolean;
           listing_id: string;
           proposed_by: string | null;
+          registered_late: boolean;
           start_date: string;
           status: Database["public"]["Enums"]["stay_status"];
           updated_at: string;
@@ -2148,6 +2158,7 @@ export type Database = {
         }[];
       };
       mark_conversation_read: { Args: { p_interest_id: string }; Returns: undefined };
+      my_hidden_reviews: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_notification_count: { Args: Record<PropertyKey, never>; Returns: number };
       my_notifications: {
         Args: { p_limit?: number };

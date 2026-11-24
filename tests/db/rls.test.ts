@@ -178,7 +178,7 @@ describe("interests (máquina de estados)", () => {
     await as(db, owner, (tx) =>
       tx.query("insert into public.blocks (blocker_id, blocked_id) values ($1, $2)", [owner, blocked]),
     );
-    await expect(expressInterest(blocked, listing.id)).rejects.toThrow(/No es posible contactar/);
+    await expect(expressInterest(blocked, listing.id)).rejects.toThrow(/Ahora mismo no puedes escribir sobre este anuncio/);
   });
 
   it("solo el dueño acepta; solo el interesado retira; transiciones inválidas fallan", async () => {

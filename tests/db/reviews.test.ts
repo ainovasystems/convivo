@@ -140,14 +140,13 @@ describe("regla a) solo se reseña tras una estancia confirmada y siendo parte",
     ).rejects.toThrow(/ventana/);
   });
 
-  it("rechaza reseñar a quien te ha bloqueado", async () => {
+  it("un bloqueo no impide reseñar una estancia ya confirmada (bloquear no libra de una reseña)", async () => {
     const w = await createWorld(db);
     await as(db, w.host, (tx) =>
       tx.query("insert into public.blocks (blocker_id, blocked_id) values ($1, $2)", [w.host, w.guest]),
     );
-    await expect(
-      writeReview(db, { stay: w.stay, author: w.guest, subjectUser: w.host, criteria: CRITERIA.tenant_to_landlord }),
-    ).rejects.toThrow(/No puedes reseñar/);
+    const r = await writeReview(db, { stay: w.stay, author: w.guest, subjectUser: w.host, criteria: CRITERIA.tenant_to_landlord });
+    expect(r.relationship).toBe("tenant_to_landlord");
   });
 
   it("rechaza duplicar la reseña de la misma estancia y sujeto", async () => {
