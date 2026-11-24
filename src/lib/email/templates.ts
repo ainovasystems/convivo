@@ -191,6 +191,26 @@ export function withdrawalDecisionEmail(p: { name: string; accepted: boolean; no
   };
 }
 
+/**
+ * A quien escribió una reseña que acaba de quedar oculta de forma cautelar
+ * (auditoría 4B, duda 5): el motivo y cómo responder. No dice quién avisó.
+ */
+export function reviewHiddenEmail(p: { name: string; subjectName: string; url: string; termsUrl: string }): Rendered {
+  const subject = "Una reseña tuya está oculta mientras la revisamos";
+  const paragraphs = [
+    `Hola, ${escapeHtml(p.name)}:`,
+    `Tu reseña sobre <strong>${escapeHtml(p.subjectName)}</strong> ha quedado <strong>oculta de forma cautelar</strong>: los demás no la ven por ahora; tú sí.`,
+    "<strong>Motivo:</strong> alguien ha avisado de que puede contener datos personales (por ejemplo un teléfono, una dirección o datos de salud de otra persona). Cuando llega un aviso así, la reseña se oculta hasta que la revisa una persona del equipo, no un sistema automático.",
+    "<strong>Qué pasa ahora:</strong> si no contiene datos personales, volverá a verse tal como estaba y te avisaremos. Si los contiene, se retirará y te diremos el motivo.",
+    `<strong>Cómo responder:</strong> si quieres explicarnos algo, responde a este email o escríbenos al canal de reclamaciones indicado en las <a href="${escapeHtml(p.termsUrl)}">condiciones de uso</a>.`,
+  ];
+  return {
+    subject,
+    html: layout("Tu reseña está oculta de forma cautelar", paragraphs, { label: "Ver mis reseñas", url: p.url }),
+    text: `${paragraphs.map(strip).join("\n\n")}\n\nVer mis reseñas: ${p.url}\nCondiciones de uso: ${p.termsUrl}`,
+  };
+}
+
 /** Contrato pendiente de firma para el inquilino. */
 export function contractToSignEmail(p: { name: string; landlordName: string; listingTitle: string; url: string }): Rendered {
   const subject = `${p.landlordName} te ha enviado un contrato para firmar`;

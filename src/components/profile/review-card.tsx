@@ -4,7 +4,8 @@ import { Avatar } from "@/components/profile/avatar";
 import { ReportForm, RespondForm, WithdrawalRequestForm } from "@/components/reviews/review-interactions";
 import { Rating } from "@/components/ui/rating";
 import type { ReceivedReview } from "@/lib/profile/queries";
-import { CRITERIA_LABELS, formatDate } from "@/lib/reviews/labels";
+import { CRITERIA_LABELS, formatDate, REVIEW_HIDDEN_LABEL, REVIEW_HIDDEN_TEXT } from "@/lib/reviews/labels";
+import { REGISTERED_LATE_HINT, REGISTERED_LATE_LABEL } from "@/lib/stays/past-dates";
 
 type Viewer = {
   viewerId: string | null;
@@ -12,6 +13,8 @@ type Viewer = {
   path: string;
   /** Fecha (ya formateada) de mi solicitud de retirada abierta, por reseña. Solo para las mías. */
   withdrawalPending?: Record<string, string>;
+  /** Reseñas mías que están ocultas de forma cautelar: solo las veo yo. */
+  hiddenReviewIds?: string[];
 };
 
 export function ReviewCard({ review, viewer }: { review: ReceivedReview; viewer?: Viewer }) {
@@ -40,6 +43,14 @@ export function ReviewCard({ review, viewer }: { review: ReceivedReview; viewer?
             )}
             <p className="text-sm text-muted">
               <time dateTime={review.published_at}>{formatDate(review.published_at)}</time>
+              {review.registered_late ? (
+                <>
+                  {" · "}
+                  <span title={REGISTERED_LATE_HINT} data-testid="registered-late" className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold">
+                    {REGISTERED_LATE_LABEL}
+                  </span>
+                </>
+              ) : null}
             </p>
           </div>
           {review.rating ? (
@@ -48,6 +59,11 @@ export function ReviewCard({ review, viewer }: { review: ReceivedReview; viewer?
             </div>
           ) : null}
         </header>
+        {viewer?.hiddenReviewIds?.includes(review.id) ? (
+          <p role="status" data-testid="review-hidden" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <strong>{REVIEW_HIDDEN_LABEL}.</strong> {REVIEW_HIDDEN_TEXT}
+          </p>
+        ) : null}
         {review.body ? <p className="whitespace-pre-line">{review.body}</p> : null}
         {review.criteria ? (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">

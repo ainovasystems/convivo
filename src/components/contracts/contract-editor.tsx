@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 
 import { cancelContract, saveContractDraft, sendContract, type ContractResult } from "@/app/contratos/actions";
 import { ContractText } from "@/components/contracts/contract-text";
+import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 import {
@@ -18,6 +19,7 @@ import {
 import { contractToText, renderContract } from "@/lib/contracts/templates";
 import { fieldErrors } from "@/lib/validation/profile";
 import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
+import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
 
 type Values = Record<string, string | boolean>;
 
@@ -29,12 +31,15 @@ export function ContractEditor({
   initialKind,
   initialTerms,
   meta,
+  today,
 }: {
   contractId: string;
   listingKind: "room" | "flat";
   initialKind: ContractKind;
   initialTerms: Record<string, unknown>;
   meta: { city: string | null; landlordId: string; tenantId: string };
+  /** Hoy en España (AAAA-MM-DD), calculado en el servidor. */
+  today: string;
 }) {
   const router = useRouter();
   const [kind, setKind] = useState<ContractKind>(initialKind);
@@ -64,6 +69,8 @@ export function ContractEditor({
   const preview = parsed.success
     ? contractToText(renderContract(kind, parsed.data, { ...meta, contractId }))
     : null;
+  // Fechas pasadas (auditoría 4B): se avisa aquí y otra vez al pulsar «Enviar para firmar».
+  const lateNotice = pastDatesNotice("contract", pastDates(v.start_date as string, v.end_date as string, today));
   const kinds = CONTRACT_KINDS.filter((k) => (listingKind === "room" ? k === "room" : k !== "room"));
 
   const set = (key: string, value: string | boolean) => {
@@ -116,6 +123,7 @@ export function ContractEditor({
             {text("start_date", "Entrada", { type: "date" })}
             {text("end_date", kind === "flat_habitual" ? "Fin (opcional)" : "Fin", { type: "date" })}
           </div>
+          {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
           {kind === "flat_seasonal"
             ? text("seasonal_reason", "Motivo de la temporada", { hint: "Por ejemplo: estudios universitarios durante el curso 2027/28." })
             : null}
@@ -154,7 +162,8 @@ export function ContractEditor({
           <button type="button" className={buttonClass} disabled={pending || !preview} onClick={() => {
               if (
                 window.confirm(
-                  "¿Enviar el contrato para firmar?\n\nEl texto quedará cerrado tal como está en la vista previa: si luego hay que cambiar algo, habrá que cancelarlo y preparar otro.",
+                  "¿Enviar el contrato para firmar?\n\nEl texto quedará cerrado tal como está en la vista previa: si luego hay que cambiar algo, habrá que cancelarlo y preparar otro." +
+                    (lateNotice ? `\n\nOJO: ${lateNotice.title}. ${lateNotice.text}` : ""),
                 )
               ) {
                 run(() => sendContract(contractId, payload()), true);

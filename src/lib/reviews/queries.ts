@@ -21,7 +21,7 @@ export async function getMyReviewTasks(userId: string) {
   const { data: stays, error } = await supabase
     .from("stays")
     .select(
-      "id, host_id, guest_id, listing_id, status, listing:listings!stays_listing_id_fkey(title), host:profiles!stays_host_id_fkey(display_name), guest:profiles!stays_guest_id_fkey(display_name), stay_participants(user_id, confirmed_at, profile:profiles!stay_participants_user_id_fkey(display_name))",
+      "id, host_id, guest_id, listing_id, status, registered_late, listing:listings!stays_listing_id_fkey(title), host:profiles!stays_host_id_fkey(display_name), guest:profiles!stays_guest_id_fkey(display_name), stay_participants(user_id, confirmed_at, profile:profiles!stay_participants_user_id_fkey(display_name))",
     )
     .in("status", ["active", "ended"]);
   if (error) throw error;
@@ -33,7 +33,7 @@ export async function getMyReviewTasks(userId: string) {
   const done = new Set((mine ?? []).map((r) => `${r.stay_id}:${r.subject_listing_id ?? r.subject_user_id}`));
 
   const open: ReviewTask[] = [];
-  const upcoming: Array<{ stayId: string; listingTitle: string; opensAt: string }> = [];
+  const upcoming: Array<{ stayId: string; listingTitle: string; opensAt: string; registeredLate: boolean }> = [];
 
   for (const s of stays ?? []) {
     const { data: win } = await supabase.rpc("get_review_window", { p_stay_id: s.id });
@@ -47,7 +47,7 @@ export async function getMyReviewTasks(userId: string) {
     if (!targets.length) continue;
 
     if (!w.is_open) {
-      if (new Date(w.opens_at) > new Date()) upcoming.push({ stayId: s.id, listingTitle: s.listing?.title ?? "", opensAt: w.opens_at });
+      if (new Date(w.opens_at) > new Date()) upcoming.push({ stayId: s.id, listingTitle: s.listing?.title ?? "", opensAt: w.opens_at, registeredLate: s.registered_late });
       continue;
     }
 
@@ -77,7 +77,7 @@ export async function getMyWrittenReviews(userId: string) {
   const { data, error } = await supabase
     .from("reviews")
     .select(
-      "id, relationship, rating, body, created_at, published_at, deleted_at, deletion_reason, subject_user:profiles!reviews_subject_user_id_fkey(id, display_name), subject_listing:listings!reviews_subject_listing_id_fkey(id, title)",
+      "id, relationship, rating, body, created_at, published_at, registered_late, deleted_at, deletion_reason, subject_user:profiles!reviews_subject_user_id_fkey(id, display_name), subject_listing:listings!reviews_subject_listing_id_fkey(id, title)",
     )
     .eq("author_id", userId)
     .order("created_at", { ascending: false });
@@ -121,6 +121,23 @@ export async function getWithdrawalPendingFor(viewerId: string | null | undefine
     if (w.status === "open") pending[reviewId] = formatDate(w.created_at);
   }
   return pending;
+}
+
+/**
+ * Reseñas mías que ahora mismo están ocultas de forma cautelar (auditoría 4B,
+ * duda 5). El autor sigue viendo su reseña, así que hay que decirle que los
+ * demás no la ven.
+ */
+export async function getMyHiddenReviewIds(): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_hidden_reviews");
+  return new Set(data ?? []);
+}
+
+/** Para las tarjetas de reseña: cuáles de las mías están ocultas. Solo consulta si alguna es mía. */
+export async function getHiddenReviewsFor(viewerId: string | null | undefined, reviews: Array<{ author?: { id: string } | null }>) {
+  if (!viewerId || !reviews.some((r) => r.author?.id === viewerId)) return [];
+  return [...(await getMyHiddenReviewIds())];
 }
 
 /** Datos para el formulario de reseña; null si no se puede reseñar. */

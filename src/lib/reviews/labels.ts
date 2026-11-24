@@ -52,3 +52,8 @@ export function overallRating(rows: ReadonlyArray<StatsRow>): { avg: number; cou
   const sum = rows.reduce((s, r) => s + Number(r.avg_rating) * Number(r.review_count), 0);
   return { avg: sum / count, count };
 }
+
+/** Estado de una reseña propia oculta de forma cautelar (auditoría 4B, duda 5). */
+export const REVIEW_HIDDEN_LABEL = "Oculta mientras la revisamos";
+export const REVIEW_HIDDEN_TEXT =
+  "Alguien ha avisado de que puede contener datos personales. Mientras la revisa una persona del equipo, solo la ves tú. Si no los contiene, volverá a verse tal como estaba. Si quieres explicarnos algo, escríbenos al canal de reclamaciones indicado en las condiciones de uso.";

@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { WithdrawalRequestForm } from "@/components/reviews/review-interactions";
 import { Rating } from "@/components/ui/rating";
 import { getCurrentUser } from "@/lib/auth";
-import { formatDate } from "@/lib/reviews/labels";
-import { getMyReviewTasks, getMyWithdrawalRequests, getMyWrittenReviews } from "@/lib/reviews/queries";
+import { formatDate, REVIEW_HIDDEN_LABEL, REVIEW_HIDDEN_TEXT } from "@/lib/reviews/labels";
+import { getMyHiddenReviewIds, getMyReviewTasks, getMyWithdrawalRequests, getMyWrittenReviews } from "@/lib/reviews/queries";
+import { LATE_REVIEW_DAYS, REGISTERED_LATE_HINT, REGISTERED_LATE_LABEL } from "@/lib/stays/past-dates";
 import { RELATIONSHIP_TITLES } from "@/lib/reviews/targets";
 
 export const metadata: Metadata = { title: "Mis reseñas", robots: { index: false } };
@@ -18,10 +19,11 @@ export default async function MyReviewsPage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/mis-resenas");
-  const [{ open, upcoming }, written, withdrawals, sp] = await Promise.all([
+  const [{ open, upcoming }, written, withdrawals, hidden, sp] = await Promise.all([
     getMyReviewTasks(user.id),
     getMyWrittenReviews(user.id),
     getMyWithdrawalRequests(user.id),
+    getMyHiddenReviewIds(),
     searchParams,
   ]);
   const now = new Date();
@@ -75,6 +77,9 @@ export default async function MyReviewsPage({
             {upcoming.map((u) => (
               <li key={u.stayId}>
                 «{u.listingTitle}»: podrás reseñar a partir del {formatDate(u.opensAt)}.
+                {u.registeredLate
+                  ? ` Es una estancia «${REGISTERED_LATE_LABEL.toLowerCase()}»: sus reseñas se abren ${LATE_REVIEW_DAYS} días después del registro.`
+                  : ""}
               </li>
             ))}
           </ul>
@@ -91,6 +96,7 @@ export default async function MyReviewsPage({
               const published = new Date(w.published_at) <= now;
               const subject = w.subject_user?.display_name ?? w.subject_listing?.title ?? "—";
               const withdrawal = withdrawals.get(w.id);
+              const isHidden = !w.deleted_at && hidden.has(w.id);
               return (
                 <li key={w.id} className="space-y-2 rounded-2xl border border-border bg-background p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -98,9 +104,26 @@ export default async function MyReviewsPage({
                       {RELATIONSHIP_TITLES[w.relationship]}: {subject}
                     </p>
                     <span className="text-xs font-semibold text-muted">
-                      {w.deleted_at ? "Eliminada" : published ? "Publicada" : `Se publicará como tarde el ${formatDate(w.published_at)}`}
+                      {w.deleted_at
+                        ? "Eliminada"
+                        : isHidden
+                          ? REVIEW_HIDDEN_LABEL
+                          : published
+                            ? "Publicada"
+                            : `Se publicará como tarde el ${formatDate(w.published_at)}`}
                     </span>
                   </div>
+                  {isHidden ? (
+                    <p role="status" data-testid="review-hidden" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                      {REVIEW_HIDDEN_TEXT}
+                    </p>
+                  ) : null}
+                  {w.registered_late && !w.deleted_at ? (
+                    <p className="text-sm text-muted">
+                      <span className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold">{REGISTERED_LATE_LABEL}</span>{" "}
+                      {REGISTERED_LATE_HINT}
+                    </p>
+                  ) : null}
                   {w.rating ? <Rating value={w.rating} size="sm" /> : null}
                   {w.body ? <p className="whitespace-pre-line text-sm">{w.body}</p> : null}
                   {w.deleted_at ? (

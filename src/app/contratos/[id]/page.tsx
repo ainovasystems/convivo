@@ -9,9 +9,12 @@ import { ContractText } from "@/components/contracts/contract-text";
 import { DepositGuide } from "@/components/contracts/deposit-guide";
 import { DepositSection } from "@/components/contracts/deposit-section";
 import { PrintButton } from "@/components/contracts/print-button";
+import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { getCurrentUser } from "@/lib/auth";
 import { isGalicia } from "@/lib/contracts/availability";
 import { getDepositView } from "@/lib/contracts/deposit-queries";
+import { madridToday } from "@/lib/contracts/deposit-tracking";
+import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
 import { STAGE_LABELS, STAGE_SLUGS, INVENTORY_STAGES } from "@/lib/contracts/inventory";
 import { listContractInventories } from "@/lib/contracts/inventory-queries";
 import { getContract } from "@/lib/contracts/queries";
@@ -49,6 +52,10 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const terms = (c.terms ?? {}) as Record<string, unknown>;
   const myName = String((isLandlord ? terms.landlord_name : terms.tenant_name) ?? "");
   const iSigned = Boolean(isLandlord ? c.landlord_signed_at : c.tenant_signed_at);
+  const today = madridToday();
+  // Fechas pasadas (auditoría 4B): aviso visible antes de firmar.
+  const lateNotice =
+    c.status === "sent" ? pastDatesNotice("contract", pastDates(String(terms.start_date ?? ""), String(terms.end_date ?? ""), today)) : null;
   const inventories = c.status === "signed" ? await listContractInventories(c.id) : [];
   const deposit = await (c.status === "signed" ? getDepositView(c, isLandlord) : Promise.resolve(null));
   const entryLocked = inventories.some((i) => i.stage === "entry" && i.locked_at);
@@ -90,6 +97,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           initialKind={c.kind as ContractKind}
           initialTerms={terms}
           meta={{ city: c.listing?.city ?? null, landlordId: c.landlord_id, tenantId: c.tenant_id }}
+          today={today}
         />
       ) : c.status === "draft" ? (
         <p className="rounded-2xl bg-surface p-4 text-muted">
@@ -99,6 +107,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
           <ContractText text={c.document_text ?? ""} />
           <aside className="space-y-4">
+            {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
             {c.status === "sent" ? (
               <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} />
             ) : null}

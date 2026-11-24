@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { emailUser } from "@/lib/email/notify";
+import { reviewHiddenEmail } from "@/lib/email/templates";
 import type { FormState } from "@/lib/forms";
 import {
   reportReviewSchema,
@@ -15,6 +17,7 @@ import {
   withdrawalRequestSchema,
 } from "@/lib/reviews/schema";
 import { recordSignal } from "@/lib/signals";
+import { getSiteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors } from "@/lib/validation/profile";
 import type { Database } from "@/types/database.types";
@@ -92,6 +95,17 @@ export async function reportReview(_prev: FormState, formData: FormData): Promis
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error) };
 
   const supabase = await createClient();
+  // Antes de denunciar: si la denuncia la oculta, quien denuncia ya no podrá leerla.
+  // Si ahora no se ve es que ya estaba oculta (y su autor, avisado).
+  const { data: review } =
+    parsed.data.reason === "personal_data"
+      ? await supabase
+          .from("reviews")
+          .select("author_id, deleted_at, author:profiles!reviews_author_id_fkey(display_name), subject_user:profiles!reviews_subject_user_id_fkey(display_name), subject_listing:listings!reviews_subject_listing_id_fkey(title)")
+          .eq("id", parsed.data.reviewId)
+          .maybeSingle()
+      : { data: null };
+
   const { error } = await supabase.from("reports").insert({
     reporter_id: user.id,
     target_review_id: parsed.data.reviewId,
@@ -99,6 +113,20 @@ export async function reportReview(_prev: FormState, formData: FormData): Promis
     details: parsed.data.details ?? null,
   });
   if (error) return { status: "error", message: dbErrorMessage(error) };
+
+  // Ocultación cautelar (auditoría 4B, duda 5): el aviso de la app lo pone la base
+  // de datos; aquí va el email al autor, con el motivo y la vía para responder.
+  if (review && !review.deleted_at && review.author_id !== user.id) {
+    const site = await getSiteUrl();
+    await emailUser(review.author_id, () =>
+      reviewHiddenEmail({
+        name: review.author?.display_name ?? "",
+        subjectName: review.subject_user?.display_name ?? review.subject_listing?.title ?? "otra persona",
+        url: `${site}/mis-resenas`,
+        termsUrl: `${site}/terminos`,
+      }),
+    );
+  }
 
   // No revalidamos la página: si la denuncia oculta la reseña, la tarjeta
   // desaparecería y la persona no vería la confirmación. Se oculta en la
