@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -53,4 +54,18 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
 
   await supabase.auth.signOut();
   redirect("/?cuenta=borrada");
+}
+
+/** Deshace un bloqueo propio. RLS solo deja borrar los bloqueos de quien llama. */
+export async function unblockUser(blockedId: string): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) return { status: "error", message: "Tu sesión ha caducado. Vuelve a entrar." };
+  if (!z.uuid().safeParse(blockedId).success) return { status: "error", message: "Persona no válida." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("blocks").delete().eq("blocker_id", user.id).eq("blocked_id", blockedId);
+  if (error) return { status: "error", message: "No se ha podido desbloquear. Inténtalo de nuevo." };
+  revalidatePath("/cuenta");
+  revalidatePath("/mensajes");
+  return { status: "success" };
 }

@@ -7,11 +7,12 @@ import { InterestForm } from "@/components/conversations/interest-form";
 import { Gallery } from "@/components/listings/gallery";
 import { Avatar } from "@/components/profile/avatar";
 import { ReviewCard } from "@/components/profile/review-card";
-import { getWithdrawalPendingFor } from "@/lib/reviews/queries";
+import { getHiddenReviewsFor, getWithdrawalPendingFor } from "@/lib/reviews/queries";
 import { Chip } from "@/components/ui/chip";
 import { Rating } from "@/components/ui/rating";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyInterestForListing } from "@/lib/conversations/queries";
+import { DECLINED_GUEST_TEXT } from "@/lib/conversations/schema";
 import { INTEREST_STATUS_LABELS } from "@/lib/conversations/state";
 import {
   formatEuros,
@@ -75,6 +76,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
 
   const { listing: l, address, stats, reviews, ownerStats } = detail;
   const withdrawalPending = await getWithdrawalPendingFor(viewer?.id, reviews);
+  const hiddenReviewIds = await getHiddenReviewsFor(viewer?.id, reviews);
   const isOwner = viewer?.id === l.owner_id;
   const owner = l.owner;
   const ownerRating = overallRating(ownerStats);
@@ -257,7 +259,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
               {reviews.length ? (
                 <ul className="space-y-3">
                   {reviews.map((r) => (
-                    <ReviewCard key={r.id} review={r} viewer={{ viewerId: viewer?.id ?? null, respondentId: l.owner_id, path: `/anuncios/${l.id}`, withdrawalPending }} />
+                    <ReviewCard key={r.id} review={r} viewer={{ viewerId: viewer?.id ?? null, respondentId: l.owner_id, path: `/anuncios/${l.id}`, withdrawalPending, hiddenReviewIds }} />
                   ))}
                 </ul>
               ) : (
@@ -313,6 +315,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
                 <p className="text-sm">
                   Ya mostraste interés (<strong>{INTEREST_STATUS_LABELS[myInterest.status].toLowerCase()}</strong>).
                 </p>
+                {myInterest.status === "declined" ? <p className="text-sm text-muted">{DECLINED_GUEST_TEXT}</p> : null}
                 <Link
                   href={`/mensajes/${myInterest.id}`}
                   className="block rounded-full bg-brand px-4 py-2.5 text-center font-medium text-brand-foreground hover:bg-brand-strong"

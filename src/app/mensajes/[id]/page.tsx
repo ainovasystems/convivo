@@ -5,13 +5,16 @@ import { z } from "zod";
 
 import { ChatThread } from "@/components/conversations/chat-thread";
 import { InterestActions } from "@/components/conversations/interest-actions";
+import { SafetyActions } from "@/components/conversations/safety-actions";
 import { StaysPanel } from "@/components/conversations/stays-panel";
 import { createContractDraft } from "@/app/contratos/actions";
 import { Avatar } from "@/components/profile/avatar";
 import { getCurrentUser } from "@/lib/auth";
 import { contractAvailability } from "@/lib/contracts/availability";
 import { getContractForInterest } from "@/lib/contracts/queries";
+import { madridToday } from "@/lib/contracts/deposit-tracking";
 import { getConversation } from "@/lib/conversations/queries";
+import { DECLINED_GUEST_TEXT } from "@/lib/conversations/schema";
 import { INTEREST_STATUS_LABELS, interestActions } from "@/lib/conversations/state";
 
 export const metadata: Metadata = { title: "Conversación", robots: { index: false } };
@@ -24,11 +27,13 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
 
   const conversation = await getConversation(id);
   if (!conversation?.interest.listing) notFound();
-  const { interest, messages, stays } = conversation;
+  const { interest, messages, stays, closed, blockedByMe } = conversation;
   const listing = interest.listing!;
   const role = listing.owner_id === user.id ? "owner" : "guest";
   const other = role === "owner" ? interest.guest : listing.owner;
-  const actions = interestActions(interest.status, role);
+  // Con un bloqueo (en cualquier dirección) la conversación está cerrada: no se
+  // escribe ni se empiezan estancias o contratos nuevos. Lo ya firmado sigue igual.
+  const actions = interestActions(interest.status, role).filter((a) => !closed || a === "withdraw");
   const contract = listing.kind !== "seeking" ? await getContractForInterest(interest.id) : null;
   const availability = listing.kind !== "seeking" ? contractAvailability(listing.kind, listing.province) : null;
 
@@ -76,6 +81,15 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         </p>
       ) : null}
 
+      {interest.status === "declined" && role === "guest" ? (
+        <p role="status" data-testid="declined-notice" className="rounded-xl border border-border bg-surface px-3 py-2 text-sm">
+          <strong>{listing.owner?.display_name ?? "El anunciante"} ha rechazado tu interés.</strong> {DECLINED_GUEST_TEXT}{" "}
+          <Link href="/anuncios" className="font-medium text-brand underline">
+            Buscar otros anuncios
+          </Link>
+        </p>
+      ) : null}
+
       <ChatThread
         interestId={interest.id}
         currentUserId={user.id}
@@ -108,7 +122,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             <Link href={`/contratos/${contract.id}`} className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-foreground">
               Ver contrato
             </Link>
-          ) : !contract && role === "owner" && interest.status === "accepted" && availability?.available ? (
+          ) : !contract && role === "owner" && interest.status === "accepted" && availability?.available && !closed ? (
             <form action={createContractDraft}>
               <input type="hidden" name="interestId" value={interest.id} />
               <button className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-foreground">Preparar contrato</button>
@@ -125,8 +139,11 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           canPropose={actions.includes("propose_stay")}
           stays={stays}
           names={names}
+          today={madridToday()}
         />
       ) : null}
+
+      {other ? <SafetyActions interestId={interest.id} otherName={other.display_name} blockedByMe={blockedByMe} /> : null}
     </div>
   );
 }

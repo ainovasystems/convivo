@@ -59,12 +59,24 @@ export async function getConversation(interestId: string) {
     supabase
       .from("stays")
       .select(
-        "id, status, start_date, end_date, host_id, guest_id, proposed_by, host_confirmed_at, guest_confirmed_at, stay_participants(user_id, confirmed_at, profile:profiles!stay_participants_user_id_fkey(id, display_name))",
+        "id, status, start_date, end_date, registered_late, host_id, guest_id, proposed_by, host_confirmed_at, guest_confirmed_at, stay_participants(user_id, confirmed_at, profile:profiles!stay_participants_user_id_fkey(id, display_name))",
       )
       .eq("interest_id", interestId)
       .order("created_at", { ascending: false }),
   ]);
-  return { interest, messages: messages.data ?? [], stays: stays.data ?? [] };
+  // Cerrada por un bloqueo (en cualquier dirección). Mis propios bloqueos sí los veo (RLS).
+  const otherIds = [interest.from_user, interest.listing?.owner_id].filter((x): x is string => Boolean(x));
+  const [closed, myBlocks] = await Promise.all([
+    supabase.rpc("conversation_closed", { p_interest_id: interestId }),
+    supabase.from("blocks").select("blocked_id").in("blocked_id", otherIds),
+  ]);
+  return {
+    interest,
+    messages: messages.data ?? [],
+    stays: stays.data ?? [],
+    closed: closed.data === true,
+    blockedByMe: Boolean(myBlocks.data?.length),
+  };
 }
 
 export type Conversation = NonNullable<Awaited<ReturnType<typeof getConversation>>>;
@@ -87,8 +99,19 @@ export async function getMyStays() {
   const { data, error } = await supabase
     .from("stays")
     .select(
-      "id, status, start_date, end_date, host_id, guest_id, interest_id, is_retroactive, host_confirmed_at, guest_confirmed_at, listing:listings!stays_listing_id_fkey(id, title, city), host:profiles!stays_host_id_fkey(id, display_name), guest:profiles!stays_guest_id_fkey(id, display_name), stay_participants(user_id, confirmed_at)",
+      "id, status, start_date, end_date, host_id, guest_id, interest_id, is_retroactive, registered_late, host_confirmed_at, guest_confirmed_at, listing:listings!stays_listing_id_fkey(id, title, city), host:profiles!stays_host_id_fkey(id, display_name), guest:profiles!stays_guest_id_fkey(id, display_name), stay_participants(user_id, confirmed_at)",
     )
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Personas a las que he bloqueado (RLS solo devuelve mis bloqueos). */
+export async function getMyBlocks() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("blocks")
+    .select("blocked_id, created_at, blocked:profiles!blocks_blocked_id_fkey(id, display_name)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data ?? [];

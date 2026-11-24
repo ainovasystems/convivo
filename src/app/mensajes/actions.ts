@@ -5,7 +5,15 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
-import { chatMessageSchema, interestMessageSchema, participantSchema, proposeStaySchema } from "@/lib/conversations/schema";
+import {
+  CHAT_REPORT_PENDING_MESSAGE,
+  CHAT_REPORT_SENT_MESSAGE,
+  chatMessageSchema,
+  chatReportSchema,
+  interestMessageSchema,
+  participantSchema,
+  proposeStaySchema,
+} from "@/lib/conversations/schema";
 import { interestAcceptedEmail, newInterestEmail, stayProposedEmail } from "@/lib/email/templates";
 import { emailUser } from "@/lib/email/notify";
 import type { FormState } from "@/lib/forms";
@@ -225,4 +233,82 @@ export async function addParticipant(_prev: FormState, formData: FormData): Prom
   const interestId = formData.get("interestId");
   refresh(typeof interestId === "string" ? interestId : undefined);
   return { status: "success", message: "Compañero/a añadido/a. Tiene que confirmar desde «Mis estancias»." };
+}
+
+// -----------------------------------------------------------------------------
+// Denunciar y bloquear desde el chat (auditoría 4B, menor 17)
+// -----------------------------------------------------------------------------
+
+/** La otra persona de una conversación en la que participo (RLS solo devuelve las mías). */
+async function otherParticipant(supabase: Awaited<ReturnType<typeof createClient>>, interestId: string, userId: string) {
+  const { data } = await supabase
+    .from("interests")
+    .select("id, from_user, listing:listings!interests_listing_id_fkey(title, owner_id)")
+    .eq("id", interestId)
+    .maybeSingle();
+  if (!data?.listing) return null;
+  const otherId = data.listing.owner_id === userId ? data.from_user : data.listing.owner_id;
+  return otherId === userId ? null : { otherId, listingTitle: data.listing.title };
+}
+
+/**
+ * Denuncia a la otra persona de la conversación: la misma denuncia interna de
+ * siempre (`reports`, con `target_user_id`), que llega a `/admin`. Valen sus
+ * límites (10 al día) y la persona denunciada no recibe ningún aviso.
+ */
+export async function reportFromChat(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) return SESSION_EXPIRED;
+  const values = { details: String(formData.get("details") ?? "").slice(0, 800), reason: String(formData.get("reason") ?? "") };
+  const parsed = chatReportSchema.safeParse({
+    interestId: formData.get("interestId"),
+    reason: formData.get("reason") || undefined,
+    details: formData.get("details"),
+  });
+  if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values };
+
+  const supabase = await createClient();
+  const other = await otherParticipant(supabase, parsed.data.interestId, user.id);
+  if (!other) return { status: "error", message: "Conversación no encontrada.", values };
+
+  const { data: open } = await supabase
+    .from("reports")
+    .select("id")
+    .eq("reporter_id", user.id)
+    .eq("target_user_id", other.otherId)
+    .eq("status", "open")
+    .limit(1);
+  if (open?.length) return { status: "error", message: CHAT_REPORT_PENDING_MESSAGE, values };
+
+  // Moderación no lee las conversaciones: el contexto va en el propio texto.
+  const details = `[Desde el chat sobre «${other.listingTitle}»] ${parsed.data.details}`.slice(0, 1000);
+  const { error } = await supabase
+    .from("reports")
+    .insert({ reporter_id: user.id, target_user_id: other.otherId, reason: parsed.data.reason, details });
+  if (error) return { status: "error", message: dbErrorMessage(error), values };
+  return { status: "success", message: CHAT_REPORT_SENT_MESSAGE };
+}
+
+/**
+ * Bloquea a la otra persona de la conversación. Es unilateral y silencioso: no
+ * se le avisa ni se le envía nada; la base de datos le cierra la conversación
+ * y le impide escribir sobre los anuncios de quien bloquea. Los contratos, las
+ * estancias y las reseñas que ya existen no cambian.
+ */
+export async function blockFromChat(interestId: string): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) return SESSION_EXPIRED;
+  if (!z.uuid().safeParse(interestId).success) return { status: "error", message: "Conversación no válida." };
+
+  const supabase = await createClient();
+  const other = await otherParticipant(supabase, interestId, user.id);
+  if (!other) return { status: "error", message: "Conversación no encontrada." };
+
+  const { error } = await supabase
+    .from("blocks")
+    .upsert({ blocker_id: user.id, blocked_id: other.otherId }, { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true });
+  if (error) return { status: "error", message: dbErrorMessage(error) };
+  refresh(interestId);
+  revalidatePath("/cuenta");
+  return { status: "success" };
 }

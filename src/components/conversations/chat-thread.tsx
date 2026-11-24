@@ -7,6 +7,7 @@ import { markRead, sendMessage, type SentMessage } from "@/app/mensajes/actions"
 import { buttonClass } from "@/components/ui/submit-button";
 import { inputClass } from "@/components/ui/field";
 import { shouldSendOnEnter } from "@/lib/conversations/keys";
+import { CONVERSATION_CLOSED_TEXT, DECLINED_GUEST_TEXT } from "@/lib/conversations/schema";
 import { createClient } from "@/lib/supabase/client";
 
 // Siempre en hora de España: el servidor (UTC) y el navegador tienen que pintar lo
@@ -111,6 +112,8 @@ export function ChatThread({
       const r = await sendMessage(interestId, body);
       if (!r.ok) {
         setError(r.error);
+        // Si la han cerrado mientras tanto, la página pasa a enseñarla cerrada.
+        if (/cerrada/i.test(r.error)) router.refresh();
         return;
       }
       setDraft("");
@@ -122,7 +125,7 @@ export function ChatThread({
     <section aria-label="Mensajes" className="space-y-4">
       <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         <strong>Nunca pagues antes de ver el piso.</strong> Desconfía de quien pida transferencias, Western Union o Bizum por
-        adelantado, o diga que está en el extranjero. Si te pasa, denúncialo.
+        adelantado, o diga que está en el extranjero. Si te pasa, denúncialo con «Denunciar», al final de esta conversación.
       </p>
       {liveStatus === "accepted" && serverStatus !== "accepted" && isGuest ? (
         <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
@@ -134,8 +137,8 @@ export function ChatThread({
         </p>
       ) : null}
       {liveStatus === "declined" && serverStatus !== "declined" && isGuest ? (
-        <p role="status" className="rounded-full border border-border px-3 py-2 text-sm text-muted">
-          El anunciante ha rechazado tu interés.
+        <p role="status" className="rounded-xl border border-border px-3 py-2 text-sm text-muted">
+          El anunciante ha rechazado tu interés. {DECLINED_GUEST_TEXT}
         </p>
       ) : null}
       <ol className="max-h-[60vh] space-y-3 overflow-y-auto rounded-2xl border border-border bg-background p-3" aria-live="polite" aria-relevant="additions">
@@ -192,7 +195,9 @@ export function ChatThread({
           </button>
         </form>
       ) : (
-        <p className="text-sm text-muted">Esta conversación está cerrada.</p>
+        <p className="text-sm text-muted" data-testid="conversation-closed">
+          {CONVERSATION_CLOSED_TEXT}
+        </p>
       )}
     </section>
   );

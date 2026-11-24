@@ -8,6 +8,7 @@ import { ModerationForms } from "@/components/reviews/moderation-forms";
 import { getCurrentUser } from "@/lib/auth";
 import { NOTICE_REASONS, type NoticeReason } from "@/lib/moderation/notices";
 import { formatDate } from "@/lib/reviews/labels";
+import { CHAT_REPORT_REASONS } from "@/lib/conversations/schema";
 import { REPORT_REASONS, WITHDRAWAL_REASON, WITHDRAWAL_REASON_LABEL } from "@/lib/reviews/schema";
 import { createClient } from "@/lib/supabase/server";
 
@@ -131,10 +132,12 @@ export default async function AdminPage() {
                     <strong>
                       {r.reason === WITHDRAWAL_REASON
                         ? WITHDRAWAL_REASON_LABEL
-                        : (REPORT_REASONS[r.reason as keyof typeof REPORT_REASONS] ?? r.reason)}
+                        : (REPORT_REASONS[r.reason as keyof typeof REPORT_REASONS] ??
+                          CHAT_REPORT_REASONS[r.reason as keyof typeof CHAT_REPORT_REASONS] ??
+                          r.reason)}
                     </strong>
                     {r.reason === WITHDRAWAL_REASON ? " · la reseña no cambia hasta que decidas" : ""}
-                    {r.reason === "personal_data" ? " · reseña oculta cautelarmente" : ""}
+                    {r.reason === "personal_data" && r.review ? " · reseña oculta cautelarmente (su autor ya está avisado)" : ""}
                   </p>
                   <p className="text-muted">
                     {r.reporter?.display_name} · {formatDate(r.created_at)}
@@ -152,7 +155,7 @@ export default async function AdminPage() {
                   <p className="text-sm">
                     Objetivo:{" "}
                     {r.target_listing_id ? <Link className="underline" href={`/anuncios/${r.target_listing_id}`}>anuncio</Link> : null}
-                    {r.target_user_id ? <Link className="underline" href={`/perfil/${r.target_user_id}`}>perfil</Link> : null}
+                    {r.target_user_id ? <Link className="underline" href={`/perfil/${r.target_user_id}`}>perfil de la persona denunciada</Link> : null}
                     {r.target_message_id ? "mensaje" : null}
                   </p>
                 )}

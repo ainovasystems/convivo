@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { decideInterest } from "@/app/mensajes/actions";
+import { DECLINE_CONFIRM_TEXT, DECLINE_HINT } from "@/lib/conversations/schema";
 import type { InterestAction } from "@/lib/conversations/state";
 
 const btn = "rounded-full border px-4 py-2 text-sm font-medium disabled:opacity-50";
@@ -29,7 +30,7 @@ export function InterestActions({ interestId, actions }: { interestId: string; a
           </button>
         ) : null}
         {actions.includes("decline") ? (
-          <button type="button" disabled={pending} onClick={() => run("declined", "¿Rechazar este interés? Se cerrará la conversación.")} className={btn + " border-border"}>
+          <button type="button" disabled={pending} onClick={() => run("declined", DECLINE_CONFIRM_TEXT)} className={btn + " border-border"}>
             Rechazar
           </button>
         ) : null}
@@ -40,7 +41,9 @@ export function InterestActions({ interestId, actions }: { interestId: string; a
         ) : null}
       </div>
       {actions.includes("accept") ? (
-        <p className="text-xs text-muted">Al aceptar, esta persona podrá ver la dirección exacta del anuncio.</p>
+        <p className="text-xs text-muted">
+          Al aceptar, esta persona podrá ver la dirección exacta del anuncio.{actions.includes("decline") ? ` ${DECLINE_HINT}` : ""}
+        </p>
       ) : null}
       {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p> : null}
     </div>
