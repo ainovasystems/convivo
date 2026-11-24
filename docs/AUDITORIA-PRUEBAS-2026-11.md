@@ -5,6 +5,8 @@
 > Fecha: 17 de noviembre de 2026. Navegador: Chromium (Playwright), en **escritorio** (1280 px) y **móvil** (375 px, táctil).
 > Cada hallazgo se comprobó en la web real. Donde se indica, se miró además la base de datos **solo en lectura** para confirmar lo que la pantalla decía.
 
+> **Bloque «Arreglos de la auditoría 4B · chat, fechas pasadas y moderación» (24 de noviembre de 2026):** arreglados los menores **17 y 18** y resueltas las dudas **1, 2, 3 y 5**. De todo el informe solo queda **I14** (notas internas en el contrato: espera al abogado) y la fecha de `/terminos` y `/privacidad` (menor 27).
+>
 > **Bloque «Arreglos de la auditoría 4A · pantallas y textos» (22 de noviembre de 2026):** arreglados los menores **1 a 16, 19, 21, 22, 23, 26 y 27** (de este último, todo salvo la fecha de `/terminos` y `/privacidad`, que no se tocan sin cambiar los textos legales). Resueltas las dudas **4** (margen de 7 días, ya en el bloque 1), **6 y 10** (al nombrar un admin) y, por decisión de la planificación, **7** (pista visible en los textos libres del contrato), **8** (Enter envía en escritorio) y **9** («Archivar» los anuncios cerrados). Quedan para el bloque **4B**: los menores **17 y 18** y las dudas **1, 2, 3 y 5**. Y sigue **I14** (espera al abogado).
 >
 > **Bloque «Arreglos de la auditoría 3» (19 de noviembre de 2026):** arreglados **I10, I11 e I13**. De los importantes solo queda **I14** (notas internas en el contrato: espera al abogado), más los menores y dudas (bloque 4).
@@ -218,8 +220,8 @@ Direcciones que se citan en los pasos:
 
 **Chat y estancias**
 
-17. El aviso del chat dice «Si te pasa, denúncialo», pero en el chat no hay botón para denunciar ni bloquear. **(Pendiente: bloque 4B.)**
-18. Las estancias con fecha de fin ya pasada siguen como «Activa» hasta pulsar «Terminar estancia». **(Pendiente: bloque 4B.)**
+17. ✅ **Arreglado (4B).** ~~El aviso del chat dice «Si te pasa, denúncialo», pero en el chat no hay botón para denunciar ni bloquear.~~ Cada conversación tiene «Denunciar» (la denuncia interna de siempre, que llega a `/admin`) y «Bloquear» (cierra la conversación sin avisar a la otra persona; se deshace en «Mi cuenta» → «Personas bloqueadas»). El aviso dice ahora «denúncialo con «Denunciar», al final de esta conversación».
+18. ✅ **Arreglado (4B).** ~~Las estancias con fecha de fin ya pasada siguen como «Activa» hasta pulsar «Terminar estancia».~~ Salen como «Terminó · sin cerrar», con un aviso en «Te toca» para las dos partes y el botón «Cerrar estancia» (queda terminada con su fecha de fin). No se cierra sola.
 
 **Contratos, inventario y fianza**
 
@@ -238,11 +240,11 @@ Direcciones que se citan en los pasos:
 
 ## 6. Dudas de producto (para decidir, no resueltas)
 
-1. **Rechazo definitivo:** un interesado rechazado no puede volver a escribir sobre ese anuncio y el casero no puede deshacerlo. ¿Se quiere así? **(Pendiente: bloque 4B.)**
-2. **Estancias retroactivas:** la decisión 14 dice «sin interés previo», pero en la web solo se pueden proponer desde una conversación con interés aceptado. Dos cuentas nuevas pudieron registrar una estancia de 2025-2026 y abrir reseñas el mismo día. **(Pendiente: bloque 4B.)**
-3. **Contrato con fechas totalmente pasadas:** se firmó hoy uno de agosto a octubre de 2026 sin ningún aviso, y con él se abrieron reseñas, llaves y plazo vencido. **(Pendiente: bloque 4B.)**
+1. **Rechazo definitivo:** un interesado rechazado no puede volver a escribir sobre ese anuncio y el casero no puede deshacerlo. ¿Se quiere así? ✅ **Decidida (4B):** se mantiene, pero se explica: antes de rechazar, el casero ve «No podrás deshacerlo», y quien es rechazado ve que ya no puede escribir sobre ese anuncio (y que sí puede en otros).
+2. **Estancias retroactivas:** la decisión 14 dice «sin interés previo», pero en la web solo se pueden proponer desde una conversación con interés aceptado. Dos cuentas nuevas pudieron registrar una estancia de 2025-2026 y abrir reseñas el mismo día. ✅ **Decidida (4B):** se pueden registrar, con un aviso visible al proponerla y al confirmarla (más fuerte si todo el periodo ya pasó); sus reseñas se abren a los 7 días del registro y llevan la etiqueta «Registrada a posteriori».
+3. **Contrato con fechas totalmente pasadas:** se firmó hoy uno de agosto a octubre de 2026 sin ningún aviso, y con él se abrieron reseñas, llaves y plazo vencido. ✅ **Decidida (4B):** igual que las estancias: aviso al preparar, al enviar y al firmar el contrato; reseñas a los 7 días de la firma y con la etiqueta «Registrada a posteriori». Las llaves y el plazo de la fianza no cambian (decisión 77).
 4. **Llaves con fecha antigua** (I6): ¿debe pasar un tiempo desde la declaración antes de decir que el casero no ha confirmado y de ofrecer el paquete? ✅ **Resuelta:** sí, con el margen de 7 días desde que se registra la declaración (bloque 1, I6; decisión 77).
-5. **Ocultación cautelar:** quien recibe una reseña negativa puede ocultarla al momento eligiendo «datos personales». El autor no recibe aviso y la sigue viendo como «Publicada». **(Pendiente: bloque 4B.)**
+5. **Ocultación cautelar:** quien recibe una reseña negativa puede ocultarla al momento eligiendo «datos personales». El autor no recibe aviso y la sigue viendo como «Publicada». ✅ **Decidida (4B):** el autor recibe un aviso en la app y un email con el motivo y la vía para responder, y ve la reseña como «Oculta mientras la revisamos». Si moderación descarta la denuncia, recibe otro aviso («Tu reseña vuelve a verse»).
 6. **Sin administradores:** en «Convivo pruebas» no hay ninguno. La reseña oculta en la auditoría y la notificación E6D1D0B7 no las verá nadie hasta nombrar uno. ✅ **Resuelta:** se ha nombrado un admin.
 7. **Cláusulas adicionales del contrato, concepto de las partidas y notas del inventario:** texto libre sin control (se aceptó un teléfono, un IBAN y «solo españoles»). Es privado entre las partes. ✅ **Decidida (4A):** sin bloquear nada; esos tres campos llevan la pista visible «No pongas teléfonos, IBAN ni datos personales de terceros».
 8. **Enter no envía** el mensaje del chat (ni en escritorio). ✅ **Decidida (4A):** en escritorio Enter envía y Mayús + Enter salta de línea; en el móvil, Enter salta de línea.

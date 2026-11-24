@@ -1,6 +1,6 @@
 # Hommie · Contexto del proyecto (para planificar)
 
-> Documento para el chat de planificación del proyecto. Estado a **22 de noviembre de 2026** (cierre de «Arreglos de la auditoría 4A · pantallas y textos»).
+> Documento para el chat de planificación del proyecto. Estado a **24 de noviembre de 2026** (cierre de «Arreglos de la auditoría 4B · chat, fechas pasadas y moderación»).
 > **El nombre definitivo es Hommie (dominio hommie.es)**; «Convivo» era provisional. La web ya dice Hommie en todo lo que ve el usuario; la búsqueda en TMview está hecha y hommie.es está comprado (el registrador aún no lo ha entregado); el riesgo de confusión con «homming» sigue como pregunta al abogado (ver `docs/HOJA-DE-RUTA.md`). El detalle técnico completo está en `CLAUDE.md` (raíz del repositorio).
 > Qué toca ahora y qué falta: `docs/HOJA-DE-RUTA.md`. Cómo trabajamos: `docs/COMO-TRABAJAMOS.md`.
 
@@ -33,7 +33,7 @@ Plataforma web en español (España) para **vivienda compartida**: un «LinkedIn
 - **Web de pruebas:** https://convivo-six.vercel.app (Vercel, funciones en París).
 - **Base de datos:** Supabase, proyecto «Convivo pruebas», en Europa. No hay todavía un proyecto de producción.
 - **Código:** GitHub `ainovasystems/convivo`, rama `claude/new-session-734nfk`, con unos 100 commits. **Cada cambio pasa solo las comprobaciones en GitHub** (pestaña Actions).
-- **Pruebas automáticas:** 570 de lógica y base de datos, y 102 de recorrido completo en el navegador (móvil y escritorio; otras 8 se saltan a propósito). Todas pasan, en local y en GitHub.
+- **Pruebas automáticas:** 653 de lógica y base de datos, y 121 de recorrido completo en el navegador (móvil y escritorio; otras 11 se saltan a propósito).
 - **Datos de ejemplo:** 8 usuarios `@convivo.test` con la contraseña `convivo-dev-1234`, y anuncios en Lugo, A Coruña, Madrid y Barcelona.
 
 ## 3. Qué puede hacer hoy un usuario
@@ -61,7 +61,7 @@ Plataforma web en español (España) para **vivienda compartida**: un «LinkedIn
 
 **Contactar**
 
-- «Me interesa» abre un chat en tiempo real. El anunciante acepta o rechaza, y aceptar desbloquea la dirección exacta.
+- «Me interesa» abre un chat en tiempo real. El anunciante acepta o rechaza (rechazar es definitivo y se avisa antes), y aceptar desbloquea la dirección exacta. En cada conversación se puede **denunciar** y **bloquear** a la otra persona.
 - El chat lleva un aviso fijo: «Nunca pagues antes de ver el piso».
 
 **Estancia**
@@ -120,6 +120,7 @@ Plataforma web en español (España) para **vivienda compartida**: un «LinkedIn
 - **Arreglos de la auditoría 2 (hecho):** pantalla «Avisos» con contador (en el móvil ocupa la pestaña que antes era «Reseñas») y acceso a Contratos; el resguardo de la fianza admite fotos de móvil; guardar el perfil guarda también la foto y no pierde lo escrito si la sesión caduca; la búsqueda, el asistente de publicar, la hora del chat y el «curso universitario» ya no fallan. Quedan los bloques 3 y 4.
 - **Arreglos de la auditoría 3 (hecho):** el registro responde lo mismo exista o no la cuenta (ya no se puede saber si un email está registrado) y lleva a «Entrar» y a «¿Olvidaste tu contraseña?»; «Solicitar retirada» de una reseña propia, que decide un admin y se comunica en la app y por email (el autor ya no puede borrarla por su cuenta); el formulario de denuncias solo acepta enlaces de Hommie.
 - **Arreglos de la auditoría 4A · pantallas y textos (hecho):** 21 de los menores del informe (registro, perfil, búsqueda, portada, asistente de anuncios, fotos, contratos, inventario, fianza y avisos de texto). Además, decidido en la planificación: en el chat de escritorio **Enter envía** (Mayús + Enter salta de línea; en el móvil, Enter salta de línea); los anuncios cerrados se pueden **archivar** para quitarlos de «Mis anuncios» (siguen existiendo y sus contratos no cambian); y las cláusulas adicionales del contrato, el concepto de las partidas y las notas del inventario llevan la pista **«No pongas teléfonos, IBAN ni datos personales de terceros»**, sin bloquear nada. Ya hay un admin en «Convivo pruebas». Quedan el bloque **4B** (denunciar y bloquear desde el chat, estancias que siguen activas tras su fin, fechas pasadas en estancias y contratos, aviso al autor de una ocultación cautelar y rechazo definitivo de un interés) e I14, que espera al abogado.
+- **Arreglos de la auditoría 4B · chat, fechas pasadas y moderación (hecho):** en cada conversación, **«Denunciar»** (llega a moderación como el resto de denuncias) y **«Bloquear»** (cierra la conversación; esa persona ya no puede escribirte ni mostrar interés en tus anuncios; no se le avisa; se deshace en «Mi cuenta»; los contratos, estancias y reseñas que ya existen siguen igual). Las estancias y contratos **con fechas pasadas** se pueden registrar, con un aviso claro (más fuerte si todo el periodo ya pasó); sus reseñas se abren **a los 7 días del registro** y llevan la etiqueta **«Registrada a posteriori»**. Una estancia que llegó a su fecha de fin ya no figura como «Activa»: sale «Terminó · sin cerrar» y aparece un aviso en «Te toca» para cerrarla (no se cierra sola). Cuando alguien **oculta cautelarmente** una reseña que ha recibido, quien la escribió recibe aviso en la app y email con el motivo y cómo responder, y la ve como «Oculta mientras la revisamos». El **rechazo de un interés** sigue siendo definitivo, pero se avisa antes («No podrás deshacerlo») y se explica a quien es rechazado.
 - `docs/AUDITORIA-PRUEBAS-2026-11.md`: auditoría exploratoria de la web de pruebas (17 de noviembre de 2026), recorriéndola como un usuario real en móvil y escritorio. 2 fallos bloqueantes (se puede confirmar un inventario sin haber visto un cambio; los importes con céntimos se enseñan redondeados en la liquidación), 15 importantes y 27 menores, más dudas de producto y preguntas legales. Sirve para decidir qué arreglar antes del piloto.
 - `docs/REVISION-FASE-7.md` lista los problemas de diseño, accesibilidad y rendimiento (con capturas en móvil) para decidir el bloque 7b.
 
@@ -163,7 +164,9 @@ Plataforma web en español (España) para **vivienda compartida**: un «LinkedIn
 12. **Indexación:** la web de pruebas no se indexa (una variable la enciende en producción); perfiles y anuncios «busco» no se indexan; las páginas de ciudad son solo las del piloto.
 13. **Identidad visual:** blanco y crema, marrón nogal #7b4b2a y acento miel #f4b740, tipografía Plus Jakarta Sans, botones en píldora y estilo startup (Glovo, Too Good To Go, BlaBlaCar). El modo oscuro está desactivado.
 
-Las 89 decisiones técnicas están numeradas en `CLAUDE.md` → «Decisiones tomadas».
+10d. **Bloqueos, fechas pasadas y moderación (auditoría 4B):** bloquear es unilateral y silencioso, se deshace cuando se quiera y no toca lo que ya existe entre las dos personas (ni sirve para librarse de una reseña). Las estancias y contratos con fechas pasadas se admiten con aviso, con 7 días de espera para reseñar y con la etiqueta «Registrada a posteriori» (regla aparte de la de las llaves). Las estancias no se cierran solas. La ocultación cautelar se comunica a quien escribió la reseña, sin decirle quién la denunció. El rechazo de un interés es definitivo.
+
+Las 95 decisiones técnicas están numeradas en `CLAUDE.md` → «Decisiones tomadas».
 
 **Renombrado (noviembre de 2026):** todo lo que ve el usuario dice Hommie. Los nombres técnicos internos (repositorio, variables, el proyecto «Convivo pruebas») no cambian. Las páginas legales siguen en borrador; `/terminos` ya no permite «solo chicas/chicos». Las plantillas de los emails de acceso de Supabase (en español, con la marca) están en `docs/EMAILS-DE-ACCESO.md` y hay que pegarlas a mano en el panel.
 
