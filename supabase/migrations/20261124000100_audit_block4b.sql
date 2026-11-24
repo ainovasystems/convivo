@@ -108,8 +108,9 @@ begin
     raise exception 'El anuncio no está activo' using errcode = 'check_violation';
   end if;
   if private.is_blocked_between(v_owner, new.from_user) then
-    -- (4B) Mensaje neutro: no se dice que hay un bloqueo.
-    raise exception 'Ahora mismo no puedes escribir sobre este anuncio' using errcode = 'insufficient_privilege';
+    -- (4B) Mensaje neutro: no se dice que hay un bloqueo. (Con «insufficient_privilege»
+    -- la app enseñaría su texto genérico de permisos en vez de este.)
+    raise exception 'Ahora mismo no puedes escribir sobre este anuncio' using errcode = 'check_violation';
   end if;
 
   new.status := 'pending';
