@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { signOut } from "@/app/(auth)/actions";
 import { Logo } from "@/components/brand/logo";
 import { BottomNav } from "@/components/bottom-nav";
 import { getCurrentUser } from "@/lib/auth";
@@ -54,32 +53,9 @@ export async function SiteHeader() {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/contratos" className={linkClass}>
-                      Contratos
-                    </Link>
-                  </li>
-                  <li className="hidden lg:block">
-                    <Link href="/mis-resenas" className={linkClass}>
-                      Reseñas
-                    </Link>
-                  </li>
-                  <li>
                     <Link href={`/perfil/${user.id}`} className={linkClass}>
-                      Mi perfil
+                      Perfil
                     </Link>
-                  </li>
-                  {/* Desde `md`: entre 640 y 768 px no cabe; ahí se llega desde «Mi perfil». */}
-                  <li className="hidden md:block">
-                    <Link href="/cuenta" className={linkClass}>
-                      Mi cuenta
-                    </Link>
-                  </li>
-                  <li>
-                    <form action={signOut}>
-                      <button type="submit" className={linkClass}>
-                        Salir
-                      </button>
-                    </form>
                   </li>
                 </>
               ) : (
@@ -100,25 +76,14 @@ export async function SiteHeader() {
             </ul>
           </nav>
 
-          {/* Móvil: lo esencial arriba; el resto, en la barra inferior */}
-          <div className="sm:hidden">
-            {user ? (
-              <div className="flex items-center">
-                <Link href="/cuenta" className="rounded-full px-3 py-2 text-sm font-semibold text-muted">
-                  Mi cuenta
-                </Link>
-                <form action={signOut}>
-                  <button type="submit" className="rounded-full px-3 py-2 text-sm font-semibold text-muted">
-                    Salir
-                  </button>
-                </form>
-              </div>
-            ) : (
+          {/* Móvil: con sesión, solo el logo (lo demás está en las pestañas y en el perfil). */}
+          {user ? null : (
+            <div className="sm:hidden">
               <Link href="/entrar" className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-foreground">
                 Entrar
               </Link>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </header>
       <BottomNav loggedIn={Boolean(user)} unread={unread} notices={notices} profileHref={user ? `/perfil/${user.id}` : "/entrar"} />

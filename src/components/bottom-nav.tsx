@@ -24,16 +24,16 @@ export function BottomNav({
     { href: "/anuncios", label: "Buscar", Icon: SearchIcon, match: ["/anuncios", "/"] },
     { href: loggedIn ? "/mensajes" : "/entrar?next=/mensajes", label: "Mensajes", Icon: ChatIcon, match: ["/mensajes"], badge: unread, badgeLabel: " sin leer" },
     { href: "/publicar", label: "Publicar", Icon: PlusIcon, match: ["/publicar"], primary: true },
-    // Avisos (con su contador) es también la puerta a contratos, reseñas y estancias.
     {
       href: loggedIn ? "/avisos" : "/entrar?next=/avisos",
       label: "Avisos",
       Icon: BellIcon,
-      match: ["/avisos", "/contratos", "/mis-resenas", "/resenas", "/mis-estancias"],
+      match: ["/avisos"],
       badge: notices,
       badgeLabel: " sin atender",
     },
-    { href: profileHref, label: "Perfil", Icon: UserIcon, match: ["/perfil", "/entrar", "/registro", "/mis-anuncios", "/cuenta"] },
+    // Todo lo que cuelga de la persona (cuenta, anuncios, estancias, contratos y reseñas) se abre desde el perfil.
+    { href: profileHref, label: "Perfil", Icon: UserIcon, match: ["/perfil", "/entrar", "/registro", "/cuenta", "/mis-", "/contratos", "/resenas", "/admin"] },
   ];
 
   return (

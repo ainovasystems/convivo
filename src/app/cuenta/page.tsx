@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { BlockedList } from "@/components/account/blocked-list";
@@ -8,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getMyBlocks } from "@/lib/conversations/queries";
 import { formatDate } from "@/lib/reviews/labels";
 
-export const metadata: Metadata = { title: "Mi cuenta y mis datos", robots: { index: false } };
+export const metadata: Metadata = { title: "Mi cuenta", robots: { index: false } };
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
@@ -18,16 +17,9 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-10 px-4 py-8 sm:py-12">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Mi cuenta y mis datos</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Mi cuenta</h1>
         <p className="mt-2 text-muted">
-          Cuenta: <span className="font-semibold text-foreground">{user.email}</span>.{" "}
-          <Link href="/perfil/editar" className="font-semibold text-brand underline">
-            Editar mi perfil
-          </Link>{" "}
-          ·{" "}
-          <Link href="/contratos" className="font-semibold text-brand underline">
-            Mis contratos
-          </Link>
+          Cuenta: <span className="font-semibold text-foreground">{user.email}</span>
         </p>
       </div>
 

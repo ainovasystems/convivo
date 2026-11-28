@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Avatar } from "@/components/profile/avatar";
+import { ProfileMenu } from "@/components/profile/profile-menu";
 import { ReviewCard } from "@/components/profile/review-card";
 import { getHiddenReviewsFor, getWithdrawalPendingFor } from "@/lib/reviews/queries";
 import { Chip } from "@/components/ui/chip";
 import { Rating } from "@/components/ui/rating";
 import { getCurrentUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { ageFromBirthYear, habitChips, LANGUAGES, ROLE_LABELS, type LanguageCode } from "@/lib/profile/options";
 import {
   getActiveListingsByOwner,
@@ -74,6 +76,8 @@ export default async function ProfilePage({ params }: Props) {
   const overall = overallRating(stats);
   const chips = habitChips(profile.habits);
   const isOwn = viewer?.id === profile.id;
+  // Solo en el perfil propio: la fila «Administración» de las opciones.
+  const isAdmin = isOwn ? Boolean((await (await createClient()).rpc("am_i_admin")).data) : false;
   const age = ageFromBirthYear(profile.birth_year);
   // Menos de 90 días: quien la vea sabe que el perfil aún no tiene historial propio.
   const isNewAccount = Date.now() - new Date(profile.created_at).getTime() < 90 * 24 * 3600 * 1000;
@@ -90,22 +94,6 @@ export default async function ProfilePage({ params }: Props) {
             <h1 id="perfil-nombre" className="text-2xl font-bold tracking-tight sm:text-3xl">
               {profile.display_name}
             </h1>
-            {isOwn ? (
-              <Link
-                href="/mis-resenas"
-                className="rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:border-brand focus-visible:outline-2"
-              >
-                Mis reseñas
-              </Link>
-            ) : null}
-            {isOwn ? (
-              <Link
-                href="/perfil/editar"
-                className="rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:border-brand focus-visible:outline-2"
-              >
-                Editar perfil
-              </Link>
-            ) : null}
           </div>
           {facts.length ? <p className="text-muted">{facts.join(" · ")}</p> : null}
           <p className="text-sm text-muted">En Hommie desde {formatMonth(profile.created_at)}</p>
@@ -150,35 +138,7 @@ export default async function ProfilePage({ params }: Props) {
         </div>
       </section>
 
-      {isOwn ? (
-        <section aria-labelledby="mi-cuenta" className="rounded-2xl border border-border p-4">
-          <h2 id="mi-cuenta" className="text-lg font-semibold">
-            Mi cuenta
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Descarga tus datos, mira o desbloquea a las personas que has bloqueado, o borra tu cuenta. Este apartado solo
-            lo ves tú.
-          </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            <li>
-              <Link
-                href="/cuenta"
-                className="inline-block rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:border-brand focus-visible:outline-2"
-              >
-                Mi cuenta y mis datos
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/cuenta#bloqueos"
-                className="inline-block rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:border-brand focus-visible:outline-2"
-              >
-                Personas bloqueadas
-              </Link>
-            </li>
-          </ul>
-        </section>
-      ) : null}
+      {isOwn ? <ProfileMenu isAdmin={isAdmin} /> : null}
 
       {profile.bio ? (
         <section aria-labelledby="sobre">
