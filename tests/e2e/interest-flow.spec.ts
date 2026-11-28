@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { requireSupabase, uniqueEmail } from "./support";
+import { expectLoggedIn, requireSupabase, uniqueEmail } from "./support";
 
 // Habitación en Elviña (A Coruña) del seed, de Diego.
 const LISTING = "/anuncios/b0000000-0000-4000-8000-000000000005";
@@ -25,7 +25,7 @@ async function loginPage(browser: Browser, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await expectLoggedIn(page);
   return page;
 }
 

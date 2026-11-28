@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser } from "@playwright/test";
 
-import { requireSupabase, uniqueEmail } from "./support";
+import { expectLoggedIn, myProfileId, requireSupabase, uniqueEmail } from "./support";
 
 /** Arreglos de la auditoría 3: registro (I10), retirada de una reseña propia (I11) y denuncias (I13). */
 
@@ -28,7 +28,7 @@ async function login(browser: Browser, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await expectLoggedIn(page);
   return page;
 }
 
@@ -138,7 +138,7 @@ test.describe("solicitar la retirada de una reseña propia (I11)", () => {
     await guest.getByLabel(/Acepto las condiciones/).check();
     await guest.getByRole("button", { name: "Crear cuenta" }).click();
     await expect(guest).toHaveURL(/\/perfil\/editar/);
-    const guestId = (await guest.getByRole("link", { name: "Mi perfil", exact: true }).getAttribute("href"))!.split("/").pop()!;
+    const guestId = await myProfileId(guest);
 
     const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString();
     const { error } = await admin.from("stays").insert({

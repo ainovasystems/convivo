@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { hydrated, requireSupabase, uniqueEmail } from "./support";
+import { hydrated, logout, requireSupabase, uniqueEmail } from "./support";
 
 test.describe("registro → completar perfil → perfil público", () => {
   requireSupabase();
@@ -44,7 +44,7 @@ test.describe("registro → completar perfil → perfil público", () => {
 
     // Otra persona (anónima) ve el mismo perfil.
     const profileUrl = page.url();
-    await page.getByRole("button", { name: "Salir" }).click();
+    await logout(page);
     await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
     await page.goto(profileUrl);
     await expect(page.getByRole("heading", { level: 1, name: "Marta E2E" })).toBeVisible();

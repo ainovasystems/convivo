@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { requireSupabase, uniqueEmail } from "./support";
+import { expectLoggedIn, logout, requireSupabase, uniqueEmail } from "./support";
 
 const SENT = /Si hay una cuenta con ese email, te hemos enviado un enlace para elegir una contraseña nueva/;
 const EXPIRED = /ha caducado o ya se ha usado/;
@@ -42,7 +42,7 @@ async function register(page: Page, email: string, password: string) {
 }
 
 async function signOut(page: Page) {
-  await page.getByRole("button", { name: "Salir" }).click();
+  await logout(page);
   await expect(page.getByRole("link", { name: "Entrar" }).first()).toBeVisible();
 }
 
@@ -87,7 +87,7 @@ test.describe("recuperar la contraseña (auditoría I12)", () => {
     await page.getByRole("button", { name: "Guardar contraseña" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Contraseña cambiada. Ya has entrado en tu cuenta." })).toBeVisible();
     // Con la sesión iniciada.
-    await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+    await expectLoggedIn(page);
 
     // El mismo enlace, otra vez: mensaje claro y forma de pedir otro, sin error técnico.
     await signOut(page);
@@ -104,7 +104,7 @@ test.describe("recuperar la contraseña (auditoría I12)", () => {
     await expect(page.getByRole("alert").filter({ hasText: "incorrectos" })).toBeVisible();
     await page.getByLabel("Contraseña", { exact: true }).fill("contraseña-nueva-456");
     await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+    await expectLoggedIn(page);
 
     // Con la sesión de la contraseña (sin enlace del email) no se puede cambiar.
     await page.goto("/recuperar/nueva");
@@ -142,7 +142,7 @@ test.describe("recuperar la contraseña (auditoría I12)", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Contraseña", { exact: true }).fill("mi-primera-contraseña-1");
     await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+    await expectLoggedIn(page);
   });
 
   test("un enlace inventado lleva a pedir otro, no a una pantalla de error", async ({ page }) => {

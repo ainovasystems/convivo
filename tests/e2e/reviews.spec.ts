@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { requireSupabase, uniqueEmail } from "./support";
+import { expectLoggedIn, myProfileId, requireSupabase, uniqueEmail } from "./support";
 
 const DIEGO = "a0000000-0000-4000-8000-000000000004";
 const ANA = "a0000000-0000-4000-8000-000000000001";
@@ -20,7 +20,7 @@ async function login(browser: Browser, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await expectLoggedIn(page);
   return page;
 }
 
@@ -70,7 +70,7 @@ test.describe("reseñas con doble ciego", () => {
     await guest.getByLabel(/Acepto las condiciones/).check();
     await guest.getByRole("button", { name: "Crear cuenta" }).click();
     await expect(guest).toHaveURL(/\/perfil\/editar/);
-    const guestId = (await guest.getByRole("link", { name: "Mi perfil", exact: true }).getAttribute("href"))!.split("/").pop()!;
+    const guestId = await myProfileId(guest);
 
     const day = 86_400_000;
     const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * day).toISOString();

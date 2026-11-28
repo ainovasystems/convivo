@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
-import { requireSupabase } from "./support";
+import { expectLoggedIn, requireSupabase } from "./support";
 
 const ANA = "a0000000-0000-4000-8000-000000000001";
 const BRAIS = "a0000000-0000-4000-8000-000000000002";
@@ -63,7 +63,7 @@ test.describe("canal público de denuncias (DSA)", () => {
     await ana.getByLabel("Email").fill("ana@convivo.test");
     await ana.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
     await ana.getByRole("button", { name: "Entrar" }).click();
-    await expect(ana.getByRole("button", { name: "Salir" })).toBeVisible();
+    await expectLoggedIn(ana);
     await ana.goto("/admin");
     const item = ana.getByRole("listitem").filter({ hasText: reference });
     await expect(item.getByText(/Responder antes del/)).toBeVisible();

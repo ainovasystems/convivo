@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
-import { requireSupabase } from "./support";
+import { expectLoggedIn, requireSupabase } from "./support";
 
 const ANA = "a0000000-0000-4000-8000-000000000001";
 const BRAIS = "a0000000-0000-4000-8000-000000000002";
@@ -48,7 +48,7 @@ test.describe("anti-fraude y registro de moderación", () => {
     await page.getByLabel("Email").fill("ana@convivo.test");
     await page.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
     await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+    await expectLoggedIn(page);
 
     await page.goto("/admin");
     const item = page.getByRole("listitem").filter({ hasText: title });

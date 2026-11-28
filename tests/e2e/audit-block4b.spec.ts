@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { requireSupabase, uniqueEmail } from "./support";
+import { expectLoggedIn, myProfileId, requireSupabase, uniqueEmail } from "./support";
 
 /**
  * Arreglos de la auditoría 4B: denunciar y bloquear en el chat (menor 17),
@@ -36,7 +36,7 @@ async function login(browser: Browser, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await expectLoggedIn(page);
   return page;
 }
 
@@ -212,7 +212,7 @@ test.describe("estancia registrada con fechas pasadas (dudas 2 y 3, menor 18)", 
     const admin = adminClient();
     const tag = Math.random().toString(36).slice(2, 8);
     const guest = await register(browser, `Antía ${tag}`);
-    const guestId = (await guest.getByRole("link", { name: "Mi perfil", exact: true }).getAttribute("href"))!.split("/").pop()!;
+    const guestId = await myProfileId(guest);
     const conversationUrl = await expressInterest(guest, tag);
 
     const host = await login(browser, "diego@convivo.test");
@@ -309,7 +309,7 @@ test.describe("ocultación cautelar: el autor se entera (duda 5)", () => {
     const admin = adminClient();
     const tag = Math.random().toString(36).slice(2, 8);
     const guest = await register(browser, `Sabela ${tag}`);
-    const guestId = (await guest.getByRole("link", { name: "Mi perfil", exact: true }).getAttribute("href"))!.split("/").pop()!;
+    const guestId = await myProfileId(guest);
 
     // Estancia terminada hace 2 días y reseña ya publicada sobre Diego.
     const { error } = await admin.from("stays").insert({

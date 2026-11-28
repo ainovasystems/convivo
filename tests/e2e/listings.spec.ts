@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { registerUser, requireSupabase } from "./support";
+import { expectLoggedIn, logout, registerUser, requireSupabase } from "./support";
 
 async function login(page: Page, email: string) {
   await page.goto("/entrar");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await expectLoggedIn(page);
 }
 
 test.describe("anuncios", () => {
@@ -60,7 +60,7 @@ test.describe("anuncios", () => {
     await expect(page.getByRole("link", { name: title })).toHaveCount(0);
 
     // Un anónimo ve el anuncio pero no la dirección exacta.
-    await page.getByRole("button", { name: "Salir" }).click();
+    await logout(page);
     await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
     await page.goto(listingUrl);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

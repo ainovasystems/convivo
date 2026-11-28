@@ -34,3 +34,27 @@ export async function registerUser(page: Page, name: string, prefix = "e2e") {
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await expect(page).toHaveURL(/\/perfil\/editar/);
 }
+
+/**
+ * Con sesión iniciada, la barra y las pestañas enlazan al perfil propio (`/perfil/<id>`).
+ * «Salir» ya no está en la barra (bloque 6): vive en las opciones del perfil.
+ */
+const ownProfileLink = (page: Page) => page.locator('header a[href^="/perfil/"], nav[aria-label="Navegación principal"] a[href^="/perfil/"]').first();
+
+/** Espera a que la sesión esté iniciada (sustituye a «se ve el botón Salir»). */
+export async function expectLoggedIn(page: Page) {
+  await expect(ownProfileLink(page)).toBeAttached();
+}
+
+/** Identificador de la cuenta con la que se ha entrado. */
+export async function myProfileId(page: Page): Promise<string> {
+  await expectLoggedIn(page);
+  return (await ownProfileLink(page).getAttribute("href"))!.split("/").pop()!;
+}
+
+/** Cierra la sesión como lo hace una persona: Perfil → Salir. */
+export async function logout(page: Page) {
+  await page.goto("/perfil");
+  await page.getByRole("navigation", { name: "Tus opciones" }).getByRole("button", { name: "Salir" }).click();
+  await expect(page.getByRole("link", { name: "Entrar" }).first()).toBeVisible();
+}
