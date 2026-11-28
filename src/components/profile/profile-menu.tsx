@@ -16,7 +16,7 @@ const OPTIONS = [
   { href: "/contratos", label: "Contratos", hint: "Firmar, inventario y fianza" },
   { href: "/mis-resenas", label: "Reseñas", hint: "Pendientes y escritas" },
 ];
-const ADMIN_OPTION = { href: "/admin", label: "Administración", hint: "Denuncias y moderación" };
+const ADMIN_OPTION = { href: "/admin", label: "Moderación", hint: "Denuncias y anuncios marcados" };
 
 const rowClass =
   "flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2";

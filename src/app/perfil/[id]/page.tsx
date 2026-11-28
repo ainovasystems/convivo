@@ -76,7 +76,7 @@ export default async function ProfilePage({ params }: Props) {
   const overall = overallRating(stats);
   const chips = habitChips(profile.habits);
   const isOwn = viewer?.id === profile.id;
-  // Solo en el perfil propio: la fila «Administración» de las opciones.
+  // Solo en el perfil propio: la fila «Moderación» de las opciones.
   const isAdmin = isOwn ? Boolean((await (await createClient()).rpc("am_i_admin")).data) : false;
   const age = ageFromBirthYear(profile.birth_year);
   // Menos de 90 días: quien la vea sabe que el perfil aún no tiene historial propio.
@@ -90,11 +90,9 @@ export default async function ProfilePage({ params }: Props) {
       <section aria-labelledby="perfil-nombre" className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <Avatar name={profile.display_name} path={profile.avatar_path} size="lg" />
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 id="perfil-nombre" className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {profile.display_name}
-            </h1>
-          </div>
+          <h1 id="perfil-nombre" className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {profile.display_name}
+          </h1>
           {facts.length ? <p className="text-muted">{facts.join(" · ")}</p> : null}
           <p className="text-sm text-muted">En Hommie desde {formatMonth(profile.created_at)}</p>
           {isNewAccount && !profile.deleted_at ? (

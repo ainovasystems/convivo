@@ -28,8 +28,8 @@ test.describe("RGPD: mis datos, borrar la cuenta y textos legales", () => {
 
     // A «Mi cuenta» se llega desde las opciones del propio perfil.
     await page.goto("/perfil");
-    // Quien no administra no ve «Administración».
-    await expect(page.getByRole("navigation", { name: "Tus opciones" }).getByRole("link", { name: /^Administración/ })).toHaveCount(0);
+    // Quien no administra no ve «Moderación».
+    await expect(page.getByRole("navigation", { name: "Tus opciones" }).getByRole("link", { name: /^Moderación/ })).toHaveCount(0);
     await page.getByRole("navigation", { name: "Tus opciones" }).getByRole("link", { name: /^Mi cuenta/ }).click();
     await expect(page).toHaveURL(/\/cuenta$/);
 
@@ -118,7 +118,7 @@ test.describe("navegación mínima: las opciones de la cuenta están en el perfi
 
     // 2. Las opciones, cada una una vez y en una sola lista.
     const options = page.getByRole("navigation", { name: "Tus opciones" });
-    // (Otras pruebas nombran administradora a Ana, y entonces tiene además «Administración»: no se cuenta el total.)
+    // (Otras pruebas nombran administradora a Ana, y entonces tiene además «Moderación»: no se cuenta el total.)
     for (const name of [/^Editar perfil/, /^Mi cuenta/, /^Mis anuncios/, /^Estancias/, /^Contratos/, /^Reseñas/]) {
       await expect(options.getByRole("link", { name })).toHaveCount(1);
     }
