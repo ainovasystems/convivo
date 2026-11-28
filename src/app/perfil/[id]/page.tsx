@@ -150,6 +150,36 @@ export default async function ProfilePage({ params }: Props) {
         </div>
       </section>
 
+      {isOwn ? (
+        <section aria-labelledby="mi-cuenta" className="rounded-2xl border border-border p-4">
+          <h2 id="mi-cuenta" className="text-lg font-semibold">
+            Mi cuenta
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Descarga tus datos, mira o desbloquea a las personas que has bloqueado, o borra tu cuenta. Este apartado solo
+            lo ves tú.
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            <li>
+              <Link
+                href="/cuenta"
+                className="inline-block rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:border-brand focus-visible:outline-2"
+              >
+                Mi cuenta y mis datos
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/cuenta#bloqueos"
+                className="inline-block rounded-full border border-border px-3 py-1.5 text-sm font-medium hover:border-brand focus-visible:outline-2"
+              >
+                Personas bloqueadas
+              </Link>
+            </li>
+          </ul>
+        </section>
+      ) : null}
+
       {profile.bio ? (
         <section aria-labelledby="sobre">
           <h2 id="sobre" className="text-lg font-semibold">

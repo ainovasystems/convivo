@@ -125,7 +125,7 @@ test.describe("chat: denunciar y bloquear (menor 17)", () => {
     expect(notified.data ?? []).toHaveLength(0);
 
     // --- Quien bloquea lo ve en su cuenta y lo deshace: la conversación vuelve a abrirse.
-    await guest.getByRole("link", { name: "Mi cuenta" }).click();
+    await guest.getByTestId("blocked-by-me").getByRole("link", { name: "Mi cuenta" }).click();
     await expect(guest).toHaveURL(/\/cuenta#bloqueos$/);
     const blocked = guest.getByRole("region", { name: "Personas bloqueadas" });
     await expect(blocked.getByText("Diego Fernández")).toBeVisible();

@@ -89,3 +89,50 @@ test.describe("RGPD: mis datos, borrar la cuenta y textos legales", () => {
     }
   });
 });
+
+test.describe("«Mi cuenta» a la vista (bloque 5)", () => {
+  requireSupabase();
+
+  test("se llega desde el propio perfil y desde el menú, y sigue teniendo lo de siempre", async ({ page }) => {
+    await page.goto("/entrar");
+    await page.getByLabel("Email").fill("ana@convivo.test");
+    await page.getByLabel("Contraseña", { exact: true }).fill("convivo-dev-1234");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+
+    // 1. En el perfil propio, sin pasar por «Editar perfil».
+    await page.goto("/perfil");
+    const section = page.getByRole("region", { name: "Mi cuenta" });
+    await expect(section.getByText("Este apartado solo lo ves tú.")).toBeVisible();
+    await section.getByRole("link", { name: "Personas bloqueadas" }).click();
+    await expect(page).toHaveURL(/\/cuenta#bloqueos$/);
+    await expect(page.getByRole("region", { name: "Personas bloqueadas" })).toBeVisible();
+    await page.goto("/perfil");
+    await section.getByRole("link", { name: "Mi cuenta y mis datos" }).click();
+    await expect(page).toHaveURL(/\/cuenta$/);
+
+    // 2. Dentro está lo de siempre: datos, personas bloqueadas y borrado de la cuenta.
+    await expect(page.getByRole("heading", { level: 1, name: "Mi cuenta y mis datos" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Descargar mis datos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Personas bloqueadas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Borrar mi cuenta" })).toBeVisible();
+    // Sin cambio de contraseña ni de email (decisión 81).
+    await expect(page.getByText(/cambiar (la |mi )?(contraseña|email)/i)).toHaveCount(0);
+
+    // 3. En el menú de arriba, en móvil y en escritorio, desde cualquier pantalla.
+    await page.goto("/anuncios");
+    await page.getByRole("banner").getByRole("link", { name: "Mi cuenta", exact: true }).click();
+    await expect(page).toHaveURL(/\/cuenta$/);
+
+    // 4. En el perfil de otra persona no sale el apartado.
+    await page.goto("/perfil/a0000000-0000-4000-8000-000000000002");
+    await expect(page.getByRole("heading", { level: 1, name: "Brais Lorenzo" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Mi cuenta" })).toHaveCount(0);
+  });
+
+  test("sin sesión, el perfil de otra persona no enseña «Mi cuenta» ni el menú lo ofrece", async ({ page }) => {
+    await page.goto("/perfil/a0000000-0000-4000-8000-000000000002");
+    await expect(page.getByRole("heading", { level: 1, name: "Brais Lorenzo" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Mi cuenta/ })).toHaveCount(0);
+  });
+});
