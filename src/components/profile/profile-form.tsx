@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { removeAvatar, updateProfile } from "@/app/perfil/editar/actions";
-import { AvatarField } from "@/components/profile/avatar-uploader";
+import { AVATAR_PREPARING, AvatarField } from "@/components/profile/avatar-uploader";
 import { FormAlert } from "@/components/ui/form-alert";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
@@ -58,11 +59,20 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
   const [pending, startTransition] = useTransition();
   const [savedKey, setSavedKey] = useState(0);
   const avatarRef = useRef<HTMLDivElement>(null);
+  // Foto del iPhone ya convertida en el navegador: se envía en lugar de la elegida.
+  const convertedAvatar = useRef<File | null>(null);
   const errors = { ...state.errors, ...clientErrors };
 
+  const router = useRouter();
   useEffect(() => {
     if (state.status === "success") setSavedKey((k) => k + 1);
-  }, [state]);
+    // La acción no revalida la página: se pide aquí la versión nueva (foto incluida), ya con el
+    // resultado en pantalla. También si la foto falló pero los datos se guardaron.
+    if (state.status !== "idle") router.refresh();
+  }, [state, router]);
+  useEffect(() => {
+    if (removeState.status === "success") router.refresh();
+  }, [removeState, router]);
 
   // El formulario se envía «a mano» (no con `action=`): así React no lo vacía al
   // terminar, y si algo falla (la sesión caducada, un campo mal, la foto) lo que se
@@ -79,11 +89,18 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
     }
     setBlocked(false);
     const data = new FormData(event.currentTarget);
+    if (convertedAvatar.current) data.set("avatar", convertedAvatar.current);
     startTransition(() => action(data));
   }
 
   const alert = blocked
-    ? { status: "error" as const, message: "No se ha guardado: la foto elegida no vale. Cámbiala o pulsa «No cambiar la foto»." }
+    ? {
+        status: "error" as const,
+        message:
+          avatarError === AVATAR_PREPARING
+            ? "Todavía no se ha guardado: estamos preparando la foto. Vuelve a pulsar «Guardar perfil» en un momento."
+            : "No se ha guardado: la foto elegida no vale. Cámbiala o pulsa «No cambiar la foto».",
+      }
     : state.message
       ? state
       : removeState;
@@ -116,6 +133,9 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
           }}
           savedKey={savedKey}
           removeFormId="remove-avatar"
+          onConverted={(file) => {
+            convertedAvatar.current = file;
+          }}
         />
       </div>
 

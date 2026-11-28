@@ -26,7 +26,7 @@ import {
   type ItemCondition,
 } from "@/lib/contracts/inventory";
 import type { InventoryItemView } from "@/lib/contracts/inventory-queries";
-import { compressImage } from "@/lib/images/compress";
+import { compressImage, PHOTO_ACCEPT } from "@/lib/images/compress";
 import { skippedPhotosText } from "@/lib/images/photo-texts";
 import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
 import { createClient } from "@/lib/supabase/client";
@@ -91,7 +91,7 @@ async function uploadInventoryPhotos(files: File[], contractId: string, inventor
   }
   return { added, failed };
 }
-const UPLOAD_FAILED = "No se pudo subir alguna foto. Prueba con otra imagen (JPG, PNG o WebP).";
+const UPLOAD_FAILED = "No hemos podido procesar o subir alguna foto. Prueba con otra foto.";
 
 type Props = {
   contractId: string;
@@ -417,7 +417,7 @@ function AddItemForm({ contractId, inventoryId, items, onDone }: Props & { onDon
           ref={fileRef}
           id="photos"
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={PHOTO_ACCEPT}
           multiple
           capture="environment"
           disabled={uploading || photos.length >= MAX_ITEM_PHOTOS}
@@ -559,7 +559,7 @@ function EditItemForm({
           ref={fileRef}
           id={`${id}-photos`}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={PHOTO_ACCEPT}
           multiple
           capture="environment"
           disabled={uploading || photos.length >= MAX_ITEM_PHOTOS}

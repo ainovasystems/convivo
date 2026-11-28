@@ -14,6 +14,7 @@ import {
 import { inputClass, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 import { prepareReceipt } from "@/lib/contracts/receipt-upload";
+import { PHOTO_ACCEPT } from "@/lib/images/compress";
 
 /** Ejecuta una acción de la fianza y refresca la página con lo que confirmó el servidor. */
 function useDepositAction() {
@@ -76,7 +77,7 @@ export function RecordDepositForm({ contractId, today }: { contractId: string; t
           id="receipt"
           name="receipt"
           type="file"
-          accept="application/pdf,image/jpeg,image/png,image/webp"
+          accept={`application/pdf,${PHOTO_ACCEPT}`}
           className={inputClass}
           aria-invalid={fileError ? true : undefined}
           aria-describedby={fileError ? "receipt-error" : "receipt-hint"}

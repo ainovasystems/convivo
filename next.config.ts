@@ -50,6 +50,12 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: [...STATIC_SECURITY_HEADERS] }];
   },
   images: { remotePatterns: [supabaseImagePattern()] },
+  webpack(config, { isServer }) {
+    // libheif-js (fotos HEIC del iPhone, src/lib/images/compress.ts) nombra módulos de
+    // Node que en el navegador no usa: se le dice a webpack que no los busque.
+    if (!isServer) config.resolve.fallback = { ...config.resolve.fallback, fs: false, path: false, crypto: false };
+    return config;
+  },
   experimental: {
     // Subida de avatar (2 MB) por Server Action: el límite por defecto es 1 MB.
     serverActions: { bodySizeLimit: "3mb" },

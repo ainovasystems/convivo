@@ -4,13 +4,12 @@ import Image from "next/image";
 import { useRef, useState, useTransition } from "react";
 
 import { updatePhotos } from "@/app/publicar/actions";
-import { compressImage } from "@/lib/images/compress";
+import { compressImage, isAcceptedPhoto, PHOTO_ACCEPT } from "@/lib/images/compress";
 import { photosAddedText, skippedPhotosText } from "@/lib/images/photo-texts";
 import { MAX_PHOTOS } from "@/lib/listings/options";
 import { publicStorageUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
 
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_INPUT_BYTES = 15 * 1024 * 1024;
 
 export function PhotoManager({
@@ -56,13 +55,13 @@ export function PhotoManager({
     const selected = all.slice(0, room);
     // Pasarse del máximo no es un error, pero se dice qué se ha quedado fuera.
     const skipped = skippedPhotosText(all.length - selected.length, MAX_PHOTOS);
-    const invalid = selected.find((f) => !ACCEPTED.includes(f.type) || f.size > MAX_INPUT_BYTES);
+    const invalid = selected.find((f) => !isAcceptedPhoto(f) || f.size > MAX_INPUT_BYTES);
     if (invalid) {
       setMessage({
         tone: "error",
-        text: ACCEPTED.includes(invalid.type)
+        text: isAcceptedPhoto(invalid)
           ? `«${invalid.name}» pesa más de 15 MB. Prueba con una foto más ligera.`
-          : `«${invalid.name}» no se puede subir: solo valen imágenes JPG, PNG o WebP. No se ha subido nada.`,
+          : `«${invalid.name}» no se puede subir: solo valen fotos (JPG, PNG, WebP o las del iPhone, HEIC). No se ha subido nada.`,
       });
       return;
     }
@@ -93,7 +92,7 @@ export function PhotoManager({
         tone: "error",
         text:
           stage === "read" && current
-            ? `No hemos podido abrir «${current.name}» como imagen (puede estar dañada o no ser una foto). Prueba con otra. No se ha subido nada.`
+            ? `No hemos podido procesar «${current.name}» (puede estar dañada o no ser una foto). Prueba con otra foto. No se ha subido nada.`
             : "No hemos podido subir las fotos por un problema de conexión. Inténtalo de nuevo.",
       });
     } finally {
@@ -121,7 +120,7 @@ export function PhotoManager({
           ref={inputRef}
           id="photos"
           type="file"
-          accept={ACCEPTED.join(",")}
+          accept={PHOTO_ACCEPT}
           multiple
           disabled={busy || photos.length >= MAX_PHOTOS}
           onChange={(e) => onFiles(e.currentTarget.files)}

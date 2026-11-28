@@ -4,6 +4,8 @@ import { requireSupabase, uniqueEmail } from "./support";
 
 // Habitación en Elviña (A Coruña) del seed, de Diego.
 const LISTING = "/anuncios/b0000000-0000-4000-8000-000000000005";
+// Foto real en formato HEIC (el del iPhone): Chromium no la abre por sí mismo, se convierte con libheif.
+const HEIC = "tests/e2e/fixtures/foto-iphone.heic";
 
 /** Las acciones definitivas piden confirmación con un diálogo del navegador: aquí se acepta siempre. */
 async function newPage(browser: Browser) {
@@ -117,6 +119,14 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(host.getByRole("button", { name: /Descargar o imprimir/ })).toBeVisible();
     await expect.poll(mailpitSubjects).toContainEqual(expect.stringContaining("Contrato firmado"));
 
+    // Resguardo de la fianza con una foto del iPhone (HEIC): se convierte sola al anotarlo.
+    await host.getByLabel("Fecha del depósito").fill(new Date().toISOString().slice(0, 10));
+    await host.getByLabel("Número de resguardo").fill("IGVS-2026-0001");
+    await host.getByLabel(/Resguardo \(opcional\)/).setInputFiles(HEIC);
+    await host.getByRole("button", { name: "Anotar el depósito" }).click();
+    await expect(host.getByText(/Depositada el/)).toBeVisible();
+    await expect(host.getByRole("link", { name: "Ver mi resguardo" })).toBeVisible();
+
     // Ayuda con la fianza: solo el casero, plegada (A Coruña → versión de Galicia).
     const help = host.getByTestId("deposit-help");
     await expect(help.getByText(/Instituto Galego da Vivenda e Solo/)).toBeHidden();
@@ -135,10 +145,15 @@ test.describe("contrato firmado en Hommie", () => {
     await guest.getByLabel("Zona").fill("Habitación");
     await guest.getByLabel("Elemento", { exact: true }).fill("Colchón");
     await guest.getByLabel("Estado").selectOption("good");
-    await guest.getByLabel(/Fotos/).setInputFiles("tests/e2e/fixtures/piso.png");
+    // Dos fotos: una normal y una del iPhone (HEIC), que se convierte sola.
+    await guest.getByLabel(/Fotos/).setInputFiles(["tests/e2e/fixtures/piso.png", HEIC]);
     await expect(guest.getByAltText("Foto 1 sin guardar")).toBeVisible();
+    await expect(guest.getByAltText("Foto 2 sin guardar")).toBeVisible();
     await guest.getByRole("button", { name: "Añadir al inventario" }).click();
     await expect(guest.getByAltText("Colchón, foto 1")).toBeVisible();
+    const heicPhoto = guest.getByAltText("Colchón, foto 2");
+    await expect(heicPhoto).toBeVisible();
+    await expect.poll(() => heicPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await guest.getByRole("button", { name: /Confirmo que el inventario es correcto/ }).click();
     await expect(guest.getByText("Ya lo has confirmado.")).toBeVisible();
     await expect.poll(mailpitSubjects).toContainEqual(expect.stringContaining("inventario de entrada por revisar"));

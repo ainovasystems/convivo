@@ -1,12 +1,10 @@
 import { RECEIPT_MAX_BYTES } from "@/lib/contracts/deposit-tracking";
-import { compressImage } from "@/lib/images/compress";
-
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+import { compressImage, isAcceptedPhoto } from "@/lib/images/compress";
 
 export const RECEIPT_ERRORS = {
-  type: "Ese fichero no vale: sube una foto (JPG, PNG o WebP) o un PDF.",
+  type: "Ese fichero no vale: sube una foto o un PDF.",
   pdfTooBig: "El PDF pesa demasiado: como mucho 2,5 MB. Prueba a hacerle una foto al resguardo.",
-  unreadable: "No hemos podido leer esa foto. Prueba con otra, o con un PDF.",
+  unreadable: "No hemos podido procesar esa foto. Prueba con otra, o con un PDF.",
   stillTooBig: "La foto sigue pesando demasiado. Prueba con otra, o con un PDF de hasta 2,5 MB.",
 } as const;
 
@@ -14,7 +12,7 @@ export const RECEIPT_ERRORS = {
 export function receiptPlan(file: { type: string; size: number; name: string }): { error: string } | { action: "compress" | "send" } {
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   if (isPdf) return file.size > RECEIPT_MAX_BYTES ? { error: RECEIPT_ERRORS.pdfTooBig } : { action: "send" };
-  if (IMAGE_TYPES.includes(file.type)) return { action: "compress" };
+  if (isAcceptedPhoto(file)) return { action: "compress" };
   return { error: RECEIPT_ERRORS.type };
 }
 
