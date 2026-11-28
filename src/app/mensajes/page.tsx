@@ -25,12 +25,7 @@ export default async function InboxPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:py-12">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Mensajes</h1>
-        <Link href="/mis-estancias" className="text-sm font-medium text-brand underline">
-          Mis estancias
-        </Link>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight">Mensajes</h1>
       {conversations.length ? (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-background">
           {conversations.map((c) => {

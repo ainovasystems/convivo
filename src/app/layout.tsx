@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentUser } from "@/lib/auth";
 import { isIndexingEnabled } from "@/lib/seo/indexing";
 import { SITE_NAME } from "@/lib/seo/metadata";
 import { getBaseUrl } from "@/lib/seo/site";
@@ -48,11 +49,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getCurrentUser();
   return (
     <html lang="es">
       <body className="flex min-h-dvh flex-col antialiased">
@@ -72,9 +74,8 @@ export default function RootLayout({
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted">
             <Logo />
             <nav aria-label="Pie de página" className="flex flex-wrap gap-x-5">
-              <Link href="/anuncios" className="inline-block py-2 hover:text-brand">Buscar</Link>
-              <Link href="/publicar" className="inline-block py-2 hover:text-brand">Publicar</Link>
-              <Link href="/registro" className="inline-block py-2 hover:text-brand">Crear cuenta</Link>
+              {/* Solo lo que no está en la barra ni en las pestañas. «Crear cuenta», solo sin sesión. */}
+              {user ? null : <Link href="/registro" className="inline-block py-2 hover:text-brand">Crear cuenta</Link>}
               <Link href="/privacidad" className="inline-block py-2 hover:text-brand">Privacidad</Link>
               <Link href="/terminos" className="inline-block py-2 hover:text-brand">Condiciones</Link>
               <Link href="/denunciar" className="inline-block py-2 hover:text-brand">Denunciar contenido</Link>

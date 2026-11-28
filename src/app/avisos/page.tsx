@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { markNotificationsRead } from "@/app/avisos/actions";
@@ -10,13 +9,6 @@ import { getMyNotifications, type NotificationView } from "@/lib/notifications/q
 export const metadata: Metadata = { title: "Avisos", robots: { index: false } };
 
 const when = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Madrid" });
-
-const SHORTCUTS = [
-  { href: "/contratos", label: "Contratos", hint: "Firmar, inventario y fianza" },
-  { href: "/mis-resenas", label: "Reseñas", hint: "Pendientes y escritas" },
-  { href: "/mis-estancias", label: "Estancias", hint: "Confirmadas y propuestas" },
-  { href: "/mis-anuncios", label: "Mis anuncios", hint: "Editar, pausar o cerrar" },
-];
 
 function Notice({ n, tone }: { n: NotificationView; tone: "todo" | "news" | "past" }) {
   const body = (
@@ -61,19 +53,6 @@ export default async function NotificationsPage() {
         <h1 className="text-2xl font-bold tracking-tight">Avisos</h1>
         <p className="mt-2 text-muted">Lo que te toca hacer y lo que ha pasado en tus contratos, fianzas y reseñas.</p>
       </div>
-
-      <nav aria-label="Accesos directos">
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {SHORTCUTS.map((s) => (
-            <li key={s.href}>
-              <Link href={s.href} className="block h-full rounded-2xl border border-border p-3 hover:border-brand">
-                <span className="block font-bold">{s.label}</span>
-                <span className="block text-xs text-muted">{s.hint}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
 
       <section aria-labelledby="te-toca" className="space-y-3">
         <h2 id="te-toca" className="text-lg font-semibold">
