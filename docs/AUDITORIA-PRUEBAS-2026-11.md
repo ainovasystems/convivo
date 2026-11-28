@@ -5,6 +5,8 @@
 > Fecha: 17 de noviembre de 2026. Navegador: Chromium (Playwright), en **escritorio** (1280 px) y **móvil** (375 px, táctil).
 > Cada hallazgo se comprobó en la web real. Donde se indica, se miró además la base de datos **solo en lectura** para confirmar lo que la pantalla decía.
 
+> **«Bloque 5 · «Mi cuenta» a la vista, fotos del iPhone y pruebas estables» (28 de noviembre de 2026):** no cierra hallazgos numerados, pero sí dos cosas que este informe dejó anotadas: las **fotos HEIC** (sección 8: no se pudieron probar; el bloque 4A solo las rechazaba con un mensaje claro) ya se aceptan y se convierten solas en los cuatro sitios donde se suben fotos, con prueba automática con una foto HEIC real; y «Mi cuenta» (donde se ven y se deshacen los bloqueos del menor 17) ya se encuentra desde el perfil y desde el menú. Sigue pendiente solo **I14** y probar en un iPhone real con Safari.
+>
 > **Bloque «Arreglos de la auditoría 4B · chat, fechas pasadas y moderación» (24 de noviembre de 2026):** arreglados los menores **17 y 18** y resueltas las dudas **1, 2, 3 y 5**. De todo el informe solo queda **I14** (notas internas en el contrato: espera al abogado) y la fecha de `/terminos` y `/privacidad` (menor 27).
 >
 > **Bloque «Arreglos de la auditoría 4A · pantallas y textos» (22 de noviembre de 2026):** arreglados los menores **1 a 16, 19, 21, 22, 23, 26 y 27** (de este último, todo salvo la fecha de `/terminos` y `/privacidad`, que no se tocan sin cambiar los textos legales). Resueltas las dudas **4** (margen de 7 días, ya en el bloque 1), **6 y 10** (al nombrar un admin) y, por decisión de la planificación, **7** (pista visible en los textos libres del contrato), **8** (Enter envía en escritorio) y **9** («Archivar» los anuncios cerrados). Quedan para el bloque **4B**: los menores **17 y 18** y las dudas **1, 2, 3 y 5**. Y sigue **I14** (espera al abogado).
@@ -270,7 +272,7 @@ Direcciones que se citan en los pasos:
 | Emails | Fuera de alcance; además no están configurados en pruebas. Ojo: `/denunciar` dice «Te hemos enviado un acuse por email» aunque no se envíe |
 | Cierre de la ventana de reseñas y publicación a los 14 días | Hace falta que pase el tiempo. Sí se probó la publicación al opinar las dos partes |
 | Límites anti-spam (60 mensajes, 15 intereses) y de acceso | Excluidos: serían pruebas de fuerza |
-| Safari en iPhone real, fotos HEIC, lector de pantalla | No disponibles en la sesión (el lector lo hace Sergio) |
+| Safari en iPhone real, lector de pantalla | No disponibles en la sesión (el lector lo hace Sergio). ✅ Las **fotos HEIC** ya se prueban de forma automática desde el bloque 5 (con Chromium y una foto HEIC real); falta verlas en un iPhone real |
 | Botón «Descargar o imprimir» | Abre el diálogo de impresión del navegador; se revisó el PDF generando la versión de impresión (contrato, inventario, paquete y resumen salen bien) |
 
 Ninguna parte se cortó por las salvaguardas del modelo.

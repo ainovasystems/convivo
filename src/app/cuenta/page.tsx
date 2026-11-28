@@ -49,7 +49,7 @@ export default async function AccountPage() {
         </a>
       </section>
 
-      <section id="bloqueos" aria-labelledby="bloqueos-titulo" className="scroll-mt-4 space-y-3 rounded-3xl border border-border bg-background p-5 shadow-[var(--shadow-card)]">
+      <section id="bloqueos" aria-labelledby="bloqueos-titulo" className="scroll-mt-20 space-y-3 rounded-3xl border border-border bg-background p-5 shadow-[var(--shadow-card)]">
         <h2 id="bloqueos-titulo" className="text-lg font-bold">
           Personas bloqueadas
         </h2>
