@@ -1,7 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-
 import { getCurrentUser } from "@/lib/auth";
 import { SESSION_EXPIRED_MESSAGE, type FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -83,10 +81,13 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     return { status: "error", message: "No hemos podido guardar los cambios. Inténtalo de nuevo." };
   }
 
-  revalidatePath(`/perfil/${user.id}`);
+  // Sin `revalidatePath`: con él, la respuesta de la acción traía la página entera y, si
+  // coincidía con el precargado de enlaces, el formulario se quedaba en «Guardando…» para
+  // siempre (fallo intermitente de las pruebas y posible en un móvil lento). Las páginas se
+  // generan en cada visita, así que no hay caché que limpiar; el formulario hace
+  // `router.refresh()` al recibir el resultado (patrón de «Reseñas» en CLAUDE.md).
   if (avatar) {
     const photoError = await storeAvatar(supabase, user.id, avatar);
-    revalidatePath("/perfil/editar");
     if (photoError) {
       return { status: "error", message: "Hemos guardado tus datos, pero no la foto.", errors: { avatar: photoError } };
     }
@@ -107,7 +108,5 @@ export async function removeAvatar(): Promise<FormState> {
     await supabase.storage.from("avatars").remove([previous.avatar_path]);
   }
 
-  revalidatePath(`/perfil/${user.id}`);
-  revalidatePath("/perfil/editar");
   return { status: "success", message: "Foto eliminada." };
 }

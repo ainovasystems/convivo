@@ -17,12 +17,21 @@ export function buildCsp({
   supabaseUrl,
   dev,
   sentryOrigin,
+  https = true,
 }: {
   nonce: string;
   supabaseUrl?: string;
   dev: boolean;
   /** Origen de envío de Sentry (p. ej. https://o1.ingest.de.sentry.io). Sin él, nada de Sentry. */
   sentryOrigin?: string | null;
+  /**
+   * ¿La petición llegó por https? Por http (`next start` en local y en la CI) no se
+   * pide `upgrade-insecure-requests`: convertía en https las redirecciones del propio
+   * sitio, los precargados de enlaces que redirigen fallaban (ERR_SSL_PROTOCOL_ERROR)
+   * y el router de Next se quedaba a veces sin terminar una acción («Guardando…»
+   * para siempre en las pruebas). En producción todo llega por https y no cambia nada.
+   */
+  https?: boolean;
 }) {
   const supabase = supabaseUrl ? new URL(supabaseUrl) : null;
   const http = supabase ? supabase.origin : "https://*.supabase.co";
@@ -46,7 +55,7 @@ export function buildCsp({
     "form-action": ["'self'"],
   };
   const csp = Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`);
-  if (!dev) csp.push("upgrade-insecure-requests");
+  if (!dev && https) csp.push("upgrade-insecure-requests");
   return csp.join("; ");
 }
 

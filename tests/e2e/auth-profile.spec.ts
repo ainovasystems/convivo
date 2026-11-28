@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { requireSupabase, uniqueEmail } from "./support";
+import { hydrated, requireSupabase, uniqueEmail } from "./support";
 
 test.describe("registro → completar perfil → perfil público", () => {
   requireSupabase();
@@ -19,6 +19,8 @@ test.describe("registro → completar perfil → perfil público", () => {
     // Confirmación de email desactivada en local: entra directamente.
     await expect(page).toHaveURL(/\/perfil\/editar\?bienvenida=1/);
     await expect(page.getByRole("heading", { name: /Bienvenido/ })).toBeVisible();
+    // Las casillas las lleva React: marcadas antes de que la página termine de cargar, se desmarcan.
+    await hydrated(page.getByLabel("Gallego"));
 
     await page.getByLabel("Sobre ti").fill("Estudiante de Arquitectura. Ordenada, tranquila y me encanta cocinar.");
     await page.getByLabel("Ciudad").fill("A Coruña");

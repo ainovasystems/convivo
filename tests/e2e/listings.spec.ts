@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { requireSupabase } from "./support";
+import { registerUser, requireSupabase } from "./support";
 
 async function login(page: Page, email: string) {
   await page.goto("/entrar");
@@ -14,9 +14,12 @@ test.describe("anuncios", () => {
   requireSupabase();
 
   test("publicar una habitación con foto y encontrarla en el listado", async ({ page }) => {
-    const title = `Habitación e2e ${Date.now()}`;
-    await login(page, "farid@convivo.test");
-
+    // Sin cifras: un número largo (como Date.now()) a veces pasa por una tarjeta y el control de datos personales lo rechaza.
+    const title = `Habitación e2e ${Math.random().toString(36).replace(/[^a-z]/g, "")}`;
+    // Cuenta nueva en cada prueba: «Publicar» reutiliza un borrador vacío del mismo tipo creado en los
+    // últimos 15 s, así que dos pruebas a la vez con la misma cuenta acababan escribiendo en el mismo
+    // anuncio (y, si una lo publicaba, a la otra le fallaba el autoguardado).
+    await registerUser(page, "Farid Anuncios", "anuncios");
     await page.goto("/publicar");
     await page.getByRole("button", { name: /^Habitación/ }).click();
     await expect(page).toHaveURL(/\/publicar\/[0-9a-f-]{36}\?paso=datos/);
@@ -66,7 +69,10 @@ test.describe("anuncios", () => {
   });
 
   test("el asistente rechaza teléfonos, emails y direcciones exactas, pero no precios ni superficies", async ({ page }) => {
-    await login(page, "farid@convivo.test");
+    // Cuenta nueva en cada prueba: «Publicar» reutiliza un borrador vacío del mismo tipo creado en los
+    // últimos 15 s, así que dos pruebas a la vez con la misma cuenta acababan escribiendo en el mismo
+    // anuncio (y, si una lo publicaba, a la otra le fallaba el autoguardado).
+    await registerUser(page, "Farid Anuncios", "anuncios");
     await page.goto("/publicar");
     await page.getByRole("button", { name: /^Habitación/ }).click();
     await expect(page).toHaveURL(/\/publicar\/[0-9a-f-]{36}\?paso=datos/);
@@ -97,7 +103,10 @@ test.describe("anuncios", () => {
   });
 
   test("el asistente rechaza requisitos discriminatorios y ya no ofrece el campo de convivencia", async ({ page }) => {
-    await login(page, "farid@convivo.test");
+    // Cuenta nueva en cada prueba: «Publicar» reutiliza un borrador vacío del mismo tipo creado en los
+    // últimos 15 s, así que dos pruebas a la vez con la misma cuenta acababan escribiendo en el mismo
+    // anuncio (y, si una lo publicaba, a la otra le fallaba el autoguardado).
+    await registerUser(page, "Farid Anuncios", "anuncios");
     await page.goto("/publicar");
     await page.getByRole("button", { name: /^Habitación/ }).click();
     await expect(page).toHaveURL(/\/publicar\/[0-9a-f-]{36}\?paso=datos/);

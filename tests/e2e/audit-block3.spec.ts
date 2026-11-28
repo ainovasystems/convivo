@@ -102,6 +102,11 @@ test.describe("denuncias: solo enlaces de Hommie (I13)", () => {
     await page.getByRole("button", { name: "Enviar notificación" }).click();
     await expect(page.locator("#url-error")).toContainText("Eso no es un enlace");
     await expect(sent).toHaveCount(0);
+    // Al responder el servidor, el formulario vuelve a pintarse y el motivo, la explicación y la
+    // casilla se vacían. Hay que esperar a eso antes de rellenarlos otra vez: si no, a veces se
+    // borraba lo recién escrito y la notificación no salía (fallo intermitente de esta prueba).
+    await expect(page.getByLabel("Motivo")).toHaveValue("");
+    await expect(page.getByLabel(/Declaro de buena fe/)).not.toBeChecked();
 
     // Con un enlace de esta web, se registra.
     await link.fill(`${baseURL}/anuncios/${ELVINA_ROOM}`);

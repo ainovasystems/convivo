@@ -27,6 +27,15 @@ describe("CSP", () => {
     expect(csp).toContain("upgrade-insecure-requests");
   });
 
+  it("por http (next start en local y en la CI) no pide pasar a https: rompía los precargados que redirigen", () => {
+    const http = buildCsp({ nonce: "n", supabaseUrl: "http://127.0.0.1:54321", dev: false, https: false });
+    expect(http).not.toContain("upgrade-insecure-requests");
+    expect(directive(http, "script-src")).toContain("'nonce-n'");
+    // En producción (https) se sigue pidiendo, también si no se dice nada.
+    expect(buildCsp({ nonce: "n", dev: false, https: true })).toContain("upgrade-insecure-requests");
+    expect(buildCsp({ nonce: "n", dev: false })).toContain("upgrade-insecure-requests");
+  });
+
   it("en local admite Supabase por http/ws y eval de desarrollo", () => {
     const dev = buildCsp({ nonce: "n", supabaseUrl: "http://127.0.0.1:54321", dev: true });
     expect(directive(dev, "connect-src")).toContain("ws://127.0.0.1:54321");

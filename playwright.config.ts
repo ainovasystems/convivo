@@ -20,6 +20,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: "es-ES",
+    // Sin desplazamiento animado (globals.css lo respeta): con él, en móvil el botón aún se estaba
+    // moviendo cuando llegaba el clic y a veces no le daba («Guardar perfil» sin efecto).
+    reducedMotion: "reduce",
     trace: "on-first-retry",
   },
   projects: [

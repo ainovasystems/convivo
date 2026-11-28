@@ -45,7 +45,15 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
-  scroll-behavior: smooth;
+}
+
+/* Desplazamiento suave solo para quien no ha pedido «reducir movimiento» en su sistema.
+   Las pruebas de navegador lo piden (playwright.config.ts): con el desplazamiento animado,
+   en móvil los clics en botones del final de la página caían a veces fuera del botón. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
