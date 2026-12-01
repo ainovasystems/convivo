@@ -4,6 +4,9 @@ import { applyListingFilters, escapeLike, lastPage, PAGE_SIZE, type FilterableQu
 import type { RuleKey } from "@/lib/listings/options";
 import { createClient } from "@/lib/supabase/server";
 
+/** Lo que hace falta para saber si un anuncio cumple las normas del RDL 29/2026 (src/lib/listings/rdl.ts). */
+export const RULE_COLUMNS = "min_stay_months, publisher_type, publisher_role, sublet_consent_at, seasonal_cause";
+
 export const CARD_COLUMNS =
   "id, kind, title, city, province, neighborhood, monthly_rent, max_budget, available_from, move_in_date, rental_term, available_until, furnished, bills_included, photos, published_at";
 
@@ -88,7 +91,7 @@ export async function getMyListings(ownerId: string) {
 export async function getMyListingsWithArchive(ownerId: string) {
   const supabase = await createClient();
   const [list, archives] = await Promise.all([
-    supabase.from("listings").select(`${CARD_COLUMNS}, status, updated_at`).eq("owner_id", ownerId).order("updated_at", { ascending: false }),
+    supabase.from("listings").select(`${CARD_COLUMNS}, ${RULE_COLUMNS}, status, updated_at`).eq("owner_id", ownerId).order("updated_at", { ascending: false }),
     supabase.from("listing_archives").select("listing_id").eq("owner_id", ownerId),
   ]);
   if (list.error) throw list.error;

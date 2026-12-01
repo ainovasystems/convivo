@@ -10,6 +10,9 @@ const base = {
   city: "Lugo",
   monthlyRent: 320,
   availableFrom: "2027-09-01",
+  // RDL 29/2026: declaración de quien publica (obligatoria en habitación y piso).
+  publisherType: "individual",
+  publisherRole: "owner",
 };
 
 describe("ciudades conocidas", () => {
@@ -61,7 +64,7 @@ describe("periodo de alquiler", () => {
 
   it("curso o fechas concretas exigen fecha de fin posterior a la entrada", () => {
     const course = (until: string | null) =>
-      publishErrors("room", listingDraftSchema.parse({ ...base, rentalTerm: "academic_year", availableUntil: until }));
+      publishErrors("room", listingDraftSchema.parse({ ...base, rentalTerm: "academic_year", availableUntil: until, seasonalCause: "studies" }));
     expect(course(null).availableUntil).toBe("Indica hasta cuándo");
     expect(course("2027-08-01").availableUntil).toBe("«Hasta (último día)» tiene que ser posterior a «Disponible desde».");
     expect(course("2028-06-30")).toEqual({});

@@ -1,10 +1,12 @@
 import { z } from "zod";
 
 import { madridToday } from "@/lib/contracts/deposit-tracking";
+import { SEASONAL_CAUSES } from "@/lib/contracts/schema";
 import { findCity } from "@/lib/listings/cities";
 import { listingTextSchema } from "@/lib/listings/discrimination";
 import { listingPersonalDataSchema } from "@/lib/moderation/personal-data";
 import { LISTING_KINDS, MAX_PHOTOS, PROVINCES, RENTAL_TERMS, RULE_KEYS } from "@/lib/listings/options";
+import { declarationErrors, durationErrors, isTemporal, PUBLISHER_ROLES, PUBLISHER_TYPES } from "@/lib/listings/rdl";
 
 /**
  * Esquemas de anuncio. Reflejan los CHECK de la tabla public.listings:
@@ -63,6 +65,11 @@ export const listingDraftSchema = z.object({
   rentalTerm: z.enum(RENTAL_TERMS).catch("indefinite").default("indefinite"),
   availableUntil: optionalDate.default(null),
   address: addressSchema.default({ addressLine: "", floorDoor: "", postalCode: "" }),
+  // RDL 29/2026 (bloque 2): declaración de quien publica y causa del temporal.
+  publisherType: z.enum(PUBLISHER_TYPES).nullable().catch(null).default(null),
+  publisherRole: z.enum(PUBLISHER_ROLES).nullable().catch(null).default(null),
+  subletConsent: z.boolean().catch(false).default(false),
+  seasonalCause: z.enum(SEASONAL_CAUSES).nullable().catch(null).default(null),
 });
 
 export type ListingDraft = z.infer<typeof listingDraftSchema>;
@@ -139,7 +146,7 @@ const startLabel = (kind: (typeof LISTING_KINDS)[number]) => (kind === "seeking"
  */
 export function dateErrors(
   kind: (typeof LISTING_KINDS)[number],
-  d: Pick<ListingDraft, "availableFrom" | "moveInDate" | "rentalTerm" | "availableUntil">,
+  d: Pick<ListingDraft, "availableFrom" | "moveInDate" | "rentalTerm" | "availableUntil" | "minStayMonths">,
   opts: { newListing?: boolean; today?: string } = {},
 ): Record<string, string> {
   const e: Record<string, string> = {};
@@ -151,6 +158,9 @@ export function dateErrors(
   if (d.rentalTerm !== "indefinite" && d.availableUntil && start && d.availableUntil <= start) {
     e.availableUntil = `«Hasta (último día)» tiene que ser posterior a «${startLabel(kind)}».`;
   }
+  // RDL 29/2026: más de 31 días, y un temporal como mucho 12 meses (src/lib/listings/rdl.ts).
+  const duration = durationErrors(kind === "seeking", { rentalTerm: d.rentalTerm, start, availableUntil: d.availableUntil, minStayMonths: d.minStayMonths });
+  for (const [field, message] of Object.entries(duration)) e[field] ??= message;
   return e;
 }
 
@@ -178,6 +188,8 @@ export function publishErrors(
   } else {
     if (!required(d.monthlyRent)) e.monthlyRent = "Indica el precio mensual";
     if (!required(d.availableFrom)) e.availableFrom = "Indica desde cuándo está disponible";
+    // Particular o profesional, propietario o realquiler (con consentimiento) y causa del temporal.
+    Object.assign(e, declarationErrors(d));
   }
   for (const [field, message] of Object.entries(liveTextErrors(d))) addError(e, field, message);
 
@@ -223,5 +235,10 @@ export function toListingRow(kind: (typeof LISTING_KINDS)[number], d: ListingDra
     max_budget: isSeeking ? d.maxBudget : null,
     zones: isSeeking ? d.zones : [],
     move_in_date: isSeeking ? d.moveInDate : null,
+    publisher_type: isSeeking ? null : d.publisherType,
+    publisher_role: isSeeking ? null : d.publisherRole,
+    // La fecha la fija la BD la primera vez que se marca (y la conserva después).
+    sublet_consent_at: !isSeeking && d.publisherRole === "tenant" && d.subletConsent ? new Date().toISOString() : null,
+    seasonal_cause: !isSeeking && isTemporal(d.rentalTerm) ? d.seasonalCause : null,
   };
 }

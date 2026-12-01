@@ -25,6 +25,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/listings/options";
 import { getListingDetail } from "@/lib/listings/queries";
+import { listingTags } from "@/lib/listings/rdl";
 import { JsonLdScript } from "@/components/seo/json-ld";
 import { breadcrumbJsonLd, listingJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata, shareablePhotoUrl, shorten } from "@/lib/seo/metadata";
@@ -117,6 +118,8 @@ export default async function ListingPage({ params, searchParams }: Props) {
     if (l.bathrooms !== null) facts.push(["Baños", String(l.bathrooms)]);
     if (l.current_flatmates !== null) facts.push(["Compañeros actuales", String(l.current_flatmates)]);
   }
+  // RDL 29/2026: «Particular»/«Profesional» y, si es temporal, el tipo de causa (nunca el detalle).
+  const tags = listingTags(l);
   const rules = RULE_KEYS.filter((k) => l.rules[k] !== undefined).map((k) =>
     l.rules[k] ? RULE_LABELS[k].yes : RULE_LABELS[k].no,
   );
@@ -153,6 +156,15 @@ export default async function ListingPage({ params, searchParams }: Props) {
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{l.title}</h1>
             <p className="text-muted">{place}</p>
             <p className="text-xl font-semibold">{priceText(l)}</p>
+            {tags.length ? (
+              <ul className="flex flex-wrap gap-2" aria-label="Sobre el anuncio">
+                {tags.map((t) => (
+                  <li key={t}>
+                    <Chip>{t}</Chip>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </header>
 
           {l.kind !== "seeking" ? <Gallery photos={l.photos} title={l.title} altBase={`${KIND_LABELS[l.kind]} en ${place}`} /> : null}

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 
 import { publishListing, saveListing, type SaveResult } from "@/app/publicar/actions";
 import { PhotoManager } from "@/components/listings/photo-manager";
+import { TensionedZoneNotice } from "@/components/listings/tensioned-zone-notice";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 import {
@@ -22,6 +23,22 @@ import {
   type RuleKey,
 } from "@/lib/listings/options";
 import { findCity, KNOWN_CITY_NAMES } from "@/lib/listings/cities";
+import {
+  isTemporal,
+  LISTING_SEASONAL_CAUSES,
+  PUBLISHER_ROLE_LABELS,
+  PUBLISHER_ROLES,
+  PUBLISHER_TYPE_HINT,
+  PUBLISHER_TYPE_LABELS,
+  PUBLISHER_TYPES,
+  SEASONAL_CAUSE_OPTION_LABELS,
+  SEASONAL_CAUSE_TAGS,
+  SUBLET_CONSENT_LABEL,
+  type PublisherRole,
+  type PublisherType,
+} from "@/lib/listings/rdl";
+import { isTensionedZone } from "@/lib/listings/tensioned-zones";
+import type { SeasonalCause } from "@/lib/contracts/schema";
 import { PERSONAL_DATA_HINT } from "@/lib/moderation/personal-data";
 import { dateErrors, listingDraftSchema, liveTextErrors, publishErrors } from "@/lib/listings/schema";
 import { fieldErrors } from "@/lib/validation/profile";
@@ -53,6 +70,11 @@ export type WizardValues = {
   floorDoor: string;
   postalCode: string;
   rules: Partial<Record<RuleKey, string>>;
+  /** RDL 29/2026: particular o profesional, propietario o realquiler y causa del temporal. */
+  publisherType: PublisherType | "";
+  publisherRole: PublisherRole | "";
+  subletConsent: boolean;
+  seasonalCause: SeasonalCause | "";
 };
 
 type Step = "datos" | "fotos" | "revision";
@@ -91,6 +113,10 @@ export function toDraftInput(v: WizardValues) {
         .filter(([, val]) => val !== null),
     ),
     address: { addressLine: v.addressLine, floorDoor: v.floorDoor, postalCode: v.postalCode },
+    publisherType: v.publisherType || null,
+    publisherRole: v.publisherRole || null,
+    subletConsent: v.publisherRole === "tenant" && v.subletConsent,
+    seasonalCause: isTemporal(v.rentalTerm) ? v.seasonalCause || null : null,
   };
 }
 
@@ -222,7 +248,9 @@ export function ListingWizard({
     setValues((v) => {
       if (term !== "academic_year") return { ...v, rentalTerm: term };
       const course = academicYearFor(v[startKey]);
-      return { ...v, rentalTerm: term, [startKey]: v[startKey] || course.from, availableUntil: course.until };
+      // Un curso suele ser por estudios: se propone esa causa (se puede cambiar).
+      const seasonalCause = isSeeking ? v.seasonalCause : v.seasonalCause || "studies";
+      return { ...v, rentalTerm: term, [startKey]: v[startKey] || course.from, availableUntil: course.until, seasonalCause };
     });
   }
   const periodFields = (startKey: "availableFrom" | "moveInDate") => (
@@ -234,9 +262,25 @@ export function ListingWizard({
         placeholder="Elige el periodo"
         value={values.rentalTerm}
         onChange={(e) => changeTerm(e.target.value as RentalTerm | "", startKey)}
-        hint={values.rentalTerm === "academic_year" ? "Normalmente de septiembre a junio (9-10 meses). Ajusta las fechas si hace falta." : undefined}
+        hint={
+          isSeeking || !isTemporal(values.rentalTerm)
+            ? "Hommie es solo para alquileres de más de 31 días."
+            : `Alquiler temporal: de 32 días a 12 meses, con una causa.${values.rentalTerm === "academic_year" ? " Un curso suele ir de septiembre a junio: ajusta las fechas si hace falta." : ""}`
+        }
       />
       {values.rentalTerm && values.rentalTerm !== "indefinite" ? text("availableUntil", "Hasta (último día)", { type: "date" }) : null}
+      {!isSeeking && isTemporal(values.rentalTerm) ? (
+        <SelectField
+          id="seasonalCause"
+          label="Causa del alquiler temporal"
+          options={LISTING_SEASONAL_CAUSES.map((c) => ({ value: c, label: SEASONAL_CAUSE_OPTION_LABELS[c] }))}
+          placeholder="Elige la causa"
+          value={values.seasonalCause}
+          onChange={(e) => set("seasonalCause", e.target.value as SeasonalCause | "")}
+          error={errors.seasonalCause}
+          hint="En el anuncio solo se verá el tipo de causa. No pongas detalles ni documentos."
+        />
+      ) : null}
     </div>
   );
 
@@ -312,8 +356,63 @@ export function ListingWizard({
                 error={knownCity ? undefined : errors.province}
               />
             </div>
+            {!isSeeking && isTensionedZone(values.city) ? <TensionedZoneNotice context="listing" /> : null}
             {!isSeeking ? text("neighborhood", "Barrio o zona", { maxLength: 120, hint: "Se muestra en el anuncio. La dirección exacta, no." }) : null}
           </fieldset>
+
+          {!isSeeking ? (
+            <fieldset className="space-y-4">
+              <legend className="text-lg font-semibold">Quién publica</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SelectField
+                  id="publisherType"
+                  label="Publicas como"
+                  options={PUBLISHER_TYPES.map((t) => ({ value: t, label: PUBLISHER_TYPE_LABELS[t] }))}
+                  placeholder="Elige una opción"
+                  value={values.publisherType}
+                  onChange={(e) => set("publisherType", e.target.value as PublisherType | "")}
+                  error={errors.publisherType}
+                  hint={PUBLISHER_TYPE_HINT}
+                />
+                <SelectField
+                  id="publisherRole"
+                  label="Tu relación con la vivienda"
+                  options={PUBLISHER_ROLES.map((r) => ({ value: r, label: PUBLISHER_ROLE_LABELS[r] }))}
+                  placeholder="Elige una opción"
+                  value={values.publisherRole}
+                  onChange={(e) => set("publisherRole", e.target.value as PublisherRole | "")}
+                  error={errors.publisherRole}
+                />
+              </div>
+              {values.publisherRole === "tenant" ? (
+                <div className="space-y-1">
+                  <div className="flex items-start gap-2">
+                    <input
+                      id="subletConsent"
+                      type="checkbox"
+                      checked={values.subletConsent}
+                      onChange={(e) => set("subletConsent", e.target.checked)}
+                      className="mt-1 size-4 accent-[var(--brand)]"
+                      aria-invalid={errors.subletConsent ? true : undefined}
+                      aria-describedby={errors.subletConsent ? "subletConsent-error" : "subletConsent-hint"}
+                    />
+                    <label htmlFor="subletConsent" className="text-sm font-medium">
+                      {SUBLET_CONSENT_LABEL}
+                    </label>
+                  </div>
+                  {errors.subletConsent ? (
+                    <p id="subletConsent-error" className="text-sm text-red-700 dark:text-red-400">
+                      {errors.subletConsent}
+                    </p>
+                  ) : (
+                    <p id="subletConsent-hint" className="text-sm text-muted">
+                      Obligatoria para realquilar. Guardamos que la has marcado y cuándo.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </fieldset>
+          ) : null}
 
           {isSeeking ? (
             <fieldset className="space-y-4">
@@ -333,7 +432,7 @@ export function ListingWizard({
                   {text("monthlyRent", "Precio (€/mes)", { type: "number", inputMode: "numeric", min: 50 })}
                   {text("deposit", "Fianza (€)", { type: "number", inputMode: "numeric", min: 0 })}
                   {text("availableFrom", "Disponible desde", { type: "date" })}
-                  {text("minStayMonths", "Estancia mínima (meses)", { type: "number", inputMode: "numeric", min: 1 })}
+                  {text("minStayMonths", "Estancia mínima (meses)", { type: "number", inputMode: "numeric", min: 2 })}
                   {tri("billsIncluded", "¿Gastos incluidos?")}
                   {tri("furnished", "¿Amueblado?")}
                 </div>
@@ -425,6 +524,7 @@ export function ListingWizard({
                   <>
                     {RENTAL_TERM_LABELS[values.rentalTerm]}
                     {values.rentalTerm !== "indefinite" && values.availableUntil ? ` (hasta el ${values.availableUntil.split("-").reverse().join("/")})` : ""}
+                    {!isSeeking && isTemporal(values.rentalTerm) && values.seasonalCause ? `. ${SEASONAL_CAUSE_TAGS[values.seasonalCause]}` : ""}
                   </>
                 ) : (
                   <>
@@ -440,6 +540,15 @@ export function ListingWizard({
               <dt className="text-muted">{isSeeking ? "Presupuesto" : "Precio"}</dt>
               <dd className="font-medium">{(isSeeking ? values.maxBudget : values.monthlyRent) ? `${isSeeking ? values.maxBudget : values.monthlyRent} €/mes` : "—"}</dd>
             </div>
+            {!isSeeking ? (
+              <div>
+                <dt className="text-muted">Publicas como</dt>
+                <dd className="font-medium">
+                  {values.publisherType ? PUBLISHER_TYPE_LABELS[values.publisherType] : "Sin elegir"}
+                  {values.publisherRole === "tenant" ? " · realquiler" : ""}
+                </dd>
+              </div>
+            ) : null}
             {!isSeeking ? (
               <div>
                 <dt className="text-muted">Fianza</dt>

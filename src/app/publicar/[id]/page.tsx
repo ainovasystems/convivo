@@ -6,6 +6,8 @@ import { ListingWizard, type WizardValues } from "@/components/listings/listing-
 import { getCurrentUser } from "@/lib/auth";
 import { KIND_LABELS, RULE_KEYS } from "@/lib/listings/options";
 import { getOwnListingForEdit } from "@/lib/listings/queries";
+import { PUBLISHER_ROLES, PUBLISHER_TYPES } from "@/lib/listings/rdl";
+import { SEASONAL_CAUSES } from "@/lib/contracts/schema";
 
 export const metadata: Metadata = { title: "Editar anuncio", robots: { index: false } };
 
@@ -56,6 +58,10 @@ export default async function EditListingPage({
     floorDoor: str(address?.floor_door),
     postalCode: str(address?.postal_code),
     rules: Object.fromEntries(RULE_KEYS.filter((k) => k in rules).map((k) => [k, rules[k] ? "yes" : "no"])),
+    publisherType: PUBLISHER_TYPES.find((t) => t === l.publisher_type) ?? "",
+    publisherRole: PUBLISHER_ROLES.find((r) => r === l.publisher_role) ?? "",
+    subletConsent: l.sublet_consent_at !== null,
+    seasonalCause: SEASONAL_CAUSES.find((c) => c === l.seasonal_cause) ?? "",
   };
 
   return (

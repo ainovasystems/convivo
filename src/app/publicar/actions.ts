@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { LISTING_KINDS, type ListingKind, type ListingStatus } from "@/lib/listings/options";
+import { listingRuleIssues } from "@/lib/listings/rdl";
 import {
   type ListingDraft,
   listingDraftSchema,
@@ -196,6 +197,16 @@ export async function setListingStatus(id: string, status: ListingStatus): Promi
   if (!TRANSITIONS[ctx.listing.status as ListingStatus].includes(status)) {
     return { ok: false, message: "Ese cambio de estado no está permitido." };
   }
+  if (status === "active") {
+    // RDL 29/2026: un anuncio que no cumple las normas no se reactiva; se explica qué corregir.
+    const { data: row } = await ctx.supabase
+      .from("listings")
+      .select("kind, rental_term, available_from, move_in_date, available_until, min_stay_months, publisher_type, publisher_role, sublet_consent_at, seasonal_cause")
+      .eq("id", id)
+      .single();
+    const issues = row ? listingRuleIssues(row) : [];
+    if (issues.length) return { ok: false, message: `Antes de reactivarlo, edítalo: ${issues.join(" ")}` };
+  }
   const { error } = await ctx.supabase.from("listings").update({ status }).eq("id", id);
   if (error) return { ok: false, message: "No hemos podido cambiar el estado." };
   revalidatePath("/mis-anuncios");
@@ -251,10 +262,11 @@ export async function duplicateListing(id: string): Promise<SaveResult> {
 
   const { data: src } = await supabase.from("listings").select("*").eq("id", id).single();
   if (!src) return NOT_FOUND;
+  // La casilla del realquiler no se copia: quien publica la vuelve a marcar (se guarda cuándo).
   const {
-    id: _id, status: _s, created_at: _c, updated_at: _u, published_at: _p, photos: _ph, ...rest
+    id: _id, status: _s, created_at: _c, updated_at: _u, published_at: _p, photos: _ph, sublet_consent_at: _sc, ...rest
   } = src;
-  void [_id, _s, _c, _u, _p, _ph];
+  void [_id, _s, _c, _u, _p, _ph, _sc];
 
   const { data: copy, error } = await supabase
     .from("listings")

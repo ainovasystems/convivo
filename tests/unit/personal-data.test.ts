@@ -226,6 +226,8 @@ describe("integración: anuncios", () => {
     city: "Lugo",
     monthlyRent: 300,
     availableFrom: "2026-12-01",
+    publisherType: "individual",
+    publisherRole: "owner",
   });
 
   it("el esquema marca título, descripción, zonas y barrio", () => {

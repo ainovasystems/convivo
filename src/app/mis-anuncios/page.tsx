@@ -6,6 +6,7 @@ import { MyListingActions } from "@/components/listings/my-listing-actions";
 import { getCurrentUser } from "@/lib/auth";
 import { KIND_LABELS, priceText, STATUS_LABELS, type ListingStatus } from "@/lib/listings/options";
 import { getMyListingsWithArchive } from "@/lib/listings/queries";
+import { listingRuleIssues } from "@/lib/listings/rdl";
 
 export const metadata: Metadata = { title: "Mis anuncios", robots: { index: false } };
 
@@ -51,6 +52,12 @@ export default async function MyListingsPage() {
                   {STATUS_LABELS[l.status]}
                 </span>
               </div>
+              {l.status === "paused" && listingRuleIssues(l).length ? (
+                // RDL 29/2026: un pausado que no cumple las normas (p. ej., pausado al entrar en vigor) dice qué corregir.
+                <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+                  No cumple las normas de publicación. Edítalo para volver a publicarlo: {listingRuleIssues(l).join(" ")}
+                </p>
+              ) : null}
               <MyListingActions id={l.id} status={l.status} title={l.title || "borrador"} />
             </li>
           ))}
