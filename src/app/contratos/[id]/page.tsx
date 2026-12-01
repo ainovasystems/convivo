@@ -7,12 +7,14 @@ import { ContractEditor } from "@/components/contracts/contract-editor";
 import { AnnexUpload, PartyDetailsForm } from "@/components/contracts/contract-parties";
 import { ContractSign } from "@/components/contracts/contract-sign";
 import { ContractText } from "@/components/contracts/contract-text";
+import { TensionedZoneNotice } from "@/components/listings/tensioned-zone-notice";
 import { DepositGuide } from "@/components/contracts/deposit-guide";
 import { DepositSection } from "@/components/contracts/deposit-section";
 import { PrintButton } from "@/components/contracts/print-button";
 import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { getCurrentUser } from "@/lib/auth";
 import { isGalicia } from "@/lib/contracts/availability";
+import { isTensionedZone } from "@/lib/listings/tensioned-zones";
 import { getDepositView } from "@/lib/contracts/deposit-queries";
 import { madridToday } from "@/lib/contracts/deposit-tracking";
 import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
@@ -95,6 +97,12 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
         ) : null}
       </div>
 
+      {c.status === "draft" && isLandlord && isTensionedZone(c.listing?.city) ? (
+        // RDL 29/2026: solo informa (no calcula ni limita el precio).
+        <div className="max-w-2xl">
+          <TensionedZoneNotice context="contract" />
+        </div>
+      ) : null}
       {c.status === "draft" && isLandlord ? (
         <ContractEditor
           contractId={c.id}

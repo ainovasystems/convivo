@@ -70,6 +70,8 @@ test.describe("contrato firmado en Hommie", () => {
     await host.getByRole("button", { name: "Preparar contrato" }).click();
     await expect(host).toHaveURL(/\/contratos\/[0-9a-f-]{36}$/);
     const contractUrl = host.url();
+    // RDL 29/2026: A Coruña está en zona tensionada; al preparar el contrato solo se avisa.
+    await expect(host.getByTestId("tensioned-zone-notice")).toHaveText(/declarada tensionada.*antes de enviar el contrato/);
 
     // Viene rellenado desde el anuncio; el casero completa los nombres legales.
     await expect(host.getByLabel("Renta (€/mes)")).toHaveValue("330");
@@ -290,6 +292,8 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(host).toHaveURL(/\/contratos\/[0-9a-f-]{36}$/);
     const contractUrl = host.url();
 
+    // En Lugo no hay aviso de zona tensionada.
+    await expect(host.getByTestId("tensioned-zone-notice")).toHaveCount(0);
     // Por curso: viene como temporal y con la causa «Estudios»; falta el detalle y el documento.
     await expect(host.getByLabel("Tipo de contrato")).toHaveValue("seasonal");
     await expect(host.getByLabel("Causa", { exact: true })).toHaveValue("studies");
