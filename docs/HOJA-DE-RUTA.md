@@ -49,7 +49,6 @@ Después: firma con código de un solo uso y sello de tiempo, acta de salida com
 
 | Qué | Para qué | Urgencia |
 |---|---|---|
-| **Aprobar en Supabase la migración `20261201000100_rdl_29_2026_contracts.sql` en «Convivo pruebas»** (Claude Code la aplica; el panel pide una confirmación porque cambia permisos y sustituye una regla de acceso). Hasta que esté, el código nuevo no se publica | Que la web de pruebas tenga el bloque del RDL 29/2026 | **Ahora** |
 | **Pegar en «Convivo pruebas» la plantilla 3 («Cambio de contraseña», Reset Password) de `docs/EMAILS-DE-ACCESO.md`**, que cambió el 19 de noviembre, y comprobar que la **Site URL** es la dirección de la web de pruebas (Authentication → URL Configuration). Después, probar «¿Olvidaste tu contraseña?» | Que recuperar la contraseña funcione también abriendo el email en otro móvil o navegador, y que el email salga en español | **Ahora** (para probar el bloque) |
 | **Pegar las 5 plantillas de `docs/EMAILS-DE-ACCESO.md`** (ya traducidas) en Supabase (primero «Convivo pruebas», luego producción) y poner «Hommie» como nombre del remitente y `info@hommie.es` como dirección | Que los emails de acceso estén en español y con la marca | Antes de abrir |
 | Configurar Resend + dominio propio y pegar `resendkey` y `emailfrom` (`Hommie <info@hommie.es>`) en Vercel | Que los emails lleguen a cualquier usuario | Alta |
