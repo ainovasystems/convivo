@@ -34,6 +34,9 @@ test.describe("anti-fraude y registro de moderación", () => {
         monthly_rent: 300,
         available_from: "2027-01-10",
         current_flatmates: 1,
+        // RDL 29/2026: declaración obligatoria para publicar una habitación o un piso.
+        publisher_type: "individual",
+        publisher_role: "owner",
       })
       .select("id")
       .single();
