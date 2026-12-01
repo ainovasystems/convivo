@@ -75,10 +75,58 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(host.getByLabel("Renta (€/mes)")).toHaveValue("330");
     await host.getByLabel(/Tu nombre y apellidos/).fill("Diego Fernández Castro");
     await host.getByLabel(/Nombre y apellidos de la parte arrendataria/).fill(guestLegal);
-    await expect(host.getByRole("region", { name: "Vista previa" }).getByText(guestLegal).first()).toBeVisible();
+    const preview = host.getByRole("region", { name: "Vista previa" });
+    await expect(preview.getByText(guestLegal).first()).toBeVisible();
+
+    // RDL 29/2026: temporal solo con causa; sin ella, la app propone hacerlo como vivienda habitual.
+    await host.getByLabel("Tipo de contrato").selectOption({ label: "Vivienda temporal" });
+    await host.getByLabel("Causa", { exact: true }).selectOption("");
+    await expect(host.getByText(/Sin una causa concreta no se puede hacer un contrato temporal/)).toBeVisible();
+    await expect(host.getByText("Documento que acredita la causa (Anexo I)")).toBeVisible();
+    await host.getByRole("button", { name: "Hacerlo como vivienda habitual" }).click();
+    await expect(host.getByLabel("Tipo de contrato")).toHaveValue("habitual");
+    await expect(preview.getByText("CONTRATO DE ARRENDAMIENTO DE HABITACIÓN COMO VIVIENDA HABITUAL")).toBeVisible();
+    await expect(preview.getByText(/sujeto a la Ley 29\/1994[\s\S]*en lo no previsto, al Código Civil/)).toBeVisible();
+    await expect(preview.getByText(/\[Revisar/)).toHaveCount(0);
+
+    // Fianza fija de una mensualidad; garantía adicional aparte, con tope de dos mensualidades en habitual.
+    await expect(host.getByTestId("deposit-fixed")).toContainText("Una mensualidad: 330");
+    await host.getByLabel(/Garantía adicional/).fill("700");
+    await expect(host.getByText(/no puede pasar de dos mensualidades/)).toBeVisible();
+    await expect(host.getByRole("button", { name: "Enviar para firmar" })).toBeDisabled();
+    await host.getByLabel(/Garantía adicional/).fill("300");
+    await expect(preview.getByText(/300\s€ como garantía adicional/)).toBeVisible();
+
+    // Los datos del casero (DNI/NIE con letra de control, domicilio y email).
+    await host.getByLabel("DNI o NIE").fill("12345678A");
+    await expect(host.getByText(/Escribe un DNI .* válido/)).toBeVisible();
+    await host.getByLabel("DNI o NIE").fill("12345678Z");
+    await host.getByLabel("Domicilio a efectos de notificaciones").fill("Rúa Nova 3, 1º, 15008 A Coruña");
+    await expect(preview.getByText(/con DNI\/NIE 12345678Z/)).toBeVisible();
+    // Sin los datos del inquilino no se puede enviar.
+    await expect(host.getByTestId("send-blockers")).toContainText(`Falta que ${guestName} complete sus datos`);
+    await expect(host.getByRole("button", { name: "Enviar para firmar" })).toBeDisabled();
+    await host.getByRole("button", { name: "Guardar borrador" }).click();
+    await expect(host.getByText("Borrador guardado.")).toBeVisible();
+
+    // El inquilino recibe el aviso y completa sus datos en el contrato.
+    await guest.goto("/avisos");
+    await guest.getByTestId("avisos-pendientes").getByRole("link", { name: /Completa tus datos para el contrato/ }).click();
+    await expect(guest).toHaveURL(contractUrl);
+    await guest.getByLabel("DNI o NIE").fill("X1234567L");
+    await guest.getByLabel("Domicilio a efectos de notificaciones").fill("Calle Mayor 5, 3º A, 28013 Madrid");
+    await guest.getByRole("button", { name: "Guardar mis datos" }).click();
+    await expect(guest.getByText("Tus datos están guardados.")).toBeVisible();
+
+    await host.reload();
+    await expect(host.getByTestId("tenant-details-status")).toContainText("ya ha completado sus datos");
+    await expect(preview.getByText(/con DNI\/NIE X1234567L/)).toBeVisible();
     await host.getByRole("button", { name: "Enviar para firmar" }).click();
     await expect(host.getByText("Pendiente de firma").first()).toBeVisible();
     await expect.poll(mailpitSubjects).toContainEqual(expect.stringContaining("te ha enviado un contrato para firmar"));
+    // El DNI/NIE entra en el texto que se firma (lo cubre la huella) y no hay línea en blanco.
+    await expect(host.getByText(/X1234567L/).first()).toBeVisible();
+    await expect(host.getByText(/_{5,}/)).toHaveCount(0);
 
     // Auditoría I1: el inquilino se entera por el contador de avisos y llega al contrato desde el aviso.
     await guest.goto("/");
@@ -132,6 +180,9 @@ test.describe("contrato firmado en Hommie", () => {
     await help.getByText("¿Ayuda con la fianza?").click();
     await expect(help.getByText(/gratuito y no genera intereses/)).toBeVisible();
     await expect(help.getByText(/no lo hemos confirmado/)).toBeVisible();
+    await expect(help.getByText(/fianza es de una mensualidad/)).toBeVisible();
+    await expect(help.getByText(/No se puede exigir al inquilino un seguro de impago/)).toBeVisible();
+    await expect(help.getByText(/no está claro si es obligatorio para habitaciones/)).toBeVisible();
     await expect(help.getByText(/consulta el organismo de vivienda/)).toBeVisible();
     await guest.goto(contractUrl);
     await expect(guest.getByTestId("deposit-help")).toHaveCount(0);
@@ -216,6 +267,75 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(guest.getByText("Activa", { exact: true })).toBeVisible();
     await guest.goto("/contratos");
     await expect(guest.getByText("Firmado", { exact: true })).toBeVisible();
+  });
+
+  test("contrato temporal (RDL 29/2026): causa concreta y documento adjunto como anexo privado", async ({ browser }, info) => {
+    test.skip(info.project.name === "movil", "Un navegador basta.");
+    const suffix = Math.random().toString(36).slice(2, 7);
+    const guestName = `Uxía ${suffix}`;
+    const guest = await newUser(browser, guestName);
+    // Habitación junto al campus de Lugo, por curso (de Ana).
+    await guest.goto("/anuncios/b0000000-0000-4000-8000-000000000002");
+    await guest.getByLabel(/Escribe a Ana/).fill("Hola Ana, empiezo un máster en el campus de Lugo y me interesa la habitación.");
+    await guest.getByRole("button", { name: "Me interesa" }).click();
+    await expect(guest).toHaveURL(/\/mensajes\/[0-9a-f-]{36}$/);
+    const conversation = guest.url();
+
+    const host = await login(browser, "ana@convivo.test");
+    await host.goto(conversation);
+    await host.getByRole("button", { name: "Aceptar interés" }).click();
+    await expect(host.getByText(/Interés\s+aceptado/)).toBeVisible();
+    await host.reload();
+    await host.getByRole("button", { name: "Preparar contrato" }).click();
+    await expect(host).toHaveURL(/\/contratos\/[0-9a-f-]{36}$/);
+    const contractUrl = host.url();
+
+    // Por curso: viene como temporal y con la causa «Estudios»; falta el detalle y el documento.
+    await expect(host.getByLabel("Tipo de contrato")).toHaveValue("seasonal");
+    await expect(host.getByLabel("Causa", { exact: true })).toHaveValue("studies");
+    await host.getByLabel(/Tu nombre y apellidos/).fill("Ana Varela Souto");
+    await host.getByLabel(/Nombre y apellidos de la parte arrendataria/).fill(`${guestName} Rey Pena`);
+    await host.getByLabel("La causa, en concreto").fill("Máster en la Universidade de Santiago, campus de Lugo, curso 2027/28");
+    await host.getByLabel("DNI o NIE").fill("Y1234567X");
+    await host.getByLabel("Domicilio a efectos de notificaciones").fill("Rúa Nova 10, 2º, 27001 Lugo");
+    await expect(host.getByTestId("send-blockers")).toContainText("Falta el documento que acredita la causa");
+    await host.getByRole("button", { name: "Guardar borrador" }).click();
+    await expect(host.getByText("Borrador guardado.")).toBeVisible();
+
+    // La inquilina completa sus datos y adjunta su matrícula (una foto, que se reduce en el navegador).
+    await guest.goto(contractUrl);
+    await guest.getByLabel("DNI o NIE").fill("12345678Z");
+    await guest.getByLabel("Domicilio a efectos de notificaciones").fill("Calle Mayor 5, 3º A, 28013 Madrid");
+    await guest.getByRole("button", { name: "Guardar mis datos" }).click();
+    await expect(guest.getByText("Tus datos están guardados.")).toBeVisible();
+    await guest.getByLabel("Elegir el documento").setInputFiles("tests/e2e/fixtures/piso.png");
+    await guest.getByRole("button", { name: "Adjuntar el documento" }).click();
+    await expect(guest.getByRole("link", { name: "Ver el documento" })).toBeVisible();
+
+    await host.reload();
+    const preview = host.getByRole("region", { name: "Vista previa" });
+    await expect(preview.getByText("CONTRATO DE ARRENDAMIENTO DE HABITACIÓN COMO VIVIENDA TEMPORAL")).toBeVisible();
+    await expect(preview.getByText(/causa: Estudios\. En concreto: Máster/)).toBeVisible();
+    await expect(preview.getByText(/Huella digital \(SHA-256\) del documento: [0-9a-f]{64}/)).toBeVisible();
+    await expect(host.getByRole("link", { name: "Ver el documento" })).toBeVisible();
+    // Garantía adicional: en temporal, como mucho una mensualidad.
+    await host.getByLabel(/Garantía adicional/).fill("400");
+    await expect(host.getByText(/no puede pasar de una mensualidad/)).toBeVisible();
+    await host.getByLabel(/Garantía adicional/).fill("");
+    await host.getByRole("button", { name: "Enviar para firmar" }).click();
+    await expect(host.getByText("Pendiente de firma").first()).toBeVisible();
+
+    // Enviado: las dos partes ven el anexo; ya no se puede cambiar.
+    await guest.reload();
+    await expect(guest.getByTestId("contract-annex").getByRole("link", { name: "Ver el documento" })).toBeVisible();
+    await expect(guest.getByRole("button", { name: "Cambiar el documento" })).toHaveCount(0);
+    // Ayuda con la fianza del casero: avisos del IGVS para temporal y habitación, sin importe a depositar.
+    await host.reload();
+    const help = host.getByTestId("deposit-help");
+    await help.getByText("¿Ayuda con la fianza?").click();
+    await expect(help.getByText(/el importe a depositar puede no coincidir con la fianza del contrato/)).toBeVisible();
+    await expect(help.getByRole("link", { name: "Trámite en el IGVS" })).toBeVisible();
+    await expect(help.getByRole("heading", { name: "Fianza en Galicia" })).toBeVisible();
   });
 
   test("fuera de Galicia no hay contrato de habitación: aviso claro, y la estancia sigue en el chat", async ({ browser }, info) => {
