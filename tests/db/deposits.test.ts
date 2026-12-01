@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createActiveListing } from "./fixtures";
+import { createActiveListing, PARTIES_TEXT, addContractParties } from "./fixtures";
 import { as, createTestDb, createUser, type Db } from "./helpers";
 
 let db: Db;
@@ -14,7 +14,7 @@ afterAll(async () => {
 });
 
 const MSG = "Hola, me encaja mucho la habitación. ¿Podría verla esta semana?";
-const TEXT = "CONTRATO DE ARRENDAMIENTO DE HABITACIÓN\n\n" + "Cláusula de prueba con texto suficiente. ".repeat(20);
+const TEXT = "CONTRATO DE ARRENDAMIENTO DE HABITACIÓN\n\n" + PARTIES_TEXT + "Cláusula de prueba con texto suficiente. ".repeat(20);
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 const TERMS = {
   landlord_name: "Ana Casera López",
@@ -41,10 +41,11 @@ async function contract({ sign = true, deposit = 320, ended = true }: { sign?: b
   const id = await as(db, host, async (tx) =>
     (await tx.query<{ id: string }>(
       `insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms)
-       values ($1, $2, $3, $4, 'room', 'v1', $5) returning id`,
+       values ($1, $2, $3, $4, 'room_habitual', 'v1', $5) returning id`,
       [listing, interest, host, guest, JSON.stringify({ ...TERMS, deposit })],
     )).rows[0].id,
   );
+  await addContractParties(db, id);
   await as(db, host, (tx) => tx.query("select public.send_contract($1, $2)", [id, TEXT]));
   let stayId: string | null = null;
   if (sign) {

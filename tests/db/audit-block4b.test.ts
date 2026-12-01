@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { CRITERIA, createActiveListing, createWorld, visibleReviewIds, writeReview } from "./fixtures";
+import { CRITERIA, createActiveListing, createWorld, visibleReviewIds, writeReview, PARTIES_TEXT, addContractParties } from "./fixtures";
 import { as, createTestDb, createUser, type Db } from "./helpers";
 
 // Arreglos de la auditoría 4B: bloquear en el chat, fechas pasadas, estancias
@@ -16,7 +16,7 @@ afterAll(async () => {
 });
 
 const MSG = "Hola, me encaja mucho la habitación. ¿Podría verla esta semana?";
-const TEXT = "CONTRATO DE ARRENDAMIENTO DE HABITACIÓN\n\n" + "Cláusula de prueba con texto suficiente. ".repeat(20);
+const TEXT = "CONTRATO DE ARRENDAMIENTO DE HABITACIÓN\n\n" + PARTIES_TEXT + "Cláusula de prueba con texto suficiente. ".repeat(20);
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
 async function conversation(accepted = true) {
@@ -237,10 +237,11 @@ describe("estancias y contratos con fechas pasadas (dudas 2 y 3)", () => {
     const full = { landlord_name: "Ana Casera López", tenant_name: "Bruno Inquilino Pérez", address: "Rúa da Raíña 12, 27001 Lugo", monthly_rent: 320, deposit: 320, payment_day: 5, ...terms };
     const id = await as(db, w.host, async (tx) =>
       (await tx.query<{ id: string }>(
-        "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room', 'v1', $5) returning id",
+        "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room_habitual', 'v1', $5) returning id",
         [w.listing, w.interest, w.host, w.guest, JSON.stringify(full)],
       )).rows[0].id,
     );
+    await addContractParties(db, id);
     await as(db, w.host, (tx) => tx.query("select public.send_contract($1, $2)", [id, TEXT]));
     if (sentDaysAgo) {
       // Simula que el casero lo envió hace unos días (solo el sistema puede tocar esa fecha).

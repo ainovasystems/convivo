@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createActiveListing } from "./fixtures";
+import { createActiveListing, PARTIES_TEXT, addContractParties } from "./fixtures";
 import { as, createTestDb, createUser, type Db } from "./helpers";
 
 let db: Db;
@@ -14,7 +14,7 @@ afterAll(async () => {
 });
 
 const MSG = "Hola, me encaja mucho la habitación. ¿Podría verla esta semana?";
-const TEXT = "CONTRATO DE ARRENDAMIENTO DE HABITACIÓN\n\n" + "Cláusula de prueba con texto suficiente. ".repeat(20);
+const TEXT = "CONTRATO DE ARRENDAMIENTO DE HABITACIÓN\n\n" + PARTIES_TEXT + "Cláusula de prueba con texto suficiente. ".repeat(20);
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 const TERMS = {
   landlord_name: "Ana Casera López",
@@ -42,12 +42,15 @@ async function draft(w: Awaited<ReturnType<typeof world>>, terms: Record<string,
   return as(db, w.host, async (tx) =>
     (await tx.query<{ id: string; status: string }>(
       `insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms)
-       values ($1, $2, $3, $4, 'room', 'v1', $5) returning id, status`,
+       values ($1, $2, $3, $4, 'room_habitual', 'v1', $5) returning id, status`,
       [w.listing, w.interest, w.host, w.guest, JSON.stringify(terms)],
     )).rows[0],
   );
 }
-const send = (user: string, id: string, text = TEXT) => as(db, user, (tx) => tx.query("select public.send_contract($1, $2)", [id, text]));
+const send = async (user: string, id: string, text = TEXT) => {
+  await addContractParties(db, id);
+  return as(db, user, (tx) => tx.query("select public.send_contract($1, $2)", [id, text]));
+};
 const sign = (user: string, id: string, name: string, hash = sha(TEXT)) =>
   as(db, user, (tx) => tx.query("select public.sign_contract($1, $2, $3)", [id, name, hash]));
 const contract = async (id: string) =>
@@ -110,7 +113,7 @@ describe("contratos", () => {
     await expect(
       as(db, w.guest, (tx) =>
         tx.query(
-          "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room', 'v1', '{}')",
+          "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room_habitual', 'v1', '{}')",
           [w.listing, w.interest, w.host, w.guest],
         ),
       ),
@@ -118,7 +121,7 @@ describe("contratos", () => {
     await expect(
       as(db, w.host, (tx) =>
         tx.query(
-          "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room', 'v1', '{}')",
+          "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room_habitual', 'v1', '{}')",
           [w.listing, w.interest, w.host, stranger],
         ),
       ),
@@ -131,7 +134,7 @@ describe("contratos", () => {
     await expect(
       as(db, w.host, (tx) =>
         tx.query(
-          "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room', 'v1', '{}')",
+          "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room_habitual', 'v1', '{}')",
           [w.listing, pending, w.host, other],
         ),
       ),

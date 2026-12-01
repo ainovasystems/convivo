@@ -114,3 +114,32 @@ export async function visibleReviewIds(db: Db, viewer: string | null, stay: stri
     return rows.map((r) => r.id);
   });
 }
+
+/** DNI/NIE, domicilio y email de prueba de las dos partes de un contrato (RDL 29/2026). */
+export const PARTIES = {
+  landlord: { id_number: "12345678Z", address: "Rúa Nova 3, 1º, 27001 Lugo", email: "casera@example.com" },
+  tenant: { id_number: "X1234567L", address: "Calle Mayor 5, 3º A, 28013 Madrid", email: "inquilino@example.com" },
+} as const;
+/** Lo que el texto enviado tiene que llevar de las partes (send_contract lo comprueba). */
+export const PARTIES_TEXT = `Partes: ${PARTIES.landlord.id_number}, ${PARTIES.landlord.address}; ${PARTIES.tenant.id_number}, ${PARTIES.tenant.address}.\n\n`;
+
+/** Cada parte escribe sus datos en un contrato en borrador (si ya no lo es, no hace nada). */
+export async function addContractParties(db: Db, contractId: string) {
+  const { rows } = await db.query<{ landlord_id: string; tenant_id: string; status: string }>(
+    "select landlord_id, tenant_id, status from public.contracts where id = $1",
+    [contractId],
+  );
+  const c = rows[0];
+  if (!c || c.status !== "draft") return;
+  for (const role of ["landlord", "tenant"] as const) {
+    const user = role === "landlord" ? c.landlord_id : c.tenant_id;
+    const p = PARTIES[role];
+    await as(db, user, (tx) =>
+      tx.query(
+        `insert into public.contract_parties (contract_id, role, user_id, id_number, address, email) values ($1, $2, $3, $4, $5, $6)
+         on conflict (contract_id, role) do update set id_number = excluded.id_number, address = excluded.address, email = excluded.email`,
+        [contractId, role, user, p.id_number, p.address, p.email],
+      ),
+    );
+  }
+}

@@ -78,6 +78,55 @@ export type Database = {
           },
         ];
       };
+      contract_annexes: {
+        Row: {
+          contract_id: string;
+          file_name: string;
+          mime_type: string;
+          path: string;
+          sha256: string;
+          size_bytes: number;
+          uploaded_at: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contract_id: string;
+          file_name: string;
+          mime_type: string;
+          path: string;
+          sha256: string;
+          size_bytes: number;
+          uploaded_at?: string;
+          uploaded_by: string;
+        };
+        Update: {
+          contract_id?: string;
+          file_name?: string;
+          mime_type?: string;
+          path?: string;
+          sha256?: string;
+          size_bytes?: number;
+          uploaded_at?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_annexes_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: false;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contract_annexes_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       contract_deposit_events: {
         Row: {
           actor_id: string | null;
@@ -371,6 +420,52 @@ export type Database = {
           {
             foreignKeyName: "contract_inventories_created_by_fkey";
             columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contract_parties: {
+        Row: {
+          address: string;
+          contract_id: string;
+          email: string;
+          id_number: string;
+          role: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address: string;
+          contract_id: string;
+          email: string;
+          id_number: string;
+          role: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          address?: string;
+          contract_id?: string;
+          email?: string;
+          id_number?: string;
+          role?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_parties_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: false;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contract_parties_user_id_fkey";
+            columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -2295,7 +2390,7 @@ export type Database = {
       };
     };
     Enums: {
-      contract_kind: "room" | "flat_habitual" | "flat_seasonal";
+      contract_kind: "room" | "flat_habitual" | "flat_seasonal" | "room_habitual" | "room_seasonal";
       contract_status: "draft" | "sent" | "signed" | "cancelled";
       deposit_status: "pending" | "deposited" | "returned" | "claimed";
       interest_status: "pending" | "accepted" | "declined" | "withdrawn";
@@ -2438,7 +2533,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      contract_kind: ["room", "flat_habitual", "flat_seasonal"],
+      contract_kind: ["room", "flat_habitual", "flat_seasonal", "room_habitual", "room_seasonal"],
       contract_status: ["draft", "sent", "signed", "cancelled"],
       deposit_status: ["pending", "deposited", "returned", "claimed"],
       interest_status: ["pending", "accepted", "declined", "withdrawn"],
