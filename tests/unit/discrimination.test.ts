@@ -27,6 +27,15 @@ describe("expresiones discriminatorias", () => {
     "Se requiere nacionalidad española",
     "no gays",
     "Sólo   católicos",
+    // RDL 29/2026 (bloque 2): raza o etnia y discapacidad.
+    "Solo personas de raza blanca",
+    "Abstenerse etnia gitana",
+    "No se admiten personas con discapacidad",
+    "No discapacitados",
+    "nada de minusválidos",
+    "Abstenerse personas en silla de ruedas",
+    "Solo gente sin discapacidad",
+    "No se aceptan personas con movilidad reducida",
   ])("rechaza «%s»", (text) => {
     expect(findDiscriminatoryTerms(text)).not.toEqual([]);
   });
@@ -42,6 +51,17 @@ describe("expresiones discriminatorias", () => {
     "No hay problema con extranjeros ni con mascotas",
     "Solo chicas",
     "Ideal para Erasmus e internacionales",
+    // No bloquea por sexo, edad ni situación laboral o familiar (va al abogado).
+    "Solo chicos",
+    "Solo estudiantes",
+    "Solo trabajadores con contrato",
+    "No se admiten niños",
+    "Preferiblemente menores de 30 años",
+    "Sin parejas",
+    // Ni frases neutras con esas palabras.
+    "Se admiten perros de raza pequeña",
+    "Piso accesible: apto para silla de ruedas y personas con movilidad reducida",
+    "Edificio con ascensor, sin barreras",
   ])("no se queja de «%s»", (text) => {
     expect(findDiscriminatoryTerms(text)).toEqual([]);
   });
@@ -54,6 +74,8 @@ describe("al publicar", () => {
     city: "Lugo",
     monthlyRent: 320,
     availableFrom: "2027-09-01",
+    publisherType: "individual",
+    publisherRole: "owner",
   };
 
   it("bloquea título, descripción o zonas discriminatorios con un mensaje claro", () => {

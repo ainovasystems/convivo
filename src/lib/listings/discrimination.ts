@@ -5,14 +5,17 @@ import { z } from "zod";
  * ampliar la lista basta con añadir palabras a los grupos de abajo (sin tildes
  * y en minúsculas; el texto del usuario se normaliza igual antes de comparar).
  *
- * Se rechazan exclusiones por origen, nacionalidad, etnia, religión u
- * orientación sexual ("solo españoles", "no extranjeros", "abstenerse
- * gitanos"…). No se busca la palabra suelta, sino la exclusión: "hablamos
- * español" o "barrio chino" no son discriminatorios.
+ * Se rechazan exclusiones claras por origen o nacionalidad, raza o etnia,
+ * religión, orientación sexual o discapacidad ("solo españoles", "no
+ * extranjeros", "abstenerse gitanos", "no discapacitados"…). No se busca la
+ * palabra suelta, sino la exclusión: "hablamos español", "barrio chino" o
+ * "perro de raza pequeña" no son discriminatorios.
  *
- * Sexo: este filtro no lo toca, y lo que cada anunciante escriba en su
- * descripción sigue siendo libre. El campo cerrado y el filtro «solo
- * chicas/chicos» se quitaron (riesgo con la Ley 15/2022; decisión 41 revocada).
+ * NO bloquea por sexo, edad ni situación laboral o familiar («solo chicas»,
+ * «estudiantes», «sin niños»): va a las preguntas del abogado (RDL 29/2026,
+ * bloque 2). Lo que cada anunciante escriba ahí sigue siendo libre. El campo
+ * cerrado y el filtro «solo chicas/chicos» se quitaron (riesgo con la Ley
+ * 15/2022; decisión 41 revocada).
  */
 
 /** Grupos que nunca se pueden exigir ("solo …"). */
@@ -21,6 +24,7 @@ const ONLY_GROUPS = [
   "blanco", "blancos", "blanca", "blancas", "payo", "payos", "paya", "payas",
   "cristiano", "cristianos", "cristiana", "cristianas", "catolico", "catolicos", "catolica", "catolicas",
   "heterosexual", "heterosexuales", "hetero", "heteros",
+  "raza blanca", "de raza blanca", "sin discapacidad", "sin discapacidades", "sin minusvalia", "sin minusvalias",
 ];
 
 /** Grupos que nunca se pueden excluir ("no …", "sin …", "abstenerse …"). */
@@ -33,10 +37,17 @@ const EXCLUDED_GROUPS = [
   "asiatico", "asiaticos", "asiatica", "asiaticas", "musulman", "musulmanes", "musulmana", "musulmanas",
   "judio", "judios", "judia", "judias", "gay", "gays", "lesbiana", "lesbianas", "homosexual", "homosexuales",
   "trans", "transexual", "transexuales", "personas de color", "gente de color", "extracomunitario", "extracomunitarios",
+  "raza negra", "raza gitana", "raza arabe", "etnia gitana", "otras razas", "otras etnias",
+  "discapacitado", "discapacitados", "discapacitada", "discapacitadas", "minusvalido", "minusvalidos", "minusvalida", "minusvalidas",
+  "invalido", "invalidos", "invalida", "invalidas", "con discapacidad", "con discapacidades", "con minusvalia", "con movilidad reducida",
+  "en silla de ruedas", "con silla de ruedas", "sillas de ruedas",
 ];
 
 /** Frases que por sí solas indican un requisito ilegítimo. */
-const FORBIDDEN_PHRASES = ["nacionalidad espanola", "de nacionalidad", "origen espanol", "religion catolica", "que sean espanoles"];
+const FORBIDDEN_PHRASES = [
+  "nacionalidad espanola", "de nacionalidad", "origen espanol", "religion catolica", "que sean espanoles",
+  "raza blanca", "raza caucasica", "que no tengan discapacidad", "que no sean discapacitados",
+];
 
 const ONLY = "(?:solo|solamente|unicamente|exclusivamente|preferiblemente|preferentemente)";
 const FILLER = "(?:(?:para|a|de|con)\\s+)?(?:(?:gente|personas|chicos|chicas|chicos y chicas|inquilinos|inquilinas|companeros|companeras|estudiantes)\\s+)?";
@@ -124,7 +135,7 @@ export function hasGenderRestriction(text: string) {
 }
 
 export const DISCRIMINATION_MESSAGE =
-  "No se pueden poner requisitos por origen, nacionalidad, etnia, religión u orientación sexual. Quita la expresión";
+  "No se pueden poner requisitos por origen o nacionalidad, raza o etnia, religión, orientación sexual o discapacidad. Quita la expresión";
 
 /**
  * Esquema Zod del contenido de texto del anuncio. Lo usan publishErrors() (en
