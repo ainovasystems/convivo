@@ -27,14 +27,14 @@ const view = (row: Partial<DepositRow> = {}, extra: Partial<DepositView> = {}): 
   exitLocked: false,
   ...extra,
 });
-const render = (v: DepositView, o: { landlord: boolean; room?: boolean; galicia?: boolean; deposit?: number }) =>
+const render = (v: DepositView, o: { landlord: boolean; kind?: string; galicia?: boolean; deposit?: number }) =>
   renderToStaticMarkup(
     createElement(DepositSection, {
       contractId: "11111111-1111-4111-8111-111111111111",
       deposit: o.deposit ?? 320,
       view: v,
       isLandlord: o.landlord,
-      roomKind: o.room ?? true,
+      contractKind: o.kind ?? "room_habitual",
       isGalicia: o.galicia ?? true,
       otherName: "Bruno",
     }),
@@ -47,16 +47,28 @@ describe("apartado «Fianza»", () => {
     expect(html).not.toContain("Anotar el depósito");
   });
 
-  it("el casero anota el depósito (habitaciones: «si tu comunidad lo exige», sin afirmar plazo ni obligación) y el inquilino solo espera", () => {
-    const landlord = render(view(), { landlord: true });
-    expect(landlord).toContain("Pendiente de depositar");
-    expect(landlord).toContain("Anotar el depósito");
-    expect(landlord).toContain("Si tu comunidad lo exige");
-    expect(landlord).toContain("IGVS");
-    expect(landlord).toContain("no hemos confirmado que la obligación");
-    expect(landlord).not.toMatch(/en el plazo de un mes para depositar|plazo para depositar/);
-    expect(landlord).toContain("Hommie no cobra");
-    expect(landlord).toContain("pendiente de revisión legal");
+  it("el casero anota el depósito; en Galicia ve los avisos del IGVS según el tipo, sin importes; el inquilino solo espera", () => {
+    const room = render(view(), { landlord: true });
+    expect(room).toContain("Pendiente de depositar");
+    expect(room).toContain("Anotar el depósito");
+    expect(room).toContain("no está claro si es obligatorio para habitaciones");
+    expect(room).toContain("guarda captura o justificante del intento");
+    expect(room).not.toMatch(/en el plazo de un mes para depositar|plazo para depositar/);
+    expect(room).toContain("Hommie no cobra");
+    expect(room).toContain("pendiente de revisión legal");
+
+    const seasonalRoom = render(view(), { landlord: true, kind: "room_seasonal" });
+    expect(seasonalRoom).toContain("el importe a depositar puede no coincidir con la fianza del contrato");
+    expect(seasonalRoom).toContain("Trámite en el IGVS");
+    expect(seasonalRoom).toContain("no está claro si es obligatorio para habitaciones");
+
+    const flat = render(view(), { landlord: true, kind: "flat_habitual" });
+    expect(flat).toContain("una mensualidad de fianza");
+    expect(flat).not.toContain("puede no coincidir");
+
+    const outside = render(view(), { landlord: true, kind: "flat_habitual", galicia: false });
+    expect(outside).toContain("Si tu comunidad lo exige");
+    expect(outside).not.toContain("IGVS");
 
     const tenant = render(view(), { landlord: false });
     expect(tenant).not.toContain("Anotar el depósito");

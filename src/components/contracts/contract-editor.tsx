@@ -4,19 +4,30 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 import { cancelContract, saveContractDraft, sendContract, type ContractResult } from "@/app/contratos/actions";
+import { AnnexUpload, PartyDetailsFields } from "@/components/contracts/contract-parties";
 import { ContractText } from "@/components/contracts/contract-text";
 import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
+import { PARTY_DETAILS_HINT, partyDetailsSchema, type PartyDetails } from "@/lib/contracts/parties";
 import {
-  CONTRACT_KIND_LABELS,
-  CONTRACT_KINDS,
+  GUARANTEE_MAX_MONTHS,
+  NO_CAUSE_MESSAGE,
+  REGIME_LABELS,
+  SEASONAL_CAUSE_LABELS,
+  SEASONAL_CAUSES,
+  TEMPLATE_REVIEWED_ON,
   contractKindErrors,
   contractTermsSchema,
-  contractWarnings,
-  type ContractKind,
+  currentKind,
+  guaranteeMax,
+  isSeasonalKind,
+  kindFor,
+  regimeOf,
+  type ContractRegime,
 } from "@/lib/contracts/schema";
-import { contractToText, renderContract } from "@/lib/contracts/templates";
+import { contractToText, hasPendingGaps, longDate, renderContract } from "@/lib/contracts/templates";
+import { formatMoney } from "@/lib/money";
 import { fieldErrors } from "@/lib/validation/profile";
 import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
 import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
@@ -32,30 +43,43 @@ export function ContractEditor({
   initialTerms,
   meta,
   today,
+  myDetails,
+  tenantDetails,
+  tenantName,
+  annex,
 }: {
   contractId: string;
   listingKind: "room" | "flat";
-  initialKind: ContractKind;
+  initialKind: string;
   initialTerms: Record<string, unknown>;
   meta: { city: string | null; landlordId: string; tenantId: string };
   /** Hoy en España (AAAA-MM-DD), calculado en el servidor. */
   today: string;
+  /** Mis datos ya guardados (o, si no los hay, el email de mi cuenta para empezar). */
+  myDetails: PartyDetails;
+  /** Datos de la parte arrendataria (los escribe ella); null mientras no los complete. */
+  tenantDetails: PartyDetails | null;
+  tenantName: string;
+  annex: { file_name: string; sha256: string; url: string | null; uploaded_at: string } | null;
 }) {
   const router = useRouter();
-  const [kind, setKind] = useState<ContractKind>(initialKind);
+  const [regime, setRegime] = useState<ContractRegime>(regimeOf(currentKind(initialKind, listingKind)));
+  const kind = kindFor(listingKind, regime);
+  const [me, setMe] = useState<PartyDetails>(myDetails);
   const [v, setV] = useState<Values>(() => ({
     landlord_name: asString(initialTerms.landlord_name),
     tenant_name: asString(initialTerms.tenant_name),
     address: asString(initialTerms.address),
     room_description: asString(initialTerms.room_description),
     monthly_rent: asString(initialTerms.monthly_rent),
-    deposit: asString(initialTerms.deposit),
+    additional_guarantee: asString(initialTerms.additional_guarantee ?? ""),
     payment_day: asString(initialTerms.payment_day || 5),
     start_date: asString(initialTerms.start_date),
     end_date: asString(initialTerms.end_date),
     bills_included: Boolean(initialTerms.bills_included),
     bills_note: asString(initialTerms.bills_note),
     furnished: initialTerms.furnished !== false,
+    seasonal_cause: asString(initialTerms.seasonal_cause),
     seasonal_reason: asString(initialTerms.seasonal_reason),
     house_rules: asString(initialTerms.house_rules),
     extra_clauses: asString(initialTerms.extra_clauses),
@@ -64,14 +88,41 @@ export function ContractEditor({
   const [pending, startTransition] = useTransition();
 
   const parsed = useMemo(() => contractTermsSchema.safeParse(v), [v]);
-  const errors = { ...(parsed.success ? contractKindErrors(kind, parsed.data) : fieldErrors(parsed.error)), ...(result?.errors ?? {}) };
-  const warnings = parsed.success ? contractWarnings(kind, parsed.data) : [];
+  const meParsed = useMemo(() => partyDetailsSchema.safeParse(me), [me]);
+  const meErrors: Record<string, string> = meParsed.success
+    ? {}
+    : Object.fromEntries(
+        Object.entries(fieldErrors(meParsed.error))
+          // Un campo vacío no se marca mientras se escribe: se dice al enviar.
+          .filter(([k]) => (me[k as keyof PartyDetails] ?? "").trim() !== "")
+          .map(([k, msg]) => [`me_${k}`, msg]),
+      );
+  const errors: Record<string, string> = {
+    ...(parsed.success ? contractKindErrors(kind, parsed.data) : fieldErrors(parsed.error)),
+    ...meErrors,
+    ...(result?.errors ?? {}),
+  };
+  const seasonal = isSeasonalKind(kind);
   const preview = parsed.success
-    ? contractToText(renderContract(kind, parsed.data, { ...meta, contractId }))
+    ? contractToText(
+        renderContract(kind, parsed.data, {
+          ...meta,
+          contractId,
+          landlord: meParsed.success ? meParsed.data : null,
+          tenant: tenantDetails,
+          annex: seasonal && annex ? { file_name: annex.file_name, sha256: annex.sha256 } : null,
+        }),
+      )
     : null;
+  const rent = Number(v.monthly_rent) || 0;
+  const blockers = [
+    ...(!meParsed.success ? ["Completa tus datos (DNI/NIE, domicilio y email)."] : []),
+    ...(!tenantDetails ? [`Falta que ${tenantName} complete sus datos (DNI/NIE, domicilio y email) en este contrato. Díselo en la conversación.`] : []),
+    ...(seasonal && !annex ? ["Falta el documento que acredita la causa."] : []),
+  ];
+  const canSend = !!preview && !hasPendingGaps(preview) && parsed.success && Object.keys(contractKindErrors(kind, parsed.data)).length === 0 && blockers.length === 0;
   // Fechas pasadas (auditoría 4B): se avisa aquí y otra vez al pulsar «Enviar para firmar».
   const lateNotice = pastDatesNotice("contract", pastDates(v.start_date as string, v.end_date as string, today));
-  const kinds = CONTRACT_KINDS.filter((k) => (listingKind === "room" ? k === "room" : k !== "room"));
 
   const set = (key: string, value: string | boolean) => {
     setResult(null);
@@ -80,7 +131,7 @@ export function ContractEditor({
   const text = (key: string, label: string, extra: Record<string, unknown> = {}) => (
     <TextField id={key} label={label} value={v[key] as string} onChange={(e) => set(key, e.target.value)} error={errors[key]} {...extra} />
   );
-  const payload = () => ({ kind, terms: v });
+  const payload = () => ({ kind, terms: v, me });
   const run = (fn: () => Promise<ContractResult>, refresh = false) =>
     startTransition(async () => {
       const r = await fn();
@@ -94,16 +145,34 @@ export function ContractEditor({
         <SelectField
           id="kind"
           label="Tipo de contrato"
-          options={kinds.map((k) => ({ value: k, label: CONTRACT_KIND_LABELS[k] }))}
+          options={(["habitual", "seasonal"] as const).map((r) => ({ value: r, label: REGIME_LABELS[r] }))}
           placeholder="Elige el tipo"
-          value={kind}
-          onChange={(e) => setKind((e.target.value || kinds[0]) as ContractKind)}
-          hint={listingKind === "flat" ? "Temporada si es por un motivo concreto y fechas cerradas (por ejemplo, un curso universitario)." : undefined}
+          value={regime}
+          onChange={(e) => {
+            setResult(null);
+            setRegime((e.target.value || "habitual") as ContractRegime);
+          }}
+          hint={`Temporal solo con una causa concreta (estudios, trabajo, tratamiento médico, obras u otra) y el documento que la acredite; dura más de 31 días y hasta 12 meses. Plantilla revisada el ${longDate(TEMPLATE_REVIEWED_ON[kind])}.`}
         />
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">Las partes</legend>
           {text("landlord_name", "Tu nombre y apellidos (parte arrendadora)", { autoComplete: "name", hint: "Tal como figuran en tu documento de identidad." })}
+          <p className="text-sm text-muted">{PARTY_DETAILS_HINT}</p>
+          <PartyDetailsFields
+            values={me}
+            prefix="me_"
+            onChange={(key, value) => {
+              setResult(null);
+              setMe((old) => ({ ...old, [key]: value }));
+            }}
+            errors={errors}
+          />
           {text("tenant_name", "Nombre y apellidos de la parte arrendataria", { hint: "Confírmalo con la otra persona: tendrá que escribirlo igual para firmar." })}
+          <p className="text-sm" data-testid="tenant-details-status">
+            {tenantDetails
+              ? `${tenantName} ya ha completado sus datos (DNI/NIE, domicilio y email).`
+              : `${tenantName} todavía no ha completado sus datos (DNI/NIE, domicilio y email). Los escribe en este contrato; le hemos avisado.`}
+          </p>
         </fieldset>
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">La vivienda</legend>
@@ -118,26 +187,54 @@ export function ContractEditor({
           <legend className="text-lg font-semibold">Dinero y fechas</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             {text("monthly_rent", "Renta (€/mes)", { type: "number", inputMode: "numeric", min: 1 })}
-            {text("deposit", "Fianza (€)", { type: "number", inputMode: "numeric", min: 0 })}
+            <div className="space-y-1" data-testid="deposit-fixed">
+              <p className="text-sm font-semibold">Fianza</p>
+              <p className="py-2">Una mensualidad{rent > 0 ? `: ${formatMoney(rent)}` : ""}</p>
+              <p className="text-sm text-muted">La fianza es siempre de una mensualidad de renta.</p>
+            </div>
+            {text("additional_guarantee", "Garantía adicional (€, opcional)", {
+              type: "number",
+              inputMode: "numeric",
+              min: 0,
+              hint: `No es fianza: va en una cláusula aparte. Como mucho ${GUARANTEE_MAX_MONTHS[regime] === 1 ? "una mensualidad" : "dos mensualidades"}${rent > 0 ? ` (${formatMoney(guaranteeMax(kind, rent))})` : ""}.`,
+            })}
             {text("payment_day", "Pagar antes del día", { type: "number", inputMode: "numeric", min: 1, max: 28 })}
             {text("start_date", "Entrada", { type: "date" })}
-            {text("end_date", kind === "flat_habitual" ? "Fin (opcional)" : "Fin", { type: "date" })}
+            {text("end_date", seasonal ? "Fin" : "Fin (opcional)", { type: "date" })}
           </div>
           {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
-          {kind === "flat_seasonal"
-            ? text("seasonal_reason", "Motivo de la temporada", { hint: "Por ejemplo: estudios universitarios durante el curso 2027/28." })
-            : null}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={v.bills_included as boolean} onChange={(e) => set("bills_included", e.target.checked)} className="size-4 accent-[var(--brand)]" />
             Gastos de suministros incluidos en la renta
           </label>
           {text("bills_note", "Detalle de los gastos (opcional)", { hint: "Por ejemplo: luz y gas a partes iguales entre los compañeros." })}
-          {warnings.map((w) => (
-            <p key={w} role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-              {w}
-            </p>
-          ))}
         </fieldset>
+        {seasonal ? (
+          <fieldset className="space-y-4">
+            <legend className="text-lg font-semibold">Causa del contrato temporal</legend>
+            <SelectField
+              id="seasonal_cause"
+              label="Causa"
+              options={SEASONAL_CAUSES.map((c) => ({ value: c, label: SEASONAL_CAUSE_LABELS[c] }))}
+              placeholder="Elige la causa"
+              value={v.seasonal_cause as string}
+              onChange={(e) => set("seasonal_cause", e.target.value)}
+              error={errors.seasonal_cause}
+            />
+            {errors.seasonal_cause === NO_CAUSE_MESSAGE ? (
+              <button type="button" className="text-sm font-semibold text-brand underline" onClick={() => setRegime("habitual")}>
+                Hacerlo como vivienda habitual
+              </button>
+            ) : null}
+            {text("seasonal_reason", "La causa, en concreto", { hint: "Por ejemplo: máster en la Universidade de Santiago, curso 2027/28." })}
+            <AnnexUpload contractId={contractId} annex={annex} canEdit />
+            {result?.errors?.annex ? (
+              <p role="alert" className="text-sm text-red-700">
+                {result.errors.annex}
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">Normas y cláusulas</legend>
           <TextAreaField id="house_rules" label="Normas de convivencia" rows={3} maxLength={2000} value={v.house_rules as string} onChange={(e) => set("house_rules", e.target.value)} error={errors.house_rules} />
@@ -149,7 +246,7 @@ export function ContractEditor({
             value={v.extra_clauses as string}
             onChange={(e) => set("extra_clauses", e.target.value)}
             error={errors.extra_clauses}
-            hint={`Solo lo que hayáis acordado. No pueden ir contra la ley ni contra los derechos del inquilino. ${PRIVATE_TEXT_HINT}`}
+            hint={`Solo lo que hayáis acordado. No pueden ir contra la ley ni contra los derechos del inquilino: no se puede exigir un seguro de impago ni cobrarle gastos de gestión o de formalización. ${PRIVATE_TEXT_HINT}`}
           />
         </fieldset>
 
@@ -158,8 +255,15 @@ export function ContractEditor({
             {result.message}
           </p>
         ) : null}
+        {blockers.length ? (
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted" data-testid="send-blockers">
+            {blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        ) : null}
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={buttonClass} disabled={pending || !preview} onClick={() => {
+          <button type="button" className={buttonClass} disabled={pending || !canSend} onClick={() => {
               if (
                 window.confirm(
                   "¿Enviar el contrato para firmar?\n\nEl texto quedará cerrado tal como está en la vista previa: si luego hay que cambiar algo, habrá que cancelarlo y preparar otro." +

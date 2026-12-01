@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { ContractEditor } from "@/components/contracts/contract-editor";
+import { AnnexUpload, PartyDetailsForm } from "@/components/contracts/contract-parties";
 import { ContractSign } from "@/components/contracts/contract-sign";
 import { ContractText } from "@/components/contracts/contract-text";
 import { DepositGuide } from "@/components/contracts/deposit-guide";
@@ -17,8 +18,8 @@ import { madridToday } from "@/lib/contracts/deposit-tracking";
 import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
 import { STAGE_LABELS, STAGE_SLUGS, INVENTORY_STAGES } from "@/lib/contracts/inventory";
 import { listContractInventories } from "@/lib/contracts/inventory-queries";
-import { getContract } from "@/lib/contracts/queries";
-import { CONTRACT_KIND_LABELS, type ContractKind } from "@/lib/contracts/schema";
+import { getContract, getContractAnnex, getContractParties } from "@/lib/contracts/queries";
+import { CONTRACT_KIND_LABELS, isSeasonalKind, type AnyContractKind } from "@/lib/contracts/schema";
 import { signatureLabel } from "@/lib/contracts/signature";
 
 export const metadata: Metadata = { title: "Contrato", robots: { index: false } };
@@ -56,6 +57,10 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   // Fechas pasadas (auditoría 4B): aviso visible antes de firmar.
   const lateNotice =
     c.status === "sent" ? pastDatesNotice("contract", pastDates(String(terms.start_date ?? ""), String(terms.end_date ?? ""), today)) : null;
+  const [parties, annex] = await Promise.all([getContractParties(c.id), getContractAnnex(c.id)]);
+  const myRole = isLandlord ? "landlord" : "tenant";
+  const myDetails = parties[myRole] ?? { id_number: "", address: "", email: user.email ?? "" };
+  const seasonal = isSeasonalKind(c.kind);
   const inventories = c.status === "signed" ? await listContractInventories(c.id) : [];
   const deposit = await (c.status === "signed" ? getDepositView(c, isLandlord) : Promise.resolve(null));
   const entryLocked = inventories.some((i) => i.stage === "entry" && i.locked_at);
@@ -79,7 +84,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             Contrato · {c.listing?.title ?? "anuncio cerrado"}
           </h1>
           <p className="text-sm text-muted">
-            {CONTRACT_KIND_LABELS[c.kind as ContractKind]} · entre {c.landlord?.display_name} y {c.tenant?.display_name} ·{" "}
+            {CONTRACT_KIND_LABELS[c.kind as AnyContractKind]} · entre {c.landlord?.display_name} y {c.tenant?.display_name} ·{" "}
             <strong>{STATUS_LABELS[c.status]}</strong>
           </p>
         </div>
@@ -93,21 +98,39 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       {c.status === "draft" && isLandlord ? (
         <ContractEditor
           contractId={c.id}
-          listingKind={c.kind === "room" ? "room" : "flat"}
-          initialKind={c.kind as ContractKind}
+          listingKind={c.kind.startsWith("room") ? "room" : "flat"}
+          initialKind={c.kind}
           initialTerms={terms}
           meta={{ city: c.listing?.city ?? null, landlordId: c.landlord_id, tenantId: c.tenant_id }}
           today={today}
+          myDetails={myDetails}
+          tenantDetails={parties.tenant}
+          tenantName={c.tenant?.display_name ?? "La otra parte"}
+          annex={annex}
         />
       ) : c.status === "draft" ? (
-        <p className="rounded-2xl bg-surface p-4 text-muted">
-          {c.landlord?.display_name} está preparando el contrato. Te avisaremos cuando esté listo para firmar.
-        </p>
+        <div className="max-w-2xl space-y-4">
+          <p className="rounded-2xl bg-surface p-4 text-muted">
+            {c.landlord?.display_name} está preparando el contrato. Te avisaremos cuando esté listo para firmar.
+            {parties.tenant ? " Ya tiene tus datos; puedes corregirlos hasta que te lo envíe." : " Antes de enviártelo necesita tus datos."}
+          </p>
+          <PartyDetailsForm contractId={c.id} initial={myDetails} />
+          {seasonal ? (
+            <section aria-label="Anexo" className="rounded-3xl border border-border p-5">
+              <AnnexUpload contractId={c.id} annex={annex} canEdit />
+            </section>
+          ) : null}
+        </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
           <ContractText text={c.document_text ?? ""} />
           <aside className="space-y-4">
             {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
+            {annex && seasonal ? (
+              <section aria-label="Anexo" className="rounded-3xl border border-border p-5 print:hidden">
+                <AnnexUpload contractId={c.id} annex={annex} canEdit={false} />
+              </section>
+            ) : null}
             {c.status === "sent" ? (
               <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} />
             ) : null}
@@ -135,7 +158,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
               </section>
             ) : null}
             {isLandlord && (c.status === "signed" || c.status === "sent") ? (
-              <DepositGuide province={c.listing?.province ?? null} deposit={Number(terms.deposit ?? 0)} />
+              <DepositGuide province={c.listing?.province ?? null} deposit={Number(terms.deposit ?? 0)} kind={c.kind} />
             ) : null}
             {c.status === "cancelled" ? (
               <p className="rounded-2xl bg-surface p-4 text-sm text-muted" data-testid="contract-cancelled">
@@ -163,7 +186,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           deposit={Number(terms.deposit ?? 0)}
           view={deposit}
           isLandlord={isLandlord}
-          roomKind={c.kind === "room"}
+          contractKind={c.kind}
           isGalicia={isGalicia(c.listing?.province)}
           otherName={(isLandlord ? c.tenant?.display_name : c.landlord?.display_name) ?? "La otra parte"}
         />

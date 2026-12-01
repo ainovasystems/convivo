@@ -1,14 +1,25 @@
 "use server";
 
+import { createHash, randomUUID } from "node:crypto";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { contractAvailability } from "@/lib/contracts/availability";
-import { CONTRACT_KINDS, contractKindErrors, contractTermsSchema, TEMPLATE_VERSION, type ContractKind } from "@/lib/contracts/schema";
-import { buildDraftFromInterest, getContract } from "@/lib/contracts/queries";
-import { contractToText, renderContract } from "@/lib/contracts/templates";
+import { RECEIPT_EXTENSIONS, RECEIPT_MAX_BYTES, sniffReceiptType } from "@/lib/contracts/deposit-tracking";
+import { partyDetailsSchema } from "@/lib/contracts/parties";
+import {
+  CONTRACT_KINDS,
+  contractKindErrors,
+  contractTermsSchema,
+  isSeasonalKind,
+  TEMPLATE_VERSION,
+  type ContractKind,
+} from "@/lib/contracts/schema";
+import { ANNEX_BUCKET, buildDraftFromInterest, getContract, getContractAnnex, getContractParties } from "@/lib/contracts/queries";
+import { contractToText, hasPendingGaps, renderContract } from "@/lib/contracts/templates";
 import { emailUser } from "@/lib/email/notify";
 import { contractSignedEmail, contractToSignEmail } from "@/lib/email/templates";
 import { getSiteUrl } from "@/lib/site-url";
@@ -58,9 +69,44 @@ export async function createContractDraft(formData: FormData): Promise<void> {
   redirect(`/contratos/${data.id}`);
 }
 
-const saveSchema = z.object({ kind: z.enum(CONTRACT_KINDS), terms: z.unknown() });
+const saveSchema = z.object({ kind: z.enum(CONTRACT_KINDS), terms: z.unknown(), me: z.unknown().optional() });
 
-/** Guarda el borrador (solo el casero, solo en borrador: la BD lo impone). */
+/** Prefijo de los errores de «tus datos» en el editor del casero (para no chocar con los de las condiciones). */
+const ME_PREFIX = "me_";
+
+/** Guarda los datos de quien llama (DNI/NIE, domicilio y email) en un contrato en borrador. */
+async function upsertMyDetails(contractId: string, input: unknown): Promise<ContractResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Inicia sesión para continuar." };
+  const parsed = partyDetailsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Revisa tus datos." };
+  const contract = await getContract(contractId);
+  if (!contract) return { ok: false, message: "Contrato no encontrado." };
+  const role = contract.landlord_id === user.id ? "landlord" : contract.tenant_id === user.id ? "tenant" : null;
+  if (!role) return { ok: false, message: "Contrato no encontrado." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contract_parties")
+    .upsert({ contract_id: contractId, role, user_id: user.id, ...parsed.data }, { onConflict: "contract_id,role" });
+  // Nunca se devuelve ni se registra el dato: solo el mensaje de la BD, que no lo lleva.
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, message: "Tus datos están guardados." };
+}
+
+/** Cada parte guarda sus propios datos para el contrato (solo en borrador: la BD lo impone). */
+export async function savePartyDetails(contractId: string, input: unknown): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success) return { ok: false, message: "Contrato no encontrado." };
+  return upsertMyDetails(contractId, input);
+}
+
+/** ¿Ha empezado a escribir sus datos? (El email viene relleno con el de la cuenta.) */
+const startedDetails = (v: unknown) => {
+  if (!v || typeof v !== "object") return false;
+  const o = v as Record<string, unknown>;
+  return [o.id_number, o.address].some((x) => typeof x === "string" && x.trim() !== "");
+};
+
+/** Guarda el borrador (solo el casero, solo en borrador: la BD lo impone) y, si los ha escrito, sus datos. */
 export async function saveContractDraft(id: string, input: unknown): Promise<ContractResult> {
   if (!uuid.safeParse(id).success) return { ok: false, message: "Contrato no encontrado." };
   const parsed = saveSchema.safeParse(input);
@@ -74,7 +120,56 @@ export async function saveContractDraft(id: string, input: unknown): Promise<Con
     .update({ kind: parsed.data.kind, terms: terms.data, template_version: TEMPLATE_VERSION })
     .eq("id", id);
   if (error) return { ok: false, message: error.message };
+
+  if (startedDetails(parsed.data.me)) {
+    const me = await upsertMyDetails(id, parsed.data.me);
+    if (!me.ok) {
+      const errors = Object.fromEntries(Object.entries(me.errors ?? {}).map(([k, v]) => [ME_PREFIX + k, v]));
+      return { ok: false, errors, message: me.errors ? "Borrador guardado, pero revisa tus datos." : me.message };
+    }
+  }
   return { ok: true, message: "Borrador guardado." };
+}
+
+/**
+ * Sube el documento que acredita la causa del contrato temporal (cualquiera de
+ * las partes, solo en borrador). Se guarda en un bucket privado; su huella
+ * SHA-256 entra en el texto firmado (Anexo I). Sustituye al anterior.
+ */
+export async function uploadContractAnnex(contractId: string, formData: FormData): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success) return { ok: false, message: "Contrato no encontrado." };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Inicia sesión para continuar." };
+  const file = formData.get("annex");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, errors: { annex: "Elige el documento" }, message: "Elige el documento." };
+  if (file.size > RECEIPT_MAX_BYTES) return { ok: false, errors: { annex: "El documento pesa demasiado (máximo 2,5 MB)" }, message: "Revisa el documento." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const ext = sniffReceiptType(bytes);
+  if (!ext) return { ok: false, errors: { annex: "Sube un PDF o una imagen (JPG, PNG o WebP)" }, message: "Revisa el documento." };
+
+  const supabase = await createClient();
+  const previous = await getContractAnnex(contractId);
+  const path = `${contractId}/${randomUUID()}.${ext}`;
+  const { error: upError } = await supabase.storage.from(ANNEX_BUCKET).upload(path, bytes, { contentType: RECEIPT_EXTENSIONS[ext] });
+  if (upError) return { ok: false, message: "No se pudo subir el documento. Comprueba que el contrato sigue en borrador e inténtalo de nuevo." };
+
+  const row = {
+    contract_id: contractId,
+    path,
+    // Nombre genérico: el del fichero original puede llevar datos personales.
+    file_name: `documento-causa.${ext}`,
+    mime_type: RECEIPT_EXTENSIONS[ext],
+    size_bytes: bytes.byteLength,
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+    uploaded_by: user.id,
+  };
+  const { error } = await supabase.from("contract_annexes").upsert(row, { onConflict: "contract_id" });
+  if (error) {
+    await supabase.storage.from(ANNEX_BUCKET).remove([path]);
+    return { ok: false, message: error.message };
+  }
+  if (previous && previous.path !== path) await supabase.storage.from(ANNEX_BUCKET).remove([previous.path]);
+  return { ok: true, message: "Documento adjuntado." };
 }
 
 /** Envía a firmar: genera el texto definitivo en el servidor y lo sella en la BD. */
@@ -90,14 +185,27 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
   const kindErrors = contractKindErrors(kind, terms);
   if (Object.keys(kindErrors).length) return { ok: false, errors: kindErrors, message: "Faltan datos para este tipo de contrato." };
 
+  const [parties, annex] = await Promise.all([getContractParties(id), getContractAnnex(id)]);
+  if (!parties.landlord) return { ok: false, message: "Completa tus datos (DNI/NIE, domicilio y email) antes de enviarlo." };
+  if (!parties.tenant) {
+    return { ok: false, message: `Falta que ${contract.tenant?.display_name ?? "la otra parte"} complete sus datos (DNI/NIE, domicilio y email) en este contrato.` };
+  }
+  if (isSeasonalKind(kind) && !annex) {
+    return { ok: false, errors: { annex: "Adjunta el documento que acredita la causa" }, message: "Falta el documento que acredita la causa." };
+  }
+
   const text = contractToText(
     renderContract(kind, terms, {
       city: contract.listing?.city ?? null,
       contractId: contract.id,
       landlordId: contract.landlord_id,
       tenantId: contract.tenant_id,
+      landlord: parties.landlord,
+      tenant: parties.tenant,
+      annex: isSeasonalKind(kind) && annex ? { file_name: annex.file_name, sha256: annex.sha256 } : null,
     }),
   );
+  if (hasPendingGaps(text)) return { ok: false, message: "Faltan datos en el contrato: revisa la vista previa." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_contract", { p_contract_id: id, p_document_text: text });
   if (error) return { ok: false, message: error.message };

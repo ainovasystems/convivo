@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
 import { listMyContracts } from "@/lib/contracts/queries";
-import { CONTRACT_KIND_LABELS, type ContractKind } from "@/lib/contracts/schema";
+import { CONTRACT_KIND_LABELS, type AnyContractKind } from "@/lib/contracts/schema";
 
 export const metadata: Metadata = { title: "Mis contratos", robots: { index: false } };
 
@@ -40,7 +40,7 @@ export default async function ContractsPage() {
                   <span>
                     <span className="block font-bold">{c.listing?.title ?? "Anuncio cerrado"}</span>
                     <span className="text-sm text-muted">
-                      {CONTRACT_KIND_LABELS[c.kind as ContractKind]} · con {other}
+                      {CONTRACT_KIND_LABELS[c.kind as AnyContractKind]} · con {other}
                     </span>
                   </span>
                   <span className={"rounded-full px-3 py-1 text-xs font-bold " + s.tone}>{s.label}</span>

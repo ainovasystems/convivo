@@ -2,25 +2,78 @@ import { z } from "zod";
 
 /**
  * Condiciones de un contrato (columna contracts.terms). El mismo esquema se usa
- * en el formulario del casero y en el servidor. Sin DNI: las partes se
- * identifican por su nombre completo y su cuenta de Hommie (decisión de no
- * guardar documentos de identidad; pendiente de validar con el abogado).
+ * en el formulario del casero y en el servidor. Los datos de identificación de
+ * cada parte (DNI/NIE, domicilio y email) NO van aquí: van en la tabla privada
+ * contract_parties (ver src/lib/contracts/parties.ts). RDL 29/2026, bloque 1.
  */
-export const CONTRACT_KINDS = ["room", "flat_habitual", "flat_seasonal"] as const;
-export type ContractKind = (typeof CONTRACT_KINDS)[number];
 
-export const CONTRACT_KIND_LABELS: Record<ContractKind, string> = {
-  room: "Habitación en vivienda compartida",
-  flat_habitual: "Vivienda habitual (piso entero)",
-  flat_seasonal: "Alquiler de temporada (piso entero, p. ej. un curso)",
+/** Tipos que se pueden preparar: vivienda habitual o temporal, piso o habitación. */
+export const CONTRACT_KINDS = ["flat_habitual", "flat_seasonal", "room_habitual", "room_seasonal"] as const;
+export type ContractKind = (typeof CONTRACT_KINDS)[number];
+/** 'room' (habitación por el Código Civil) ya no se ofrece: solo existe en contratos antiguos. */
+export type AnyContractKind = ContractKind | "room";
+
+export const CONTRACT_KIND_LABELS: Record<AnyContractKind, string> = {
+  flat_habitual: "Vivienda habitual · piso entero",
+  flat_seasonal: "Vivienda temporal · piso entero",
+  room_habitual: "Vivienda habitual · habitación",
+  room_seasonal: "Vivienda temporal · habitación",
+  room: "Habitación (plantilla anterior)",
 };
 
+export const isRoomKind = (kind: string) => kind === "room" || kind === "room_habitual" || kind === "room_seasonal";
+export const isSeasonalKind = (kind: string) => kind === "flat_seasonal" || kind === "room_seasonal";
+
+export type ContractRegime = "habitual" | "seasonal";
+export const REGIME_LABELS: Record<ContractRegime, string> = { habitual: "Vivienda habitual", seasonal: "Vivienda temporal" };
+
+export function kindFor(object: "room" | "flat", regime: ContractRegime): ContractKind {
+  return `${object}_${regime}` as ContractKind;
+}
+export function regimeOf(kind: string): ContractRegime {
+  return isSeasonalKind(kind) ? "seasonal" : "habitual";
+}
+/** Un borrador antiguo de tipo 'room' pasa a habitación habitual. */
+export function currentKind(kind: string, listingKind: "room" | "flat"): ContractKind {
+  if ((CONTRACT_KINDS as readonly string[]).includes(kind)) return kind as ContractKind;
+  return kindFor(listingKind, "habitual");
+}
+
 /** Cambia la versión cada vez que cambie el texto de las plantillas. */
-export const TEMPLATE_VERSION = "2026-11-borrador-3";
+export const TEMPLATE_VERSION = "2026-12-borrador-4";
+/** Fecha de la última revisión de cada plantilla (se muestra en el editor y en el texto). */
+export const TEMPLATE_REVIEWED_ON: Record<ContractKind, string> = {
+  flat_habitual: "2026-12-01",
+  flat_seasonal: "2026-12-01",
+  room_habitual: "2026-12-01",
+  room_seasonal: "2026-12-01",
+};
+
+/** Causas del contrato temporal. Sin causa no hay contrato temporal. */
+export const SEASONAL_CAUSES = ["studies", "work", "medical", "works", "other"] as const;
+export type SeasonalCause = (typeof SEASONAL_CAUSES)[number];
+export const SEASONAL_CAUSE_LABELS: Record<SeasonalCause, string> = {
+  studies: "Estudios",
+  work: "Trabajo",
+  medical: "Tratamiento médico",
+  works: "Obras",
+  other: "Otra",
+};
+
+/** Garantía adicional máxima, en mensualidades: 1 en temporal y 2 en habitual. */
+export const GUARANTEE_MAX_MONTHS: Record<ContractRegime, number> = { seasonal: 1, habitual: 2 };
+/** Duración del temporal: más de 31 días y hasta 12 meses. */
+export const SEASONAL_MIN_DAYS = 31;
+export const SEASONAL_MAX_MONTHS = 12;
+
+export const NO_CAUSE_MESSAGE =
+  "Sin una causa concreta no se puede hacer un contrato temporal. Hazlo como vivienda habitual.";
+export const FORBIDDEN_CLAUSE_MESSAGE =
+  "El contrato no puede exigir al inquilino un seguro de impago ni cobrarle gastos de gestión o de formalización. Quita esa parte.";
 
 const name = z.string().trim().min(5, { error: "Escribe el nombre y los apellidos" }).max(120);
 const isoDate = z.iso.date({ error: "Fecha no válida" });
-/** Máximo de la renta y de la fianza en el contrato (también lo dice el mensaje: auditoría, menor 19). */
+/** Máximo de la renta y de la garantía en el contrato (también lo dice el mensaje: auditoría, menor 19). */
 export const CONTRACT_MONEY_MAX = 20000;
 const money = (label: string, min: number) =>
   z.coerce
@@ -29,6 +82,15 @@ const money = (label: string, min: number) =>
     .min(min, { error: `${label}: mínimo ${min} €` })
     .max(CONTRACT_MONEY_MAX, { error: `${label}: máximo ${CONTRACT_MONEY_MAX.toLocaleString("es-ES")} €` });
 
+const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** Seguro de impago, o gastos de gestión/formalización a cargo del inquilino, en un texto libre. */
+export function hasForbiddenClause(text: string): boolean {
+  const t = normalize(text);
+  return /seguro (de )?(impago|alquiler|rentas|arrendamiento)/.test(t) || /(gastos|honorarios|costes?) de (gestion|formalizacion)/.test(t);
+}
+const freeText = (max: number) =>
+  z.string().trim().max(max).default("").refine((s) => !hasForbiddenClause(s), { error: FORBIDDEN_CLAUSE_MESSAGE });
+
 export const contractTermsSchema = z
   .object({
     landlord_name: name,
@@ -36,16 +98,20 @@ export const contractTermsSchema = z
     address: z.string().trim().min(10, { error: "Escribe la dirección completa (calle, número, piso, código postal y ciudad)" }).max(300),
     room_description: z.string().trim().max(300).default(""),
     monthly_rent: money("Renta", 1),
-    deposit: money("Fianza", 0),
+    /** Fianza: siempre una mensualidad. No se edita: se calcula con la renta. */
+    deposit: z.unknown().optional(),
+    /** Garantía adicional (no es fianza). Opcional. */
+    additional_guarantee: z.preprocess((v) => (v === "" || v === undefined || v === null ? 0 : v), money("Garantía adicional", 0)),
     payment_day: z.coerce.number().int().min(1, { error: "Día de pago entre 1 y 28" }).max(28, { error: "Día de pago entre 1 y 28" }),
     start_date: isoDate,
     end_date: z.preprocess((v) => (v === "" ? null : v), isoDate.nullable()).default(null),
     bills_included: z.boolean().default(false),
-    bills_note: z.string().trim().max(500).default(""),
+    bills_note: freeText(500),
     furnished: z.boolean().default(true),
+    seasonal_cause: z.preprocess((v) => (v === undefined || v === null ? "" : v), z.enum(SEASONAL_CAUSES).or(z.literal(""))),
     seasonal_reason: z.string().trim().max(300).default(""),
-    house_rules: z.string().trim().max(2000).default(""),
-    extra_clauses: z.string().trim().max(3000).default(""),
+    house_rules: freeText(2000),
+    extra_clauses: freeText(3000),
   })
   .superRefine((t, ctx) => {
     if (t.end_date && t.end_date <= t.start_date) {
@@ -54,34 +120,54 @@ export const contractTermsSchema = z
     if (t.landlord_name.toLowerCase() === t.tenant_name.toLowerCase()) {
       ctx.addIssue({ code: "custom", path: ["tenant_name"], message: "Las dos partes no pueden tener el mismo nombre" });
     }
-  });
+  })
+  .transform((t) => ({ ...t, deposit: t.monthly_rent }));
 
 export type ContractTerms = z.infer<typeof contractTermsSchema>;
 
-/** Lo que exige cada tipo además del esquema común. */
-export function contractKindErrors(kind: ContractKind, t: ContractTerms): Record<string, string> {
+/** Suma meses como Postgres (`fecha + interval 'n months'`): el 31 de enero + 1 mes = 28/29 de febrero. */
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const total = m - 1 + months;
+  const year = y + Math.floor(total / 12);
+  const month = ((total % 12) + 12) % 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+/** Garantía adicional máxima en euros para este tipo de contrato. */
+export function guaranteeMax(kind: string, monthlyRent: number): number {
+  return monthlyRent * GUARANTEE_MAX_MONTHS[regimeOf(kind)];
+}
+
+/** Lo que exige cada tipo además del esquema común. Con algún error, no se puede enviar. */
+export function contractKindErrors(kind: string, t: ContractTerms): Record<string, string> {
   const e: Record<string, string> = {};
-  if (kind === "flat_seasonal") {
-    if (!t.end_date) e.end_date = "Un alquiler de temporada necesita fecha de fin";
-    if (t.seasonal_reason.length < 10) e.seasonal_reason = "Explica el motivo de la temporada (p. ej. estudios en el curso 2027/28)";
+  const max = guaranteeMax(kind, t.monthly_rent);
+  if (t.additional_guarantee > max) {
+    e.additional_guarantee = isSeasonalKind(kind)
+      ? "En vivienda temporal la garantía adicional no puede pasar de una mensualidad de renta."
+      : "En vivienda habitual la garantía adicional no puede pasar de dos mensualidades de renta.";
+  }
+  if (isSeasonalKind(kind)) {
+    if (!t.seasonal_cause) e.seasonal_cause = NO_CAUSE_MESSAGE;
+    if (t.seasonal_reason.length < 10) {
+      e.seasonal_reason = "Explica la causa en concreto (por ejemplo: máster en la Universidade de Santiago, curso 2027/28)";
+    }
+    if (!t.end_date) e.end_date = "Un contrato temporal necesita fecha de fin";
+    else if (t.end_date > t.start_date) {
+      if (daysBetween(t.start_date, t.end_date) <= SEASONAL_MIN_DAYS) {
+        e.end_date = "Un contrato temporal tiene que durar más de 31 días";
+      } else if (t.end_date > addMonths(t.start_date, SEASONAL_MAX_MONTHS)) {
+        e.end_date = "Un contrato temporal dura como mucho 12 meses";
+      }
+    }
   }
   return e;
 }
 
-/** Avisos que no impiden enviar. */
-export function contractWarnings(kind: ContractKind, t: ContractTerms): string[] {
-  const w: string[] = [];
-  if (kind === "flat_habitual" && t.deposit > t.monthly_rent) {
-    w.push("En vivienda habitual la fianza legal es de una mensualidad. Lo que pidas de más es una garantía adicional, con un límite de dos mensualidades.");
-  }
-  if (kind === "flat_seasonal" && t.deposit > t.monthly_rent * 2) {
-    w.push("En alquiler de temporada la fianza legal es de dos mensualidades.");
-  }
-  return w;
-}
-
-/** Tipo sugerido según el anuncio: habitación, o piso por periodo de alquiler. */
+/** Tipo sugerido según el anuncio: habitual si es indefinido; si no, temporal. */
 export function suggestedKind(listingKind: "room" | "flat", rentalTerm: string): ContractKind {
-  if (listingKind === "room") return "room";
-  return rentalTerm === "indefinite" ? "flat_habitual" : "flat_seasonal";
+  return kindFor(listingKind, rentalTerm === "indefinite" ? "habitual" : "seasonal");
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { PartyDetails, PartyRole } from "@/lib/contracts/parties";
 import { contractTermsSchema, suggestedKind, type ContractKind, type ContractTerms } from "@/lib/contracts/schema";
 import { RULE_KEYS, RULE_LABELS, type RuleKey } from "@/lib/listings/options";
 import { createClient } from "@/lib/supabase/server";
@@ -68,14 +69,15 @@ export async function buildDraftFromInterest(interestId: string, landlordId: str
     tenant_name: interest.guest?.display_name ?? "",
     address: addressText,
     monthly_rent: listing.monthly_rent ?? 0,
-    deposit: listing.deposit ?? listing.monthly_rent ?? 0,
+    additional_guarantee: 0,
     payment_day: 5,
     start_date: listing.available_from ?? new Date().toISOString().slice(0, 10),
     end_date: listing.available_until ?? null,
     bills_included: listing.bills_included ?? false,
     furnished: listing.furnished ?? true,
     house_rules: houseRules ? `${houseRules}.` : "",
-    seasonal_reason: listing.rental_term === "academic_year" ? "estudios durante el curso académico" : "",
+    seasonal_cause: listing.rental_term === "academic_year" ? "studies" : "",
+    seasonal_reason: "",
   };
   return { listing, province: listing.province, interestId: interest.id, tenantId: interest.from_user, kind, terms };
 }
@@ -84,3 +86,33 @@ export async function buildDraftFromInterest(interestId: string, landlordId: str
 export function parseTerms(raw: unknown) {
   return contractTermsSchema.safeParse(raw);
 }
+
+export const ANNEX_BUCKET = "contract-annexes";
+
+/** DNI/NIE, domicilio y email de las partes (RLS: solo las dos partes los leen). */
+export async function getContractParties(contractId: string): Promise<Record<PartyRole, PartyDetails | null>> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("contract_parties")
+    .select("role, id_number, address, email")
+    .eq("contract_id", contractId);
+  const pick = (role: PartyRole) => {
+    const row = data?.find((r) => r.role === role);
+    return row ? { id_number: row.id_number, address: row.address, email: row.email } : null;
+  };
+  return { landlord: pick("landlord"), tenant: pick("tenant") };
+}
+
+/** Documento que acredita la causa del temporal, con un enlace firmado de 1 h para las partes. */
+export async function getContractAnnex(contractId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("contract_annexes")
+    .select("path, file_name, mime_type, size_bytes, sha256, uploaded_at")
+    .eq("contract_id", contractId)
+    .maybeSingle();
+  if (!data) return null;
+  const { data: signed } = await supabase.storage.from(ANNEX_BUCKET).createSignedUrl(data.path, 3600);
+  return { ...data, url: signed?.signedUrl ?? null };
+}
+export type ContractAnnex = NonNullable<Awaited<ReturnType<typeof getContractAnnex>>>;

@@ -22,7 +22,7 @@ import {
 import { CONDITION_LABELS, INVENTORY_STAGES, STAGE_LABELS, compareWithEntry, groupByArea } from "@/lib/contracts/inventory";
 import { getInventory } from "@/lib/contracts/inventory-queries";
 import { getContract } from "@/lib/contracts/queries";
-import { CONTRACT_KIND_LABELS, type ContractKind } from "@/lib/contracts/schema";
+import { CONTRACT_KIND_LABELS, type AnyContractKind } from "@/lib/contracts/schema";
 import { signatureLabel } from "@/lib/contracts/signature";
 import { formatMoney } from "@/lib/money";
 
@@ -105,7 +105,7 @@ export default async function DepositEvidencePage({ params }: { params: Promise<
         <h2 className="text-lg font-bold">1. Datos del contrato</h2>
         <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
           <dt className="font-semibold">Tipo</dt>
-          <dd>{CONTRACT_KIND_LABELS[c.kind as ContractKind]}</dd>
+          <dd>{CONTRACT_KIND_LABELS[c.kind as AnyContractKind]}</dd>
           <dt className="font-semibold">Vivienda</dt>
           <dd>{String(terms.address ?? "—")}</dd>
           <dt className="font-semibold">Parte arrendadora</dt>

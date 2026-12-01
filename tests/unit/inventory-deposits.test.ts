@@ -105,27 +105,63 @@ describe("inventario", () => {
 
 describe("guía de la fianza", () => {
   it("solo tiene dos versiones: Galicia y resto de España", () => {
-    for (const p of ["A Coruña", "Lugo", "Ourense", "Pontevedra"]) expect(depositGuideFor(p).version).toBe("galicia");
+    for (const p of ["A Coruña", "Lugo", "Ourense", "Pontevedra"]) expect(depositGuideFor(p, "flat_habitual").version).toBe("galicia");
     for (const p of ["Madrid", "Sevilla", "Barcelona", "Navarra", null, undefined, "Atlántida"]) {
-      expect(depositGuideFor(p).version).toBe("other");
+      expect(depositGuideFor(p, "flat_habitual").version).toBe("other");
     }
     // Ya no hay datos por comunidad autónoma.
-    expect(Object.keys(depositsModule).sort()).toEqual(["DEPOSIT_NOTICE", "DEPOSIT_RETURN_TEXT", "depositGuideFor"]);
+    expect(Object.keys(depositsModule).sort()).toEqual([
+      "DEPOSIT_NOTICE",
+      "DEPOSIT_RETURN_TEXT",
+      "DEPOSIT_RULES",
+      "IGVS_DEPOSIT_URL",
+      "IGVS_FLAT_HABITUAL_NOTICE",
+      "IGVS_ROOM_NOTICE",
+      "IGVS_SEASONAL_NOTICE",
+      "depositGuideFor",
+      "igvsNotices",
+    ]);
+  });
+
+  it("las dos versiones: fianza de una mensualidad, topes de la garantía adicional y sin seguro de impago", () => {
+    for (const p of ["Lugo", "Madrid"]) {
+      const text = depositGuideFor(p, "flat_seasonal").paragraphs.join(" ");
+      expect(text).toMatch(/fianza es de una mensualidad/);
+      expect(text).toMatch(/garantía adicional, que no es fianza: como mucho una mensualidad en vivienda temporal y dos en vivienda habitual/);
+      expect(text).toMatch(/No se puede exigir al inquilino un seguro de impago/);
+    }
   });
 
   it("Galicia: IGVS, gratuito y sin intereses, copia del justificante en un mes, y dice lo que no está confirmado", () => {
-    const g = depositGuideFor("Lugo");
+    const g = depositGuideFor("Lugo", "flat_habitual");
     const text = [...g.paragraphs, ...g.unconfirmed].join(" ");
     expect(text).toMatch(/Instituto Galego da Vivenda e Solo \(IGVS\)/);
     expect(text).toMatch(/gratuito y no genera intereses/);
     expect(text).toMatch(/copia del justificante.*un mes/);
     expect(g.unconfirmed.join(" ")).toMatch(/plazo de un mes.*fuentes secundarias.*no lo hemos confirmado/);
-    expect(g.unconfirmed.join(" ")).toMatch(/habitaciones/);
     expect(g.law).toMatch(/Decreto 42\/2011/);
   });
 
+  it("avisos del IGVS según el tipo, y nunca el importe a depositar en temporal ni en habitaciones", () => {
+    const notices = (kind: string) => depositGuideFor("Lugo", kind).notices.map((n) => n.text).join(" ");
+    expect(notices("flat_seasonal")).toBe(
+      "En contratos temporales el importe a depositar puede no coincidir con la fianza del contrato. Confírmalo con el IGVS antes de ingresar.",
+    );
+    expect(depositGuideFor("Lugo", "flat_seasonal").notices[0].url).toBe(depositsModule.IGVS_DEPOSIT_URL);
+    expect(notices("room_habitual")).toContain("no está claro si es obligatorio para habitaciones");
+    expect(notices("room_seasonal")).toMatch(/puede no coincidir[\s\S]*habitaciones/);
+    expect(notices("flat_habitual")).toMatch(/una mensualidad/);
+    expect(depositGuideFor("Lugo", "flat_habitual").showAmount).toBe(true);
+    for (const kind of ["flat_seasonal", "room_habitual", "room_seasonal", "room"]) {
+      expect(depositGuideFor("Lugo", kind).showAmount).toBe(false);
+      expect(notices(kind)).not.toMatch(/\d+\s?€/);
+    }
+    // Fuera de Galicia no hay avisos del IGVS.
+    expect(depositGuideFor("Madrid", "room_seasonal").notices).toEqual([]);
+  });
+
   it("resto de España: texto genérico, sin organismos ni plazos por comunidad", () => {
-    const g = depositGuideFor("Madrid");
+    const g = depositGuideFor("Madrid", "flat_habitual");
     expect(g.paragraphs.join(" ")).toMatch(/organismo de vivienda de tu comunidad/);
     expect(g.paragraphs.join(" ")).toMatch(/no es obligatorio/);
     expect(g.paragraphs.join(" ")).not.toMatch(/Agencia|IGVS|plazo de/i);
@@ -134,7 +170,7 @@ describe("guía de la fianza", () => {
 
   it("siempre lleva el aviso de «orientativo» y de consultar el organismo", () => {
     for (const p of ["Lugo", "Madrid", null]) {
-      expect(depositGuideFor(p).notice).toMatch(/orientativa.*consulta el organismo de vivienda/);
+      expect(depositGuideFor(p, "flat_habitual").notice).toMatch(/orientativa.*consulta el organismo de vivienda/);
     }
   });
 });

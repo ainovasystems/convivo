@@ -121,23 +121,24 @@ describe("menor 14 · textos de las fotos", () => {
   });
 });
 
-describe("menor 19 · máximo de la fianza en el contrato", () => {
+describe("menor 19 · máximo de los importes del contrato", () => {
+  // Desde el RDL 29/2026 la fianza es fija (una mensualidad); el importe libre es la garantía adicional.
   it("el mensaje dice el máximo, no «escribe un número»", () => {
     const terms = {
       landlord_name: "Ana Casera López",
       tenant_name: "Bruno Inquilino Pérez",
       address: "Rúa da Raíña 12, 2º B, 27001 Lugo",
       monthly_rent: 320,
-      deposit: 99999,
+      additional_guarantee: 99999,
       payment_day: 5,
       start_date: "2027-09-01",
     };
     const r = contractTermsSchema.safeParse(terms);
     expect(r.success).toBe(false);
-    const msg = r.error!.issues.find((i) => i.path[0] === "deposit")!.message;
-    expect(msg).toBe("Fianza: máximo 20.000 €");
+    const msg = r.error!.issues.find((i) => i.path[0] === "additional_guarantee")!.message;
+    expect(msg).toBe("Garantía adicional: máximo 20.000 €");
     expect(CONTRACT_MONEY_MAX).toBe(20000);
-    expect(contractTermsSchema.safeParse({ ...terms, deposit: "abc" }).error!.issues[0].message).toBe("Fianza: escribe un número");
+    expect(contractTermsSchema.safeParse({ ...terms, additional_guarantee: "abc" }).error!.issues[0].message).toBe("Garantía adicional: escribe un número");
   });
 });
 

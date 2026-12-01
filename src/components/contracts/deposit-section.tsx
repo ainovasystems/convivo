@@ -17,6 +17,8 @@ import {
   madridToday,
 } from "@/lib/contracts/deposit-tracking";
 import type { DepositView } from "@/lib/contracts/deposit-queries";
+import { igvsNotices } from "@/lib/contracts/deposits";
+import { isRoomKind } from "@/lib/contracts/schema";
 import { SETTLEMENT_NOTICE, settlementStatusLabel } from "@/lib/contracts/settlement";
 import { formatMoney } from "@/lib/money";
 
@@ -45,7 +47,7 @@ export function DepositSection({
   deposit,
   view,
   isLandlord,
-  roomKind,
+  contractKind,
   isGalicia,
   otherName,
 }: {
@@ -53,7 +55,8 @@ export function DepositSection({
   deposit: number;
   view: DepositView;
   isLandlord: boolean;
-  roomKind: boolean;
+  /** Tipo de contrato: decide los avisos del IGVS (RDL 29/2026). */
+  contractKind: string;
   isGalicia: boolean;
   otherName: string;
 }) {
@@ -103,12 +106,27 @@ export function DepositSection({
             </>
           ) : isLandlord ? (
             <>
-              <p className="text-muted">
-                {isGalicia
-                  ? "Si tu comunidad lo exige, la fianza se deposita en el organismo de vivienda; en Galicia, consulta al IGVS cómo hacerlo."
-                  : "Si tu comunidad lo exige, la fianza se deposita en su organismo de vivienda. Consúltalo allí."}
-                {roomKind ? " En las habitaciones, no hemos confirmado que la obligación de depositar se aplique." : ""} Cuando lo hagas, anótalo aquí.
-              </p>
+              {isGalicia ? (
+                igvsNotices(contractKind).map((n) => (
+                  <p key={n.text} className="text-muted" data-testid="igvs-notice">
+                    {n.text}
+                    {n.url ? (
+                      <>
+                        {" "}
+                        <a href={n.url} target="_blank" rel="noreferrer" className="font-semibold text-brand underline">
+                          Trámite en el IGVS
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                ))
+              ) : (
+                <p className="text-muted">
+                  Si tu comunidad lo exige, la fianza se deposita en su organismo de vivienda. Consúltalo allí.
+                  {isRoomKind(contractKind) ? " En las habitaciones, no hemos confirmado que la obligación de depositar se aplique." : ""}
+                </p>
+              )}
+              <p className="text-muted">Cuando lo hagas, anótalo aquí.</p>
               <RecordDepositForm contractId={contractId} today={today} />
             </>
           ) : (
