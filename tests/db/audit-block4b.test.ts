@@ -41,11 +41,14 @@ const closed = (user: string | null, interest: string) =>
   as(db, user, async (tx) => (await tx.query<{ c: boolean }>("select public.conversation_closed($1) as c", [interest])).rows[0].c);
 
 /** Propone una estancia desde la conversación; fechas relativas a hoy (en días). */
+// Fechas contadas desde «hoy en España», como la BD (private.today_es()): con current_date (UTC)
+// la prueba fallaba entre la medianoche española y la de UTC.
 const propose = (by: string, w: World, start: number, end: number | null = null) =>
   as(db, by, async (tx) =>
     (await tx.query<{ id: string; registered_late: boolean }>(
       `insert into public.stays (listing_id, interest_id, host_id, guest_id, start_date, end_date)
-       values ($1, $2, $3, $4, current_date + $5::int, case when $6::int is null then null else current_date + $6::int end)
+       values ($1, $2, $3, $4, (now() at time zone 'Europe/Madrid')::date + $5::int,
+         case when $6::int is null then null else (now() at time zone 'Europe/Madrid')::date + $6::int end)
        returning id, registered_late`,
       [w.listing, w.interest, w.host, w.guest, start, end],
     )).rows[0],
