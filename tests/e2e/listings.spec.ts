@@ -36,6 +36,9 @@ test.describe("anuncios", () => {
     await page.getByLabel("¿Se admiten mascotas?").selectOption("yes");
     await page.getByLabel("Calle y número").fill("Rúa do Paseo 1");
     await page.getByLabel("Código postal").fill("32003");
+    // RDL 29/2026: quien publica lo declara (obligatorio).
+    await page.getByLabel("Publicas como").selectOption("individual");
+    await page.getByLabel("Tu relación con la vivienda").selectOption("owner");
     // Autoguardado del borrador.
     await expect(page.getByRole("status").filter({ hasText: "Guardado." })).toBeVisible();
 
