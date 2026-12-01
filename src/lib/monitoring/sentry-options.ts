@@ -52,6 +52,8 @@ const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 // Teléfonos y otros números largos (DNI, IBAN, tarjetas): 9 o más cifras seguidas, con espacios o guiones opcionales.
 const LONG_NUMBER = /(?:\+?\d[\s-]?){9,}/g;
+// DNI (8 cifras y letra) y NIE (X, Y o Z, 7 cifras y letra), con o sin espacio o guion (contratos, RDL 29/2026).
+const ID_DOCUMENT = /\b(?:\d{2}[.\s]?\d{3}[.\s]?\d{3}|[XYZ][-\s]?\d{7})[-\s]?[A-Z]\b/gi;
 const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
 
@@ -62,6 +64,7 @@ export function maskText(text: string): string {
     .replace(BEARER, "$1 [token]")
     .replace(EMAIL, "[email]")
     .replace(UUID, "[id]")
+    .replace(ID_DOCUMENT, "[documento]")
     .replace(LONG_NUMBER, "[número]");
 }
 

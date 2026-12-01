@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Política de privacidad (borrador)",
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de privacidad" updated="18 de noviembre de 2026">
+    <LegalPage title="Política de privacidad" updated="1 de diciembre de 2026">
       <section>
         <h2>1. Quién es el responsable</h2>
         <ul>
@@ -34,13 +34,26 @@ export default function PrivacyPage() {
           <li><strong>Conversaciones:</strong> los mensajes que intercambias con otros usuarios.</li>
           <li><strong>Estancias y reseñas:</strong> las fechas de convivencia confirmadas y las reseñas que escribes o recibes.</li>
           <li>
+            <strong>Contratos firmados en Hommie:</strong> tu nombre y apellidos, tu DNI o NIE (solo el número: nunca una foto del
+            documento), tu domicilio a efectos de notificaciones, tu email y tu firma electrónica (el nombre que tecleas, la fecha y
+            la hora, y la huella del texto firmado). Los escribe cada parte y solo los ve la otra parte de ese contrato. Entran en el
+            texto que se firma.
+          </li>
+          <li>
+            <strong>Documentos del contrato:</strong> las fotos y notas del inventario de entrada y salida, el resguardo del depósito
+            de la fianza (solo lo ve el casero), el seguimiento y la liquidación de la fianza y, en un contrato temporal, el documento
+            que acredita la causa (matrícula, contrato de trabajo, informe médico…). Solo los ven las dos partes. Si la causa es un
+            tratamiento médico, ese documento puede incluir datos de salud: aporta solo lo imprescindible. [POR COMPLETAR: validar
+            con el abogado la base legal de ese caso]
+          </li>
+          <li>
             <strong>Datos técnicos de seguridad:</strong> una huella cifrada (HMAC) de tu dirección IP y de tu navegador. No
             guardamos la IP en claro y no se puede recuperar a partir de la huella.
           </li>
         </ul>
         <p>
-          <strong>No pedimos ni guardamos</strong> DNI, nacionalidad, origen, religión, datos de salud ni otras categorías
-          especiales de datos. Te pedimos que no los incluyas en tus textos: no escribas sobre la salud, la religión, el origen
+          Fuera de los contratos <strong>no pedimos el DNI</strong>, y en ningún caso pedimos nacionalidad, origen, religión, datos de
+          salud ni otras categorías especiales de datos. Te pedimos que no los incluyas en tus textos: no escribas sobre la salud, la religión, el origen
           racial o étnico, la orientación o la vida sexual, la ideología política o sindical ni los antecedentes penales de
           nadie. Si un contenido publicado incluye datos personales de terceros, en especial sensibles, podemos ocultarlo o
           retirarlo, y cualquier persona puede pedirlo desde el{" "}
@@ -68,6 +81,13 @@ export default function PrivacyPage() {
             <tr>
               <td>Publicar reseñas verificadas tras una estancia confirmada</td>
               <td>Ejecución del contrato e interés legítimo en una reputación fiable [POR COMPLETAR: validar]</td>
+            </tr>
+            <tr>
+              <td>
+                Preparar, firmar y conservar los contratos entre las partes, con sus inventarios, el seguimiento de la fianza y su
+                liquidación
+              </td>
+              <td>Ejecución del contrato (condiciones de uso) [POR COMPLETAR: validar con el abogado]</td>
             </tr>
             <tr>
               <td>Emails de servicio (nuevo interés, estancia propuesta, avisos de reseña)</td>
@@ -124,6 +144,12 @@ export default function PrivacyPage() {
             excepción de libertad de expresión e información al derecho de supresión (art. 17.3.a). [POR COMPLETAR: validar
             con el abogado y decidir si se corta también el enlace con la estancia]
           </li>
+          <li>
+            Contratos firmados, con los datos de las partes, sus inventarios con fotos, el resguardo de la fianza, el seguimiento y la
+            liquidación de la fianza: se conservan aunque borres tu cuenta, <strong>bloqueados</strong> (nadie puede cambiarlos),
+            porque son documentos compartidos con la otra parte. Los borradores se borran y los contratos pendientes de firma se
+            cancelan. [POR COMPLETAR: plazo de conservación]
+          </li>
           <li>Huellas de seguridad de los intentos de acceso: se eliminan a partir de las 24 horas.</li>
           <li>
             Tras borrar una cuenta: una huella cifrada del email y de la conexión durante 2 años, para que nadie pueda escapar de
@@ -171,7 +197,7 @@ export default function PrivacyPage() {
         <h2>8. Menores</h2>
         <p>
           Hommie es solo para mayores de 18 años: al registrarte declaras que lo eres, y el año de nacimiento del perfil no
-          admite menores de 18. No pedimos DNI. Si sabemos que una cuenta es de un menor, la suspendemos y borramos sus datos. Puedes
+          admite menores de 18. Para registrarte no pedimos DNI. Si sabemos que una cuenta es de un menor, la suspendemos y borramos sus datos. Puedes
           avisarnos desde el <a href="/denunciar" className="font-semibold text-brand underline">formulario de denuncias</a>.
         </p>
       </section>

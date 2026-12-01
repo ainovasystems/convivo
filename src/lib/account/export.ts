@@ -12,7 +12,7 @@ import type { Database } from "@/types/database.types";
  */
 export async function buildDataExport(supabase: SupabaseClient<Database>, user: { id: string; email: string | null }) {
   const uid = user.id;
-  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems] =
+  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, myContractDetails, annexes, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("listings").select("*, address:listing_addresses(address_line, floor_door, postal_code), archive:listing_archives(archived_at)").eq("owner_id", uid),
@@ -29,6 +29,10 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
         .from("contracts")
         .select("id, kind, status, template_version, terms, document_text, document_hash, sent_at, landlord_signed_at, landlord_signature, landlord_signed_name, tenant_signed_at, tenant_signature, tenant_signed_name, signed_at, cancelled_at, landlord_id, tenant_id, listing_id, stay_id, created_at")
         .or(`landlord_id.eq.${uid},tenant_id.eq.${uid}`),
+      // Mis datos en cada contrato (DNI/NIE, domicilio y email): solo los míos.
+      supabase.from("contract_parties").select("contract_id, role, id_number, address, email, updated_at").eq("user_id", uid),
+      // Del anexo, solo los datos del fichero (el documento se descarga desde el contrato).
+      supabase.from("contract_annexes").select("contract_id, file_name, mime_type, size_bytes, sha256, uploaded_by, uploaded_at"),
       supabase.from("contract_inventories").select("*"),
       supabase.from("inventory_items").select("id, inventory_id, area, name, condition, notes, photos, created_by, created_at"),
       // Sin la ruta del resguardo (el documento no se expone por la API).
@@ -44,7 +48,8 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
     generado: new Date().toISOString(),
     nota:
       "Copia de tus datos en Hommie. Incluye tu perfil, tus anuncios con su dirección, tus conversaciones (tus mensajes), " +
-      "tus estancias, tus contratos con sus inventarios y el seguimiento de la fianza y su liquidación (las fotos se descargan desde cada inventario), las reseñas que has escrito y las ya publicadas sobre ti. No incluye datos de otras personas.",
+      "tus estancias, tus contratos con sus inventarios y el seguimiento de la fianza y su liquidación (las fotos se descargan desde cada inventario), las reseñas que has escrito y las ya publicadas sobre ti. " +
+      "No incluye datos de otras personas, salvo los que constan en el texto de los contratos que habéis firmado (nombre, DNI/NIE, domicilio y email de cada parte).",
     cuenta: { id: uid, email: user.email },
     perfil: profile.data,
     anuncios: listings.data ?? [],
@@ -58,6 +63,8 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
     bloqueos: blocks.data ?? [],
     denuncias_hechas: reports.data ?? [],
     contratos: contracts.data ?? [],
+    mis_datos_en_los_contratos: myContractDetails.data ?? [],
+    anexos_de_los_contratos: annexes.data ?? [],
     inventarios: inventories.data ?? [],
     elementos_de_inventario: inventoryItems.data ?? [],
     seguimiento_de_la_fianza: deposits.data ?? [],

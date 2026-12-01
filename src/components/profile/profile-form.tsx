@@ -272,7 +272,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormValues }) {
         <legend className="text-lg font-semibold">Verificaciones</legend>
         <p className="text-sm text-muted">
           Tu email se verifica al confirmar la cuenta. {/* TODO(teléfono): verificación por SMS pendiente. */}
-          La verificación por teléfono llegará pronto. Nunca te pediremos el DNI.
+          La verificación por teléfono llegará pronto. Para tu perfil no te pedimos el DNI: solo hace falta si firmas un contrato en Hommie.
         </p>
       </fieldset>
 

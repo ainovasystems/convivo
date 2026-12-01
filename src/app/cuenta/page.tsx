@@ -28,8 +28,9 @@ export default async function AccountPage() {
           Descargar mis datos
         </h2>
         <p className="text-sm text-muted">
-          Un archivo JSON con tu perfil, tus anuncios (con su dirección), tus conversaciones, tus estancias, las reseñas que
-          has escrito y las ya publicadas sobre ti.
+          Un archivo JSON con tu perfil, tus anuncios (con su dirección), tus conversaciones, tus estancias, tus contratos
+          (con los datos que escribiste en ellos: DNI/NIE, domicilio y email), sus inventarios, el seguimiento y la liquidación de
+          la fianza, las reseñas que has escrito y las ya publicadas sobre ti.
         </p>
         {/* Enlace normal (no next/link): es una descarga, no una página. */}
         <a
@@ -71,6 +72,11 @@ export default async function AccountPage() {
               <strong>Las reseñas no se borran: se desvinculan de tu cuenta.</strong> Las que escribiste y las que
               recibiste se quedan, pero en lugar de tu nombre aparece «Usuario eliminado». Así no desaparece la
               reputación que otras personas ganaron contigo y las valoraciones siguen siendo fiables.
+            </li>
+            <li>
+              <strong>Los contratos firmados se conservan, bloqueados:</strong> son documentos compartidos con la otra parte. Se
+              quedan con lo que consta en ellos (nombre, DNI/NIE, domicilio, email y firma), sus inventarios con fotos, el resguardo
+              y el seguimiento y la liquidación de la fianza. Los borradores se borran y los pendientes de firma se cancelan.
             </li>
             <li>
               Ten en cuenta que quien convivió contigo puede deducir que una reseña era tuya por la estancia a la que
