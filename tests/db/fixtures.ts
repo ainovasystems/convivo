@@ -14,10 +14,10 @@ export async function createActiveListing(db: Db, ownerId: string, kind: "room" 
   return sysInsert<{ id: string }>(
     db,
     `insert into public.listings (owner_id, kind, status, title, description, city, province,
-       monthly_rent, available_from, current_flatmates)
+       monthly_rent, available_from, current_flatmates, publisher_type, publisher_role)
      values ($1, $2::public.listing_kind, 'active', 'Habitación luminosa en el centro',
        'Habitación exterior en piso reformado, cerca de todo y con buena convivencia.',
-       'Lugo', 'Lugo', 320, current_date, case when $2::text = 'room' then 2 end)
+       'Lugo', 'Lugo', 320, current_date, case when $2::text = 'room' then 2 end, 'individual', 'owner')
      returning id`,
     [ownerId, kind],
   );

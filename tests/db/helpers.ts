@@ -10,11 +10,15 @@ const MIGRATIONS_DIR = join(ROOT, "supabase", "migrations");
 export type Db = PGlite;
 export type Tx = Transaction;
 
-/** Postgres en memoria con el shim de Supabase y todas las migraciones aplicadas. */
-export async function createTestDb(options: { seed?: boolean } = {}): Promise<Db> {
+/**
+ * Postgres en memoria con el shim de Supabase y todas las migraciones aplicadas.
+ * `skipMigrations`: para probar una migración sobre datos anteriores a ella.
+ */
+export async function createTestDb(options: { seed?: boolean; skipMigrations?: string[] } = {}): Promise<Db> {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(readFileSync(join(__dirname, "supabase-shim.sql"), "utf8"));
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
+  const skip = new Set(options.skipMigrations ?? []);
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql") && !skip.has(f)).sort()) {
     try {
       await db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
     } catch (error) {

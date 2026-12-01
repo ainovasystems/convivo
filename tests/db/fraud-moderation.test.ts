@@ -16,8 +16,8 @@ const DESC = "Habitación exterior en piso reformado, cerca de todo y con buena 
 async function publish(owner: string, opts: { rent: number; city?: string; province?: string; description?: string; kind?: string }) {
   return as(db, owner, async (tx) => {
     const { rows } = await tx.query<{ id: string }>(
-      `insert into public.listings (owner_id, kind, status, title, description, city, province, monthly_rent, available_from, current_flatmates)
-       values ($1, $2::public.listing_kind, 'active', 'Habitación luminosa en el centro', $3, $4, $5, $6, current_date, case when $2 = 'room' then 1 end)
+      `insert into public.listings (owner_id, kind, status, title, description, city, province, monthly_rent, available_from, current_flatmates, publisher_type, publisher_role)
+       values ($1, $2::public.listing_kind, 'active', 'Habitación luminosa en el centro', $3, $4, $5, $6, current_date, case when $2 = 'room' then 1 end, 'individual', 'owner')
        returning id`,
       [owner, opts.kind ?? "room", opts.description ?? DESC, opts.city ?? "Lugo", opts.province ?? "Lugo", opts.rent],
     );
