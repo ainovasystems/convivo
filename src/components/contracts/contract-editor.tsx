@@ -4,13 +4,16 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 import { cancelContract, saveContractDraft, sendContract, type ContractResult } from "@/app/contratos/actions";
-import { AnnexUpload, PartyDetailsFields } from "@/components/contracts/contract-parties";
+import { PartyDetailsFields } from "@/components/contracts/contract-parties";
 import { ContractText } from "@/components/contracts/contract-text";
 import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 import { PARTY_DETAILS_HINT, partyDetailsSchema, type PartyDetails } from "@/lib/contracts/parties";
 import {
+  CAUSE_PROOF_LABEL,
+  CAUSE_PROOF_MESSAGE,
+  FREE_CLAUSE_HINT,
   GUARANTEE_MAX_MONTHS,
   NO_CAUSE_MESSAGE,
   REGIME_LABELS,
@@ -46,7 +49,6 @@ export function ContractEditor({
   myDetails,
   tenantDetails,
   tenantName,
-  annex,
 }: {
   contractId: string;
   listingKind: "room" | "flat";
@@ -60,7 +62,6 @@ export function ContractEditor({
   /** Datos de la parte arrendataria (los escribe ella); null mientras no los complete. */
   tenantDetails: PartyDetails | null;
   tenantName: string;
-  annex: { file_name: string; sha256: string; url: string | null; uploaded_at: string } | null;
 }) {
   const router = useRouter();
   const [regime, setRegime] = useState<ContractRegime>(regimeOf(currentKind(initialKind, listingKind)));
@@ -84,6 +85,8 @@ export function ContractEditor({
     house_rules: asString(initialTerms.house_rules),
     extra_clauses: asString(initialTerms.extra_clauses),
   }));
+  // Temporal: el casero confirma que ha recibido y comprobado el justificante (no se sube a Hommie).
+  const [causeProofChecked, setCauseProofChecked] = useState(false);
   const [result, setResult] = useState<ContractResult | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -110,7 +113,6 @@ export function ContractEditor({
           contractId,
           landlord: meParsed.success ? meParsed.data : null,
           tenant: tenantDetails,
-          annex: seasonal && annex ? { file_name: annex.file_name, sha256: annex.sha256 } : null,
         }),
       )
     : null;
@@ -118,7 +120,7 @@ export function ContractEditor({
   const blockers = [
     ...(!meParsed.success ? ["Completa tus datos (DNI/NIE, domicilio y email)."] : []),
     ...(!tenantDetails ? [`Falta que ${tenantName} complete sus datos (DNI/NIE, domicilio y email) en este contrato. Díselo en la conversación.`] : []),
-    ...(seasonal && !annex ? ["Falta el documento que acredita la causa."] : []),
+    ...(seasonal && !causeProofChecked ? [CAUSE_PROOF_MESSAGE] : []),
   ];
   const canSend = !!preview && !hasPendingGaps(preview) && parsed.success && Object.keys(contractKindErrors(kind, parsed.data)).length === 0 && blockers.length === 0;
   // Fechas pasadas (auditoría 4B): se avisa aquí y otra vez al pulsar «Enviar para firmar».
@@ -132,6 +134,7 @@ export function ContractEditor({
     <TextField id={key} label={label} value={v[key] as string} onChange={(e) => set(key, e.target.value)} error={errors[key]} {...extra} />
   );
   const payload = () => ({ kind, terms: v, me });
+  const sendPayload = () => ({ ...payload(), causeProofChecked: seasonal && causeProofChecked });
   const run = (fn: () => Promise<ContractResult>, refresh = false) =>
     startTransition(async () => {
       const r = await fn();
@@ -152,7 +155,7 @@ export function ContractEditor({
             setResult(null);
             setRegime((e.target.value || "habitual") as ContractRegime);
           }}
-          hint={`Temporal solo con una causa concreta (estudios, trabajo, tratamiento médico, obras u otra) y el documento que la acredite; dura más de 31 días y hasta 12 meses. Plantilla revisada el ${longDate(TEMPLATE_REVIEWED_ON[kind])}.`}
+          hint={`Temporal solo con una causa concreta (estudios, trabajo, tratamiento médico, obras u otra), acreditada con un justificante que te da el inquilino; dura más de 31 días y hasta 12 meses. Plantilla revisada el ${longDate(TEMPLATE_REVIEWED_ON[kind])}.`}
         />
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">Las partes</legend>
@@ -226,13 +229,35 @@ export function ContractEditor({
                 Hacerlo como vivienda habitual
               </button>
             ) : null}
-            {text("seasonal_reason", "La causa, en concreto", { hint: "Por ejemplo: máster en la Universidade de Santiago, curso 2027/28." })}
-            <AnnexUpload contractId={contractId} annex={annex} canEdit />
-            {result?.errors?.annex ? (
-              <p role="alert" className="text-sm text-red-700">
-                {result.errors.annex}
-              </p>
-            ) : null}
+            {v.seasonal_cause === "other"
+              ? text("seasonal_reason", "Cuál es la causa", { hint: "En pocas palabras: sale en el Anexo I del contrato. Sin datos de salud." })
+              : null}
+            <p className="text-sm text-muted">
+              El Anexo I del contrato dice solo la causa y la ciudad, y que se acredita con un justificante que te entrega el inquilino.
+              Pídeselo: basta con un justificante de citas o de asistencia, sin diagnóstico. No lo subas a Hommie.
+            </p>
+            <div className="space-y-1">
+              <label className="flex items-start gap-2 text-sm font-medium">
+                <input
+                  id="causeProof"
+                  type="checkbox"
+                  checked={causeProofChecked}
+                  onChange={(e) => {
+                    setResult(null);
+                    setCauseProofChecked(e.target.checked);
+                  }}
+                  className="mt-0.5 size-4 accent-[var(--brand)]"
+                  aria-invalid={errors.causeProof ? true : undefined}
+                  aria-describedby={errors.causeProof ? "causeProof-error" : undefined}
+                />
+                {CAUSE_PROOF_LABEL}
+              </label>
+              {errors.causeProof ? (
+                <p id="causeProof-error" role="alert" className="text-sm text-red-700">
+                  {errors.causeProof}
+                </p>
+              ) : null}
+            </div>
           </fieldset>
         ) : null}
         <fieldset className="space-y-4">
@@ -246,7 +271,7 @@ export function ContractEditor({
             value={v.extra_clauses as string}
             onChange={(e) => set("extra_clauses", e.target.value)}
             error={errors.extra_clauses}
-            hint={`Solo lo que hayáis acordado. No pueden ir contra la ley ni contra los derechos del inquilino: no se puede exigir un seguro de impago ni cobrarle gastos de gestión o de formalización. ${PRIVATE_TEXT_HINT}`}
+            hint={`Solo lo que hayáis acordado. No pueden ir contra la ley ni contra los derechos del inquilino. ${FREE_CLAUSE_HINT} ${PRIVATE_TEXT_HINT}`}
           />
         </fieldset>
 
@@ -270,7 +295,7 @@ export function ContractEditor({
                     (lateNotice ? `\n\nOJO: ${lateNotice.title}. ${lateNotice.text}` : ""),
                 )
               ) {
-                run(() => sendContract(contractId, payload()), true);
+                run(() => sendContract(contractId, sendPayload()), true);
               }
             }}
           >

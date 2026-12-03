@@ -40,13 +40,13 @@ export function currentKind(kind: string, listingKind: "room" | "flat"): Contrac
 }
 
 /** Cambia la versión cada vez que cambie el texto de las plantillas. */
-export const TEMPLATE_VERSION = "2026-12-borrador-4";
+export const TEMPLATE_VERSION = "2026-12-borrador-5";
 /** Fecha de la última revisión de cada plantilla (se muestra en el editor y en el texto). */
 export const TEMPLATE_REVIEWED_ON: Record<ContractKind, string> = {
-  flat_habitual: "2026-12-01",
-  flat_seasonal: "2026-12-01",
-  room_habitual: "2026-12-01",
-  room_seasonal: "2026-12-01",
+  flat_habitual: "2026-12-03",
+  flat_seasonal: "2026-12-03",
+  room_habitual: "2026-12-03",
+  room_seasonal: "2026-12-03",
 };
 
 /** Causas del contrato temporal. Sin causa no hay contrato temporal. */
@@ -66,10 +66,29 @@ export const GUARANTEE_MAX_MONTHS: Record<ContractRegime, number> = { seasonal: 
 export const SEASONAL_MIN_DAYS = 31;
 export const SEASONAL_MAX_MONTHS = 12;
 
+/** Casilla obligatoria para enviar un temporal (la BD también la exige). Hommie no recibe el justificante. */
+export const CAUSE_PROOF_LABEL = "He recibido y comprobado el justificante de la causa";
+export const CAUSE_PROOF_MESSAGE = "Marca «He recibido y comprobado el justificante de la causa» antes de enviarlo.";
+/** Lo que se explica al inquilino de un temporal: qué justificante dar al casero (fuera de Hommie). */
+export const CAUSE_PROOF_TENANT_TEXT =
+  "Este contrato es temporal: dale al casero, en mano o por email, un justificante de la causa. Basta con un justificante de citas o de asistencia (matrícula, carta de la empresa, cita médica…), sin diagnóstico ni datos de salud. No lo subas a Hommie: aquí no se guarda ningún documento.";
+
 export const NO_CAUSE_MESSAGE =
   "Sin una causa concreta no se puede hacer un contrato temporal. Hazlo como vivienda habitual.";
-export const FORBIDDEN_CLAUSE_MESSAGE =
-  "El contrato no puede exigir al inquilino un seguro de impago ni cobrarle gastos de gestión o de formalización. Quita esa parte.";
+/**
+ * Avisos del filtro de cláusulas libres, con el motivo. El filtro solo detecta
+ * algunas cláusulas: que no salte NO significa que el contrato sea legal, y
+ * ningún texto puede darlo a entender (FREE_CLAUSE_HINT).
+ */
+export const FORBIDDEN_CLAUSE_MESSAGES = {
+  insurance:
+    "Quita esa parte: no se puede exigir al inquilino un seguro de impago (no permitido por el RDL 29/2026).",
+  fees:
+    "Quita esa parte: los gastos de gestión inmobiliaria y de formalización del contrato son del arrendador (no permitido por el art. 20 LAU).",
+} as const;
+/** Pista junto a las cláusulas libres: el filtro no da el contrato por bueno. */
+export const FREE_CLAUSE_HINT =
+  "Hommie avisa de algunas cláusulas no permitidas, pero no revisa el contrato: que no salga ningún aviso no significa que sea legal.";
 
 const name = z.string().trim().min(5, { error: "Escribe el nombre y los apellidos" }).max(120);
 const isoDate = z.iso.date({ error: "Fecha no válida" });
@@ -83,13 +102,24 @@ const money = (label: string, min: number) =>
     .max(CONTRACT_MONEY_MAX, { error: `${label}: máximo ${CONTRACT_MONEY_MAX.toLocaleString("es-ES")} €` });
 
 const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-/** Seguro de impago, o gastos de gestión/formalización a cargo del inquilino, en un texto libre. */
-export function hasForbiddenClause(text: string): boolean {
+/** Aviso con el motivo si el texto exige un seguro de impago o repercute gastos de gestión o formalización; si no, null. */
+export function forbiddenClauseMessage(text: string): string | null {
   const t = normalize(text);
-  return /seguro (de )?(impago|alquiler|rentas|arrendamiento)/.test(t) || /(gastos|honorarios|costes?) de (gestion|formalizacion)/.test(t);
+  if (/seguro (de )?(impago|alquiler|rentas|arrendamiento)/.test(t)) return FORBIDDEN_CLAUSE_MESSAGES.insurance;
+  if (/(gastos|honorarios|costes?) de (gestion|formalizacion)/.test(t)) return FORBIDDEN_CLAUSE_MESSAGES.fees;
+  return null;
 }
+export const hasForbiddenClause = (text: string) => forbiddenClauseMessage(text) !== null;
 const freeText = (max: number) =>
-  z.string().trim().max(max).default("").refine((s) => !hasForbiddenClause(s), { error: FORBIDDEN_CLAUSE_MESSAGE });
+  z
+    .string()
+    .trim()
+    .max(max)
+    .default("")
+    .superRefine((s, ctx) => {
+      const message = forbiddenClauseMessage(s);
+      if (message) ctx.addIssue({ code: "custom", message });
+    });
 
 export const contractTermsSchema = z
   .object({
@@ -152,8 +182,9 @@ export function contractKindErrors(kind: string, t: ContractTerms): Record<strin
   }
   if (isSeasonalKind(kind)) {
     if (!t.seasonal_cause) e.seasonal_cause = NO_CAUSE_MESSAGE;
-    if (t.seasonal_reason.length < 10) {
-      e.seasonal_reason = "Explica la causa en concreto (por ejemplo: máster en la Universidade de Santiago, curso 2027/28)";
+    // Solo «Otra» se explica (en pocas palabras: sale en el Anexo I). Nunca datos de salud.
+    else if (t.seasonal_cause === "other" && t.seasonal_reason.length < 10) {
+      e.seasonal_reason = "Di en pocas palabras cuál es la causa (por ejemplo: traslado temporal por oposiciones)";
     }
     if (!t.end_date) e.end_date = "Un contrato temporal necesita fecha de fin";
     else if (t.end_date > t.start_date) {
@@ -167,7 +198,12 @@ export function contractKindErrors(kind: string, t: ContractTerms): Record<strin
   return e;
 }
 
-/** Tipo sugerido según el anuncio: habitual si es indefinido; si no, temporal. */
-export function suggestedKind(listingKind: "room" | "flat", rentalTerm: string): ContractKind {
+/**
+ * Tipo sugerido según el anuncio: el que eligió quien publica (vivienda habitual
+ * o temporal). En anuncios sin tipo (anteriores al bloque 3): habitual si es
+ * indefinido; si no, temporal.
+ */
+export function suggestedKind(listingKind: "room" | "flat", rentalTerm: string, rentalType?: string | null): ContractKind {
+  if (rentalType === "habitual" || rentalType === "seasonal") return kindFor(listingKind, rentalType);
   return kindFor(listingKind, rentalTerm === "indefinite" ? "habitual" : "seasonal");
 }

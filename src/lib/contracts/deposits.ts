@@ -17,8 +17,11 @@ import { isRoomKind, isSeasonalKind } from "@/lib/contracts/schema";
  * Lo que figura en la norma gallega (Decreto 42/2011, IGVS): el depósito se
  * hace en el Instituto Galego da Vivenda e Solo (IGVS), es gratuito y no
  * devenga intereses, y el arrendador debe entregar al inquilino copia del
- * justificante en el plazo de un mes. NO está confirmado el plazo de un mes
- * para depositar (viene de fuentes secundarias).
+ * justificante en el plazo de un mes.
+ *
+ * Bloque 3 (respuestas preliminares del abogado): el aviso general del IGVS
+ * dice cuatro cosas: la obligación es del arrendador, el plazo es de un mes
+ * desde el contrato, el enlace al trámite y que Hommie no lo hace por nadie.
  */
 export type DepositGuideVersion = "galicia" | "other";
 
@@ -51,6 +54,9 @@ export const DEPOSIT_NOTICE =
  */
 export const IGVS_DEPOSIT_URL = "https://igvs.xunta.gal/es/deposito-de-fianzas";
 
+/** Aviso general del IGVS (todos los contratos de Galicia). Lleva el enlace al trámite. */
+export const IGVS_GENERAL_NOTICE =
+  "Depositar la fianza en el IGVS es obligación de la parte arrendadora, en el plazo de un mes desde la firma del contrato. Hommie no hace este trámite por ti.";
 export const IGVS_SEASONAL_NOTICE =
   "En contratos temporales el importe a depositar puede no coincidir con la fianza del contrato. Confírmalo con el IGVS antes de ingresar.";
 export const IGVS_ROOM_NOTICE =
@@ -66,8 +72,8 @@ export const DEPOSIT_RULES = [
 
 /** Avisos del IGVS para un contrato de Galicia (solo informativos: no impiden firmar). */
 export function igvsNotices(kind: string): DepositNotice[] {
-  const notices: DepositNotice[] = [];
-  if (isSeasonalKind(kind)) notices.push({ text: IGVS_SEASONAL_NOTICE, url: IGVS_DEPOSIT_URL });
+  const notices: DepositNotice[] = [{ text: IGVS_GENERAL_NOTICE, url: IGVS_DEPOSIT_URL }];
+  if (isSeasonalKind(kind)) notices.push({ text: IGVS_SEASONAL_NOTICE });
   if (isRoomKind(kind)) notices.push({ text: IGVS_ROOM_NOTICE });
   if (kind === "flat_habitual") notices.push({ text: IGVS_FLAT_HABITUAL_NOTICE });
   return notices;
@@ -86,7 +92,7 @@ export function depositGuideFor(province: string | null | undefined, kind: strin
         "La parte arrendadora debe entregar a la parte arrendataria una copia del justificante del depósito en el plazo de un mes.",
       ],
       notices: igvsNotices(kind),
-      unconfirmed: ["El plazo de un mes para hacer el depósito viene de fuentes secundarias y no lo hemos confirmado en la norma."],
+      unconfirmed: [],
       showAmount,
       notice: DEPOSIT_NOTICE,
       law: "Decreto 42/2011 (Xunta de Galicia)",

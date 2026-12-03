@@ -116,6 +116,7 @@ describe("guía de la fianza", () => {
       "DEPOSIT_RULES",
       "IGVS_DEPOSIT_URL",
       "IGVS_FLAT_HABITUAL_NOTICE",
+      "IGVS_GENERAL_NOTICE",
       "IGVS_ROOM_NOTICE",
       "IGVS_SEASONAL_NOTICE",
       "depositGuideFor",
@@ -132,22 +133,37 @@ describe("guía de la fianza", () => {
     }
   });
 
-  it("Galicia: IGVS, gratuito y sin intereses, copia del justificante en un mes, y dice lo que no está confirmado", () => {
+  it("Galicia: IGVS, gratuito y sin intereses, copia del justificante en un mes", () => {
     const g = depositGuideFor("Lugo", "flat_habitual");
-    const text = [...g.paragraphs, ...g.unconfirmed].join(" ");
+    const text = g.paragraphs.join(" ");
     expect(text).toMatch(/Instituto Galego da Vivenda e Solo \(IGVS\)/);
     expect(text).toMatch(/gratuito y no genera intereses/);
     expect(text).toMatch(/copia del justificante.*un mes/);
-    expect(g.unconfirmed.join(" ")).toMatch(/plazo de un mes.*fuentes secundarias.*no lo hemos confirmado/);
+    // El plazo de un mes para depositar ya se dice en el aviso general (bloque 3).
+    expect(g.unconfirmed).toEqual([]);
     expect(g.law).toMatch(/Decreto 42\/2011/);
   });
 
+  it("aviso general del IGVS: obligación del arrendador, un mes desde el contrato, enlace al trámite y Hommie no lo hace", () => {
+    for (const kind of ["flat_habitual", "flat_seasonal", "room_habitual", "room_seasonal"]) {
+      const [first] = depositGuideFor("Ourense", kind).notices;
+      expect(first.text).toBe(depositsModule.IGVS_GENERAL_NOTICE);
+      expect(first.url).toBe(depositsModule.IGVS_DEPOSIT_URL);
+    }
+    expect(depositsModule.IGVS_GENERAL_NOTICE).toMatch(/obligación de la parte arrendadora/);
+    expect(depositsModule.IGVS_GENERAL_NOTICE).toMatch(/un mes desde la firma del contrato/);
+    expect(depositsModule.IGVS_GENERAL_NOTICE).toMatch(/Hommie no hace este trámite por ti/);
+  });
+
   it("avisos del IGVS según el tipo, y nunca el importe a depositar en temporal ni en habitaciones", () => {
-    const notices = (kind: string) => depositGuideFor("Lugo", kind).notices.map((n) => n.text).join(" ");
+    const notices = (kind: string) =>
+      depositGuideFor("Lugo", kind)
+        .notices.filter((n) => n.text !== depositsModule.IGVS_GENERAL_NOTICE)
+        .map((n) => n.text)
+        .join(" ");
     expect(notices("flat_seasonal")).toBe(
       "En contratos temporales el importe a depositar puede no coincidir con la fianza del contrato. Confírmalo con el IGVS antes de ingresar.",
     );
-    expect(depositGuideFor("Lugo", "flat_seasonal").notices[0].url).toBe(depositsModule.IGVS_DEPOSIT_URL);
     expect(notices("room_habitual")).toContain("no está claro si es obligatorio para habitaciones");
     expect(notices("room_seasonal")).toMatch(/puede no coincidir[\s\S]*habitaciones/);
     expect(notices("flat_habitual")).toMatch(/una mensualidad/);

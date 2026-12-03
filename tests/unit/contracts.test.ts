@@ -4,8 +4,10 @@ import { contractAvailability, GALICIA_PROVINCES, isGalicia } from "@/lib/contra
 import { isValidSpanishId, normalizeIdNumber, partyDetailsSchema } from "@/lib/contracts/parties";
 import {
   CONTRACT_KINDS,
-  FORBIDDEN_CLAUSE_MESSAGE,
+  FORBIDDEN_CLAUSE_MESSAGES,
+  FREE_CLAUSE_HINT,
   NO_CAUSE_MESSAGE,
+  TEMPLATE_VERSION,
   TEMPLATE_REVIEWED_ON,
   addMonths,
   contractKindErrors,
@@ -14,7 +16,7 @@ import {
   guaranteeMax,
   suggestedKind,
 } from "@/lib/contracts/schema";
-import { contractToText, DRAFT_NOTICE, hasPendingGaps, renderContract, textToBlocks } from "@/lib/contracts/templates";
+import { CAUSE_PROOF_PHRASE, contractToText, DRAFT_NOTICE, hasPendingGaps, renderContract, textToBlocks } from "@/lib/contracts/templates";
 import { maskText } from "@/lib/monitoring/sentry-options";
 
 const base = contractTermsSchema.parse({
@@ -28,9 +30,8 @@ const base = contractTermsSchema.parse({
 });
 const landlord = { id_number: "12345678Z", address: "Rúa Nova 3, 1º, 27001 Lugo", email: "ana@example.com" };
 const tenant = { id_number: "X1234567L", address: "Calle Mayor 5, 3º A, 28013 Madrid", email: "bruno@example.com" };
-const annex = { file_name: "documento-causa.pdf", sha256: "a".repeat(64) };
-const meta = { city: "Lugo", contractId: "c1", landlordId: "l1", tenantId: "t1", landlord, tenant, annex };
-const seasonal = { ...base, seasonal_cause: "studies" as const, seasonal_reason: "máster en la Universidade de Santiago, curso 2027/28" };
+const meta = { city: "Lugo", contractId: "c1", landlordId: "l1", tenantId: "t1", landlord, tenant };
+const seasonal = { ...base, seasonal_cause: "studies" as const, seasonal_reason: "" };
 
 describe("plantillas de contrato (RDL 29/2026)", () => {
   it("son deterministas y llevan el aviso de borrador, las partes con DNI/NIE, domicilio y email, y las condiciones", () => {
@@ -48,12 +49,16 @@ describe("plantillas de contrato (RDL 29/2026)", () => {
     expect(hasPendingGaps(text)).toBe(false);
   });
 
-  it("cuatro plantillas: habitual o temporal, piso o habitación, todas sujetas a la LAU y, en lo no previsto, al Código Civil", () => {
+  it("cuatro plantillas: habitual o temporal, piso o habitación; se rigen por la LAU, lo pactado y, supletoriamente, el Código Civil", () => {
     expect([...CONTRACT_KINDS].sort()).toEqual(["flat_habitual", "flat_seasonal", "room_habitual", "room_seasonal"]);
     for (const kind of CONTRACT_KINDS) {
       const text = contractToText(renderContract(kind, seasonal, meta));
       const regime = kind.endsWith("seasonal") ? "temporal" : "habitual";
-      expect(text).toContain(`arrendamiento de vivienda ${regime} sujeto a la Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos, y, en lo no previsto, al Código Civil`);
+      expect(text).toContain(`Es un arrendamiento de vivienda ${regime} (Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos, en adelante LAU).`);
+      expect(text).toContain(
+        "Este contrato se rige por la LAU, por lo pactado por las partes dentro de sus límites y, supletoriamente, por el Código Civil.",
+      );
+      expect(text).toContain(`Plantilla ${TEMPLATE_VERSION}`);
       // Ya no hay habitación por el Código Civil ni temporada como «uso distinto del de vivienda».
       expect(text).not.toMatch(/1542|uso distinto del de vivienda|Título III/);
       // Cada plantilla muestra su fecha de revisión.
@@ -63,13 +68,29 @@ describe("plantillas de contrato (RDL 29/2026)", () => {
     expect(contractToText(renderContract("flat_habitual", base, meta))).toContain("cinco años");
   });
 
-  it("el temporal lleva la causa, el detalle y el anexo con su huella", () => {
+  it("el temporal no lleva ningún documento: el Anexo I dice solo la causa, la ciudad y que se acredita con justificante", () => {
     const s = contractToText(renderContract("flat_seasonal", seasonal, meta));
     expect(s).toContain("CONTRATO DE ARRENDAMIENTO DE VIVIENDA TEMPORAL");
-    expect(s).toMatch(/causa: Estudios\. En concreto: máster en la Universidade de Santiago/);
-    expect(s).toContain("Anexo I");
-    expect(s).toContain("a".repeat(64));
-    expect(contractToText(renderContract("room_seasonal", seasonal, meta))).toContain("HABITACIÓN COMO VIVIENDA TEMPORAL");
+    expect(s).toContain("ANEXO I. CAUSA DEL ARRENDAMIENTO TEMPORAL");
+    expect(s).toContain("Causa: estudios en Lugo; acreditada con justificante entregado al arrendador.");
+    expect(s).toContain(CAUSE_PROOF_PHRASE);
+    expect(s).not.toMatch(/SHA-256\) del documento|se adjunta|En concreto/);
+    // Tratamiento médico: solo el tipo, nunca un detalle.
+    const medical = contractToText(renderContract("room_seasonal", { ...seasonal, seasonal_cause: "medical", seasonal_reason: "oncología" }, meta));
+    expect(medical).toContain("Causa: tratamiento médico en Lugo; acreditada con justificante entregado al arrendador.");
+    expect(medical).not.toContain("oncología");
+    expect(medical).toContain("HABITACIÓN COMO VIVIENDA TEMPORAL");
+    // «Otra»: lleva el detalle, en pocas palabras.
+    const other = contractToText(renderContract("flat_seasonal", { ...seasonal, seasonal_cause: "other", seasonal_reason: "traslado por oposiciones" }, meta));
+    expect(other).toContain("Causa: otra (traslado por oposiciones) en Lugo;");
+    // Un habitual no lleva anexo.
+    expect(contractToText(renderContract("flat_habitual", base, meta))).not.toMatch(/ANEXO I/);
+  });
+
+  it("recomienda el burofax para lo importante (no renovar, desistir o reclamar)", () => {
+    const s = contractToText(renderContract("flat_habitual", base, meta));
+    expect(s).toMatch(/NOTIFICACIONES/);
+    expect(s).toMatch(/no renovar el contrato, desistir de él o reclamar una cantidad, se recomienda el burofax/);
   });
 
   it("fianza de una mensualidad y garantía adicional en cláusula aparte, que nunca se llama fianza", () => {
@@ -81,16 +102,18 @@ describe("plantillas de contrato (RDL 29/2026)", () => {
     expect(withG).toMatch(/GARANTÍA ADICIONAL/);
     expect(withG).toMatch(/640\s€ como garantía adicional/);
     expect(withG).toContain("Esta garantía adicional no es fianza");
+    // Se devuelve con el mismo plazo y la misma liquidación que la fianza.
+    expect(withG).toContain("Se devolverá en el mismo plazo que la fianza, un mes desde la entrega de llaves, y con la misma liquidación");
     expect(withG).not.toMatch(/640\s€ en concepto de fianza/);
     // Ni seguro de impago ni gastos de gestión o formalización para el inquilino.
     expect(withG).not.toMatch(/seguro/i);
     expect(withG).toContain("gastos de gestión inmobiliaria y de formalización del contrato, si los hubiera, son a cargo de la parte arrendadora");
   });
 
-  it("sin los datos de una parte o sin anexo, la vista previa marca el hueco y no se puede enviar", () => {
-    const text = contractToText(renderContract("flat_seasonal", seasonal, { ...meta, tenant: null, annex: null }));
+  it("sin los datos de una parte o sin la causa, la vista previa marca el hueco y no se puede enviar", () => {
+    const text = contractToText(renderContract("flat_seasonal", { ...seasonal, seasonal_cause: "" }, { ...meta, tenant: null }));
     expect(text).toContain("[falta el DNI/NIE]");
-    expect(text).toContain("[falta el documento que acredita la causa]");
+    expect(text).toContain("Causa: [falta la causa] en Lugo");
     expect(hasPendingGaps(text)).toBe(true);
   });
 
@@ -173,9 +196,12 @@ describe("condiciones", () => {
     expect(contractKindErrors("room_habitual", g(641)).additional_guarantee).not.toMatch(/fianza/i);
   });
 
-  it("el temporal exige causa (si no, sugiere habitual), detalle, fecha de fin y una duración de más de 31 días y hasta 12 meses", () => {
+  it("el temporal exige causa (si no, sugiere habitual), detalle solo en «Otra», fecha de fin y una duración de más de 31 días y hasta 12 meses", () => {
     const t = contractTermsSchema.parse({ ...base, end_date: "" });
-    expect(contractKindErrors("flat_seasonal", t)).toMatchObject({ end_date: expect.any(String), seasonal_cause: NO_CAUSE_MESSAGE, seasonal_reason: expect.any(String) });
+    expect(contractKindErrors("flat_seasonal", t)).toMatchObject({ end_date: expect.any(String), seasonal_cause: NO_CAUSE_MESSAGE });
+    const other = contractTermsSchema.parse({ ...seasonal, seasonal_cause: "other" });
+    expect(contractKindErrors("flat_seasonal", other)).toHaveProperty("seasonal_reason");
+    expect(contractKindErrors("flat_seasonal", contractTermsSchema.parse({ ...seasonal, seasonal_cause: "medical" }))).toEqual({});
     expect(NO_CAUSE_MESSAGE).toMatch(/vivienda habitual/);
     expect(contractKindErrors("room_habitual", t)).toEqual({});
     const dur = (end: string) => contractKindErrors("room_seasonal", contractTermsSchema.parse({ ...seasonal, start_date: "2027-09-01", end_date: end }));
@@ -186,13 +212,24 @@ describe("condiciones", () => {
     expect(addMonths("2028-02-29", 12)).toBe("2029-02-28");
   });
 
-  it("las cláusulas libres no pueden exigir seguro de impago ni cobrar gastos de gestión o formalización", () => {
-    for (const extra_clauses of ["El inquilino contratará un seguro de impago.", "Los gastos de formalización los paga el arrendatario", "Honorarios de gestión: 200 €"]) {
+  it("las cláusulas libres no pueden exigir seguro de impago ni cobrar gastos de gestión o formalización, y el aviso dice por qué", () => {
+    const cases: [string, string][] = [
+      ["El inquilino contratará un seguro de impago.", FORBIDDEN_CLAUSE_MESSAGES.insurance],
+      ["Los gastos de formalización los paga el arrendatario", FORBIDDEN_CLAUSE_MESSAGES.fees],
+      ["Honorarios de gestión: 200 €", FORBIDDEN_CLAUSE_MESSAGES.fees],
+    ];
+    for (const [extra_clauses, message] of cases) {
       const r = contractTermsSchema.safeParse({ ...base, extra_clauses });
       expect(r.success).toBe(false);
-      if (!r.success) expect(r.error.issues[0].message).toBe(FORBIDDEN_CLAUSE_MESSAGE);
+      if (!r.success) expect(r.error.issues[0].message).toBe(message);
     }
+    expect(FORBIDDEN_CLAUSE_MESSAGES.fees).toContain("no permitido por el art. 20 LAU");
     expect(contractTermsSchema.safeParse({ ...base, house_rules: "No fumar dentro de casa." }).success).toBe(true);
+  });
+
+  it("nada da a entender que un contrato es legal por pasar el filtro", () => {
+    expect(FREE_CLAUSE_HINT).toMatch(/no significa que sea legal/);
+    for (const m of Object.values(FORBIDDEN_CLAUSE_MESSAGES)) expect(m).not.toMatch(/es legal|válido|cumple la ley/i);
   });
 
   it("valida fechas y nombres", () => {
@@ -205,6 +242,9 @@ describe("condiciones", () => {
     expect(suggestedKind("room", "indefinite")).toBe("room_habitual");
     expect(suggestedKind("flat", "indefinite")).toBe("flat_habitual");
     expect(suggestedKind("flat", "academic_year")).toBe("flat_seasonal");
+    // Con el tipo que eligió quien publica, manda ese (una vivienda habitual puede tener fecha de fin).
+    expect(suggestedKind("room", "academic_year", "habitual")).toBe("room_habitual");
+    expect(suggestedKind("flat", "fixed", "seasonal")).toBe("flat_seasonal");
     expect(currentKind("room", "room")).toBe("room_habitual");
     expect(currentKind("flat_seasonal", "flat")).toBe("flat_seasonal");
   });

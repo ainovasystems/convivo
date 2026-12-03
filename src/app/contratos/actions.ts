@@ -1,24 +1,22 @@
 "use server";
 
-import { createHash, randomUUID } from "node:crypto";
-
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { contractAvailability } from "@/lib/contracts/availability";
-import { RECEIPT_EXTENSIONS, RECEIPT_MAX_BYTES, sniffReceiptType } from "@/lib/contracts/deposit-tracking";
 import { partyDetailsSchema } from "@/lib/contracts/parties";
 import {
   CONTRACT_KINDS,
   contractKindErrors,
   contractTermsSchema,
+  CAUSE_PROOF_MESSAGE,
   isSeasonalKind,
   TEMPLATE_VERSION,
   type ContractKind,
 } from "@/lib/contracts/schema";
-import { ANNEX_BUCKET, buildDraftFromInterest, getContract, getContractAnnex, getContractParties } from "@/lib/contracts/queries";
+import { buildDraftFromInterest, getContract, getContractParties } from "@/lib/contracts/queries";
 import { contractToText, hasPendingGaps, renderContract } from "@/lib/contracts/templates";
 import { emailUser } from "@/lib/email/notify";
 import { contractSignedEmail, contractToSignEmail } from "@/lib/email/templates";
@@ -70,6 +68,8 @@ export async function createContractDraft(formData: FormData): Promise<void> {
 }
 
 const saveSchema = z.object({ kind: z.enum(CONTRACT_KINDS), terms: z.unknown(), me: z.unknown().optional() });
+/** Casilla del temporal al enviar: «He recibido y comprobado el justificante de la causa». No se guarda en el borrador. */
+const causeProofSchema = z.object({ causeProofChecked: z.boolean().catch(false).default(false) }).catch({ causeProofChecked: false });
 
 /** Prefijo de los errores de «tus datos» en el editor del casero (para no chocar con los de las condiciones). */
 const ME_PREFIX = "me_";
@@ -132,47 +132,10 @@ export async function saveContractDraft(id: string, input: unknown): Promise<Con
 }
 
 /**
- * Sube el documento que acredita la causa del contrato temporal (cualquiera de
- * las partes, solo en borrador). Se guarda en un bucket privado; su huella
- * SHA-256 entra en el texto firmado (Anexo I). Sustituye al anterior.
+ * Envía a firmar: genera el texto definitivo en el servidor y lo sella en la BD.
+ * En un temporal, el casero tiene que marcar que ha recibido y comprobado el
+ * justificante de la causa (Hommie no lo recibe ni lo guarda).
  */
-export async function uploadContractAnnex(contractId: string, formData: FormData): Promise<ContractResult> {
-  if (!uuid.safeParse(contractId).success) return { ok: false, message: "Contrato no encontrado." };
-  const user = await getCurrentUser();
-  if (!user) return { ok: false, message: "Inicia sesión para continuar." };
-  const file = formData.get("annex");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, errors: { annex: "Elige el documento" }, message: "Elige el documento." };
-  if (file.size > RECEIPT_MAX_BYTES) return { ok: false, errors: { annex: "El documento pesa demasiado (máximo 2,5 MB)" }, message: "Revisa el documento." };
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const ext = sniffReceiptType(bytes);
-  if (!ext) return { ok: false, errors: { annex: "Sube un PDF o una imagen (JPG, PNG o WebP)" }, message: "Revisa el documento." };
-
-  const supabase = await createClient();
-  const previous = await getContractAnnex(contractId);
-  const path = `${contractId}/${randomUUID()}.${ext}`;
-  const { error: upError } = await supabase.storage.from(ANNEX_BUCKET).upload(path, bytes, { contentType: RECEIPT_EXTENSIONS[ext] });
-  if (upError) return { ok: false, message: "No se pudo subir el documento. Comprueba que el contrato sigue en borrador e inténtalo de nuevo." };
-
-  const row = {
-    contract_id: contractId,
-    path,
-    // Nombre genérico: el del fichero original puede llevar datos personales.
-    file_name: `documento-causa.${ext}`,
-    mime_type: RECEIPT_EXTENSIONS[ext],
-    size_bytes: bytes.byteLength,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
-    uploaded_by: user.id,
-  };
-  const { error } = await supabase.from("contract_annexes").upsert(row, { onConflict: "contract_id" });
-  if (error) {
-    await supabase.storage.from(ANNEX_BUCKET).remove([path]);
-    return { ok: false, message: error.message };
-  }
-  if (previous && previous.path !== path) await supabase.storage.from(ANNEX_BUCKET).remove([previous.path]);
-  return { ok: true, message: "Documento adjuntado." };
-}
-
-/** Envía a firmar: genera el texto definitivo en el servidor y lo sella en la BD. */
 export async function sendContract(id: string, input: unknown): Promise<ContractResult> {
   const saved = await saveContractDraft(id, input);
   if (!saved.ok) return saved;
@@ -185,13 +148,14 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
   const kindErrors = contractKindErrors(kind, terms);
   if (Object.keys(kindErrors).length) return { ok: false, errors: kindErrors, message: "Faltan datos para este tipo de contrato." };
 
-  const [parties, annex] = await Promise.all([getContractParties(id), getContractAnnex(id)]);
+  const parties = await getContractParties(id);
   if (!parties.landlord) return { ok: false, message: "Completa tus datos (DNI/NIE, domicilio y email) antes de enviarlo." };
   if (!parties.tenant) {
     return { ok: false, message: `Falta que ${contract.tenant?.display_name ?? "la otra parte"} complete sus datos (DNI/NIE, domicilio y email) en este contrato.` };
   }
-  if (isSeasonalKind(kind) && !annex) {
-    return { ok: false, errors: { annex: "Adjunta el documento que acredita la causa" }, message: "Falta el documento que acredita la causa." };
+  const { causeProofChecked } = causeProofSchema.parse(input);
+  if (isSeasonalKind(kind) && !causeProofChecked) {
+    return { ok: false, errors: { causeProof: CAUSE_PROOF_MESSAGE }, message: CAUSE_PROOF_MESSAGE };
   }
 
   const text = contractToText(
@@ -202,12 +166,15 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
       tenantId: contract.tenant_id,
       landlord: parties.landlord,
       tenant: parties.tenant,
-      annex: isSeasonalKind(kind) && annex ? { file_name: annex.file_name, sha256: annex.sha256 } : null,
     }),
   );
   if (hasPendingGaps(text)) return { ok: false, message: "Faltan datos en el contrato: revisa la vista previa." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("send_contract", { p_contract_id: id, p_document_text: text });
+  const { error } = await supabase.rpc("send_contract", {
+    p_contract_id: id,
+    p_document_text: text,
+    p_cause_proof_checked: isSeasonalKind(kind) && causeProofChecked,
+  });
   if (error) return { ok: false, message: error.message };
 
   const url = `${await getSiteUrl()}/contratos/${id}`;

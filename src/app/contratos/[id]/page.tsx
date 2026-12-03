@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { ContractEditor } from "@/components/contracts/contract-editor";
-import { AnnexUpload, PartyDetailsForm } from "@/components/contracts/contract-parties";
+import { PartyDetailsForm } from "@/components/contracts/contract-parties";
 import { ContractSign } from "@/components/contracts/contract-sign";
 import { ContractText } from "@/components/contracts/contract-text";
 import { TensionedZoneNotice } from "@/components/listings/tensioned-zone-notice";
@@ -20,8 +20,8 @@ import { madridToday } from "@/lib/contracts/deposit-tracking";
 import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
 import { STAGE_LABELS, STAGE_SLUGS, INVENTORY_STAGES } from "@/lib/contracts/inventory";
 import { listContractInventories } from "@/lib/contracts/inventory-queries";
-import { getContract, getContractAnnex, getContractParties } from "@/lib/contracts/queries";
-import { CONTRACT_KIND_LABELS, isSeasonalKind, type AnyContractKind } from "@/lib/contracts/schema";
+import { getContract, getContractParties } from "@/lib/contracts/queries";
+import { CAUSE_PROOF_TENANT_TEXT, CONTRACT_KIND_LABELS, isSeasonalKind, type AnyContractKind } from "@/lib/contracts/schema";
 import { signatureLabel } from "@/lib/contracts/signature";
 
 export const metadata: Metadata = { title: "Contrato", robots: { index: false } };
@@ -59,7 +59,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   // Fechas pasadas (auditoría 4B): aviso visible antes de firmar.
   const lateNotice =
     c.status === "sent" ? pastDatesNotice("contract", pastDates(String(terms.start_date ?? ""), String(terms.end_date ?? ""), today)) : null;
-  const [parties, annex] = await Promise.all([getContractParties(c.id), getContractAnnex(c.id)]);
+  const parties = await getContractParties(c.id);
   const myRole = isLandlord ? "landlord" : "tenant";
   const myDetails = parties[myRole] ?? { id_number: "", address: "", email: user.email ?? "" };
   const seasonal = isSeasonalKind(c.kind);
@@ -114,7 +114,6 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           myDetails={myDetails}
           tenantDetails={parties.tenant}
           tenantName={c.tenant?.display_name ?? "La otra parte"}
-          annex={annex}
         />
       ) : c.status === "draft" ? (
         <div className="max-w-2xl space-y-4">
@@ -124,21 +123,23 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           </p>
           <PartyDetailsForm contractId={c.id} initial={myDetails} />
           {seasonal ? (
-            <section aria-label="Anexo" className="rounded-3xl border border-border p-5">
-              <AnnexUpload contractId={c.id} annex={annex} canEdit />
-            </section>
+            // RDL 29/2026 (bloque 3): la causa se acredita con un justificante que se entrega al casero, no en Hommie.
+            <p className="rounded-2xl border border-border p-4 text-sm" data-testid="cause-proof-tenant">
+              {CAUSE_PROOF_TENANT_TEXT}
+            </p>
           ) : null}
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-          <ContractText text={c.document_text ?? ""} />
+          {c.document_text ? (
+            <ContractText text={c.document_text} />
+          ) : c.personal_data_deleted_at ? (
+            <p className="rounded-2xl bg-surface p-4 text-sm text-muted" data-testid="contract-text-deleted">
+              El texto de este contrato se borró a los 30 días de cancelarse, con el DNI/NIE y el domicilio de las partes. Queda solo la constancia de la cancelación.
+            </p>
+          ) : null}
           <aside className="space-y-4">
             {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
-            {annex && seasonal ? (
-              <section aria-label="Anexo" className="rounded-3xl border border-border p-5 print:hidden">
-                <AnnexUpload contractId={c.id} annex={annex} canEdit={false} />
-              </section>
-            ) : null}
             {c.status === "sent" ? (
               <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} />
             ) : null}
@@ -171,11 +172,15 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             {c.status === "cancelled" ? (
               <p className="rounded-2xl bg-surface p-4 text-sm text-muted" data-testid="contract-cancelled">
                 {cancelledText(c, user.id)} Ya no se puede firmar.
+                {c.document_text ? " Su texto, con el DNI/NIE y el domicilio de las partes, se borrará a los 30 días de la cancelación." : ""}
               </p>
             ) : null}
             <section aria-label="Registro de firmas" className="space-y-2 rounded-3xl border border-border p-5 text-sm">
               <h2 className="font-bold">Registro de firmas</h2>
               <p>Enviado: {c.sent_at ? dateTime.format(new Date(c.sent_at)) : "—"}</p>
+              {seasonal && c.cause_proof_confirmed_at ? (
+                <p>Justificante de la causa: la parte arrendadora marcó que lo había recibido y comprobado · {dateTime.format(new Date(c.cause_proof_confirmed_at))}</p>
+              ) : null}
               <p>
                 Parte arrendadora: {c.landlord_signed_at ? `${signatureLabel(c.landlord_signed_name, terms.landlord_name, c.landlord_signature)} · ${dateTime.format(new Date(c.landlord_signed_at))}` : "pendiente"}
               </p>

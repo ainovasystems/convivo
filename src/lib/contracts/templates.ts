@@ -18,8 +18,10 @@ import {
  *
  * El resultado es texto plano determinista: es lo que se guarda al enviar
  * (contracts.document_text), se sella con su hash y se firma tal cual. Lleva el
- * DNI/NIE, el domicilio y el email de las partes y la huella del anexo, así que
- * la huella del texto los cubre. Sin notas internas para el abogado.
+ * DNI/NIE, el domicilio y el email de las partes, así que la huella del texto
+ * los cubre. En un temporal, el Anexo I dice la causa y que se acredita con un
+ * justificante entregado al arrendador: Hommie no guarda ningún documento.
+ * Sin notas internas para el abogado.
  */
 
 export type ContractSection = { heading: string; paragraphs: string[] };
@@ -33,9 +35,20 @@ export type ContractMeta = {
   /** Datos de cada parte (null mientras no los haya escrito). */
   landlord: PartyDetails | null;
   tenant: PartyDetails | null;
-  /** Documento que acredita la causa (solo temporal). */
-  annex: { file_name: string; sha256: string } | null;
 };
+
+/** Frase del Anexo I de un temporal (la base de datos comprueba que esté en el texto al enviarlo). */
+export const CAUSE_PROOF_PHRASE = "acreditada con justificante entregado al arrendador";
+
+/** «Causa: estudios en Lugo; acreditada con justificante entregado al arrendador.» */
+export function causeAnnexLine(t: Pick<ContractTerms, "seasonal_cause" | "seasonal_reason">, city: string | null): string {
+  const cause = t.seasonal_cause
+    ? t.seasonal_cause === "other"
+      ? `otra (${t.seasonal_reason || PENDING("el detalle de la causa")})`
+      : SEASONAL_CAUSE_LABELS[t.seasonal_cause].toLowerCase()
+    : PENDING("la causa");
+  return `Causa: ${cause} en ${city ?? PENDING("la ciudad")}; ${CAUSE_PROOF_PHRASE}.`;
+}
 
 const euros = (n: number) =>
   new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
@@ -77,12 +90,10 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
     ],
   });
   if (seasonal) {
-    const cause = t.seasonal_cause ? SEASONAL_CAUSE_LABELS[t.seasonal_cause] : PENDING("la causa");
     clauses.push({
       heading: "Causa del arrendamiento temporal",
       paragraphs: [
-        `Este arrendamiento es de vivienda temporal y se celebra por la siguiente causa: ${cause}. En concreto: ${t.seasonal_reason || PENDING("el detalle de la causa")}.`,
-        "El documento que acredita la causa se adjunta a este contrato como Anexo I.",
+        "Este arrendamiento es de vivienda temporal y se celebra por la causa que figura en el Anexo I. La parte arrendataria ha entregado a la parte arrendadora un justificante que la acredita; ese justificante no forma parte de este contrato.",
       ],
     });
   }
@@ -127,7 +138,7 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
     clauses.push({
       heading: "Garantía adicional",
       paragraphs: [
-        `Además de la fianza, la parte arrendataria entrega a la firma ${euros(t.additional_guarantee)} como garantía adicional del cumplimiento de sus obligaciones. Esta garantía adicional no es fianza. Se devolverá al terminar el contrato, descontando, en su caso, las cantidades pendientes debidamente justificadas.`,
+        `Además de la fianza, la parte arrendataria entrega a la firma ${euros(t.additional_guarantee)} como garantía adicional del cumplimiento de sus obligaciones. Esta garantía adicional no es fianza. Se devolverá en el mismo plazo que la fianza, un mes desde la entrega de llaves, y con la misma liquidación: descontando, en su caso, los daños causados o las cantidades pendientes de pago, debidamente justificados.`,
       ],
     });
   }
@@ -147,9 +158,17 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
     ],
   });
   clauses.push({
+    heading: "Notificaciones",
+    paragraphs: [
+      "Las comunicaciones entre las partes se harán en los domicilios y correos electrónicos que figuran en este contrato. Cada parte avisará a la otra si cambian.",
+      "Para las comunicaciones importantes, como no renovar el contrato, desistir de él o reclamar una cantidad, se recomienda el burofax con acuse de recibo y certificación de contenido, para que quede constancia de lo que se envía y de cuándo se recibe.",
+    ],
+  });
+  clauses.push({
     heading: "Régimen jurídico",
     paragraphs: [
-      `Este contrato es un arrendamiento de vivienda ${regime} sujeto a la Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos, y, en lo no previsto, al Código Civil.`,
+      `Es un arrendamiento de vivienda ${regime} (Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos, en adelante LAU).`,
+      "Este contrato se rige por la LAU, por lo pactado por las partes dentro de sus límites y, supletoriamente, por el Código Civil.",
     ],
   });
 
@@ -176,12 +195,8 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
     ...(seasonal
       ? [
           {
-            heading: "Anexo I. Documento que acredita la causa",
-            paragraphs: [
-              meta.annex
-                ? `Documento «${meta.annex.file_name}», aportado en Hommie. Huella digital (SHA-256) del documento: ${meta.annex.sha256}. Las dos partes pueden consultarlo en este contrato en Hommie.`
-                : PENDING("el documento que acredita la causa"),
-            ],
+            heading: "Anexo I. Causa del arrendamiento temporal",
+            paragraphs: [causeAnnexLine(t, meta.city)],
           },
         ]
       : []),

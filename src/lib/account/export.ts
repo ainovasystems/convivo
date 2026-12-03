@@ -12,7 +12,7 @@ import type { Database } from "@/types/database.types";
  */
 export async function buildDataExport(supabase: SupabaseClient<Database>, user: { id: string; email: string | null }) {
   const uid = user.id;
-  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, myContractDetails, annexes, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems] =
+  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, myContractDetails, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("listings").select("*, address:listing_addresses(address_line, floor_door, postal_code), archive:listing_archives(archived_at)").eq("owner_id", uid),
@@ -27,12 +27,11 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
       supabase.from("reports").select("id, reason, details, status, created_at, target_listing_id, target_user_id, target_review_id").eq("reporter_id", uid),
       supabase
         .from("contracts")
-        .select("id, kind, status, template_version, terms, document_text, document_hash, sent_at, landlord_signed_at, landlord_signature, landlord_signed_name, tenant_signed_at, tenant_signature, tenant_signed_name, signed_at, cancelled_at, landlord_id, tenant_id, listing_id, stay_id, created_at")
+        .select("id, kind, status, template_version, terms, document_text, document_hash, sent_at, landlord_signed_at, landlord_signature, landlord_signed_name, tenant_signed_at, tenant_signature, tenant_signed_name, signed_at, cancelled_at, cause_proof_confirmed_at, personal_data_deleted_at, landlord_id, tenant_id, listing_id, stay_id, created_at")
         .or(`landlord_id.eq.${uid},tenant_id.eq.${uid}`),
       // Mis datos en cada contrato (DNI/NIE, domicilio y email): solo los míos.
       supabase.from("contract_parties").select("contract_id, role, id_number, address, email, updated_at").eq("user_id", uid),
       // Del anexo, solo los datos del fichero (el documento se descarga desde el contrato).
-      supabase.from("contract_annexes").select("contract_id, file_name, mime_type, size_bytes, sha256, uploaded_by, uploaded_at"),
       supabase.from("contract_inventories").select("*"),
       supabase.from("inventory_items").select("id, inventory_id, area, name, condition, notes, photos, created_by, created_at"),
       // Sin la ruta del resguardo (el documento no se expone por la API).
@@ -64,7 +63,6 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
     denuncias_hechas: reports.data ?? [],
     contratos: contracts.data ?? [],
     mis_datos_en_los_contratos: myContractDetails.data ?? [],
-    anexos_de_los_contratos: annexes.data ?? [],
     inventarios: inventories.data ?? [],
     elementos_de_inventario: inventoryItems.data ?? [],
     seguimiento_de_la_fianza: deposits.data ?? [],

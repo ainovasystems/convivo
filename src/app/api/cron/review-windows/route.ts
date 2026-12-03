@@ -12,7 +12,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Tarea programada diaria (Vercel Cron, ver vercel.json): avisa por email e
  * in-app cuando se abre una ventana de reseña y 3 días antes de que se cierre.
  * También lleva los plazos de la fianza (recordatorios por llaves sin confirmar y
- * plazo de devolución): ver runDepositTimers.
+ * plazo de devolución): ver runDepositTimers. Y borra el texto (con el DNI/NIE
+ * y el domicilio) de los contratos cancelados hace más de 30 días
+ * (contracts_purge_run, solo service_role).
  *
  * Uso acotado de service_role: lee review_window_notices_due() (función que
  * solo puede ejecutar service_role) y escribe notifications y
@@ -79,5 +81,8 @@ async function runReviewWindows(request: NextRequest) {
 
   const deposits = await runDepositTimers(site);
 
-  return NextResponse.json({ sent, deposits });
+  const { data: purged, error: purgeError } = await admin.rpc("contracts_purge_run");
+  if (purgeError) throw new Error(`contracts_purge_run: ${purgeError.message}`);
+
+  return NextResponse.json({ sent, deposits, purged });
 }

@@ -3,12 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { savePartyDetails, uploadContractAnnex, type ContractResult } from "@/app/contratos/actions";
-import { inputClass, TextField } from "@/components/ui/field";
+import { savePartyDetails, type ContractResult } from "@/app/contratos/actions";
+import { TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 import { PARTY_DETAILS_HINT, type PartyDetails } from "@/lib/contracts/parties";
-import { prepareReceipt } from "@/lib/contracts/receipt-upload";
-import { PHOTO_ACCEPT } from "@/lib/images/compress";
 
 function Message({ result }: { result: ContractResult | null }) {
   if (!result?.message) return null;
@@ -101,100 +99,5 @@ export function PartyDetailsForm({ contractId, initial }: { contractId: string; 
       </button>
       <Message result={result} />
     </form>
-  );
-}
-
-const uploadedOn = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "Europe/Madrid" });
-
-/** Documento que acredita la causa del contrato temporal (Anexo I). Privado: solo lo ven las dos partes. */
-export function AnnexUpload({
-  contractId,
-  annex,
-  canEdit,
-}: {
-  contractId: string;
-  annex: { url: string | null; uploaded_at: string } | null;
-  canEdit: boolean;
-}) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ContractResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const fileError = error ?? result?.errors?.annex;
-
-  return (
-    <div className="space-y-2" data-testid="contract-annex">
-      <p className="text-sm font-semibold">Documento que acredita la causa (Anexo I)</p>
-      {annex ? (
-        <p className="text-sm">
-          Adjuntado el {uploadedOn.format(new Date(annex.uploaded_at))}.{" "}
-          {annex.url ? (
-            <a href={annex.url} target="_blank" rel="noreferrer" className="font-semibold text-brand underline">
-              Ver el documento
-            </a>
-          ) : null}
-        </p>
-      ) : (
-        <p className="text-sm text-muted">Todavía no hay documento: sin él no se puede enviar un contrato temporal.</p>
-      )}
-      {canEdit ? (
-        <form
-          className="space-y-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const data = new FormData(form);
-            const file = data.get("annex");
-            if (!(file instanceof File) || file.size === 0) return setError("Elige el documento");
-            setBusy(true);
-            const prepared = await prepareReceipt(file);
-            if ("error" in prepared) {
-              setBusy(false);
-              return setError(prepared.error);
-            }
-            data.set("annex", prepared.file);
-            setError(null);
-            const r = await uploadContractAnnex(contractId, data);
-            setBusy(false);
-            setResult(r);
-            if (r.ok) {
-              form.reset();
-              router.refresh();
-            }
-          }}
-        >
-          <label htmlFor="annex" className="sr-only">
-            Elegir el documento
-          </label>
-          <input
-            id="annex"
-            name="annex"
-            type="file"
-            accept={`application/pdf,${PHOTO_ACCEPT}`}
-            className={inputClass}
-            aria-invalid={fileError ? true : undefined}
-            aria-describedby={fileError ? "annex-error" : "annex-hint"}
-            onChange={() => {
-              setError(null);
-              setResult(null);
-            }}
-          />
-          {fileError ? (
-            <p id="annex-error" role="alert" className="text-sm text-red-700">
-              {fileError}
-            </p>
-          ) : (
-            <p id="annex-hint" className="text-sm text-muted">
-              Matrícula, contrato de trabajo, informe médico, licencia de obras… Una foto (la reducimos) o un PDF de hasta 2,5 MB. Solo lo
-              veis las dos partes.
-            </p>
-          )}
-          <button type="submit" className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold hover:border-brand" disabled={busy}>
-            {busy ? "Subiendo…" : annex ? "Cambiar el documento" : "Adjuntar el documento"}
-          </button>
-          {result && !result.errors ? <Message result={result} /> : null}
-        </form>
-      ) : null}
-    </div>
   );
 }
