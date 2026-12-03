@@ -34,7 +34,7 @@ test.describe("canal público de denuncias (DSA)", () => {
         owner_id: BRAIS, kind: "room", status: "active", title,
         description: "Habitación exterior y luminosa en piso reformado, cerca de todo.",
         city: "Lugo", province: "Lugo", monthly_rent: 300, available_from: "2027-01-10", current_flatmates: 1,
-        publisher_type: "individual", publisher_role: "owner",
+        publisher_type: "individual", publisher_role: "owner", rental_type: "habitual",
       })
       .select("id")
       .single();

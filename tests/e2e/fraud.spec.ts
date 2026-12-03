@@ -37,6 +37,7 @@ test.describe("anti-fraude y registro de moderación", () => {
         // RDL 29/2026: declaración obligatoria para publicar una habitación o un piso.
         publisher_type: "individual",
         publisher_role: "owner",
+        rental_type: "habitual",
       })
       .select("id")
       .single();

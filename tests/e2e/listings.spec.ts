@@ -39,6 +39,7 @@ test.describe("anuncios", () => {
     // RDL 29/2026: quien publica lo declara (obligatorio).
     await page.getByLabel("Publicas como").selectOption("individual");
     await page.getByLabel("Tu relación con la vivienda").selectOption("owner");
+    await page.getByLabel("Tipo de alquiler").selectOption("habitual");
     // Autoguardado del borrador.
     await expect(page.getByRole("status").filter({ hasText: "Guardado." })).toBeVisible();
 
