@@ -8,8 +8,9 @@ import { as, createTestDb, createUser, type Db } from "./helpers";
 /**
  * Contratos y fianza: adaptación al RDL 29/2026 (bloque 1). Lo que impone la
  * base de datos: tipos nuevos, datos de las partes solo para las partes (ni los
- * admins), envío y firma solo con esos datos dentro del texto, y el anexo del
- * temporal privado y con su huella en el texto.
+ * admins), envío y firma solo con esos datos dentro del texto, y (bloque 3) la
+ * causa del temporal sin documento: el casero marca que ha recibido el
+ * justificante y el texto lo dice. A los 30 días de cancelarse, el texto se borra.
  */
 let db: Db;
 beforeAll(async () => {
@@ -24,7 +25,7 @@ const BODY = "Cláusula de prueba con texto suficiente. ".repeat(20);
 const TEXT = "CONTRATO DE ARRENDAMIENTO DE VIVIENDA\n\n" + PARTIES_TEXT + BODY;
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 const TERMS = { landlord_name: "Ana Casera López", tenant_name: "Bruno Inquilino Pérez", monthly_rent: 320, deposit: 320, start_date: "2027-09-01", end_date: "2028-06-30" };
-const ANNEX_SHA = "b".repeat(64);
+const CAUSE_TEXT = "\n\nAnexo I. Causa: estudios en Lugo; acreditada con justificante entregado al arrendador.";
 
 async function world(listingKind: "room" | "flat" = "room") {
   const host = await createUser(db, "Ana Casera");
@@ -47,7 +48,8 @@ const draft = (w: World, kind = "room_habitual") =>
       [w.listing, w.interest, w.host, w.guest, kind, JSON.stringify(TERMS)],
     )).rows[0].id,
   );
-const send = (user: string, id: string, text = TEXT) => as(db, user, (tx) => tx.query("select public.send_contract($1, $2)", [id, text]));
+const send = (user: string, id: string, text = TEXT, causeChecked = false) =>
+  as(db, user, (tx) => tx.query("select public.send_contract($1, $2, $3)", [id, text, causeChecked]));
 const writeParty = (user: string, id: string, role: "landlord" | "tenant", idNumber: string, userId = user) =>
   as(db, user, (tx) =>
     tx.query(
@@ -165,48 +167,80 @@ describe("RDL 29/2026 · enviar y firmar", () => {
   });
 });
 
-describe("RDL 29/2026 · anexo del contrato temporal", () => {
-  const putAnnex = (user: string, id: string, hash = ANNEX_SHA) =>
-    as(db, user, (tx) =>
-      tx.query(
-        `insert into public.contract_annexes (contract_id, path, file_name, mime_type, size_bytes, sha256, uploaded_by)
-         values ($1::uuid, $1::text || '/' || gen_random_uuid() || '.pdf', 'documento-causa.pdf', 'application/pdf', 1000, $2, $3)
-         on conflict (contract_id) do update set path = excluded.path, sha256 = excluded.sha256`,
-        [id, hash, user],
-      ),
-    );
-
-  it("sin anexo no se envía un temporal, y su huella tiene que estar en el texto", async () => {
-    const w = await world();
-    const id = await draft(w, "room_seasonal");
-    await addContractParties(db, id);
-    await expect(send(w.host, id)).rejects.toThrow(/documento que acredita la causa/);
-    // Lo puede adjuntar cualquiera de las dos partes (normalmente lo tiene el inquilino).
-    await putAnnex(w.guest, id);
-    await expect(send(w.host, id)).rejects.toThrow(/no corresponde al anexo/);
-    await send(w.host, id, TEXT + `Anexo I: ${ANNEX_SHA}`);
-    await expect(putAnnex(w.guest, id, "c".repeat(64))).rejects.toThrow(/ya no se puede cambiar/);
+describe("RDL 29/2026 · causa del contrato temporal (sin documento)", () => {
+  it("ya no existe el anexo: ni la tabla ni el bucket", async () => {
+    expect((await db.query("select to_regclass('public.contract_annexes') as t")).rows[0]).toEqual({ t: null });
+    expect((await db.query("select id from storage.buckets where id = 'contract-annexes'")).rows).toEqual([]);
   });
 
-  it("solo lo ven las dos partes, y el fichero del bucket privado solo lo suben o borran ellas con el contrato en borrador", async () => {
+  it("un temporal no se envía sin marcar «He recibido y comprobado el justificante», y el texto dice cómo se acredita", async () => {
     const w = await world();
     const id = await draft(w, "room_seasonal");
-    await putAnnex(w.host, id);
-    expect((await as(db, w.guest, (tx) => tx.query("select * from public.contract_annexes where contract_id = $1", [id]))).rows).toHaveLength(1);
-    expect((await as(db, w.other, (tx) => tx.query("select * from public.contract_annexes where contract_id = $1", [id]))).rows).toEqual([]);
-    await expect(putAnnex(w.other, id)).rejects.toThrow();
-
-    const name = `${id}/${crypto.randomUUID()}.pdf`;
-    const upload = (user: string, n = name) =>
-      as(db, user, (tx) => tx.query("insert into storage.objects (bucket_id, name, owner) values ('contract-annexes', $1, $2)", [n, user]));
-    await expect(upload(w.other)).rejects.toThrow();
-    await upload(w.guest);
-    expect((await as(db, w.host, (tx) => tx.query("select name from storage.objects where name = $1", [name]))).rows).toHaveLength(1);
-    expect((await as(db, w.other, (tx) => tx.query("select name from storage.objects where name = $1", [name]))).rows).toEqual([]);
-
     await addContractParties(db, id);
-    await send(w.host, id, TEXT + `Anexo I: ${ANNEX_SHA}`);
-    await expect(upload(w.guest, `${id}/${crypto.randomUUID()}.pdf`)).rejects.toThrow();
-    expect((await as(db, w.guest, (tx) => tx.query("delete from storage.objects where name = $1", [name]))).affectedRows).toBe(0);
+    await expect(send(w.host, id, TEXT + CAUSE_TEXT)).rejects.toThrow(/He recibido y comprobado el justificante de la causa/);
+    await expect(send(w.host, id, TEXT, true)).rejects.toThrow(/no dice cómo se acredita la causa/);
+    await send(w.host, id, TEXT + CAUSE_TEXT, true);
+    const row = (await db.query<{ status: string; at: string | null }>("select status, cause_proof_confirmed_at as at from public.contracts where id = $1", [id])).rows[0];
+    expect(row.status).toBe("sent");
+    expect(row.at).not.toBeNull();
+  });
+
+  it("un contrato de vivienda habitual no necesita la casilla, y la fecha de la casilla no la pone nadie más", async () => {
+    const w = await world();
+    const id = await draft(w, "room_habitual");
+    await expect(
+      as(db, w.host, (tx) => tx.query("update public.contracts set cause_proof_confirmed_at = now() where id = $1", [id])),
+    ).rejects.toThrow(/permission denied/);
+    await addContractParties(db, id);
+    await send(w.host, id);
+    expect((await db.query("select cause_proof_confirmed_at as at from public.contracts where id = $1", [id])).rows[0]).toEqual({ at: null });
+  });
+});
+
+describe("RDL 29/2026 · contratos cancelados sin firmar", () => {
+  it("a los 30 días se borra su texto (con el DNI y el domicilio); queda la constancia de la cancelación", async () => {
+    const w = await world();
+    const id = await draft(w);
+    await addContractParties(db, id);
+    await send(w.host, id);
+    await as(db, w.guest, (tx) => tx.query("select public.cancel_contract($1)", [id]));
+    // Los datos de las partes se borran ya al cancelar.
+    expect((await db.query("select 1 from public.contract_parties where contract_id = $1", [id])).rows).toEqual([]);
+
+    const purge = async () => (await db.query<{ n: number }>("select public.contracts_purge_run() as n")).rows[0].n;
+    await purge();
+    const before = (await db.query<{ text: string | null }>("select document_text as text from public.contracts where id = $1", [id])).rows[0];
+    expect(before.text).toContain(PARTIES.tenant.id_number);
+
+    // Se simula que la cancelación fue hace 31 días.
+    await db.transaction(async (tx) => {
+      await tx.exec("alter table public.contracts disable trigger user");
+      await tx.query("update public.contracts set cancelled_at = now() - interval '31 days' where id = $1", [id]);
+      await tx.exec("alter table public.contracts enable trigger user");
+    });
+    expect(await purge()).toBeGreaterThanOrEqual(1);
+    const after = (
+      await db.query<{ status: string; text: string | null; hash: string | null; deleted: string | null; cancelled: string | null }>(
+        "select status, document_text as text, document_hash as hash, personal_data_deleted_at as deleted, cancelled_at as cancelled from public.contracts where id = $1",
+        [id],
+      )
+    ).rows[0];
+    expect(after).toMatchObject({ status: "cancelled", text: null });
+    expect(after.deleted).not.toBeNull();
+    expect(after.cancelled).not.toBeNull();
+    expect(after.hash).not.toBeNull();
+
+    // Nadie más puede vaciar el texto de un cancelado.
+    await expect(db.query("update public.contracts set document_text = null where id = $1", [id])).rejects.toThrow(/no se puede modificar/);
+  });
+
+  it("los firmados no se tocan, y la limpieza solo la lanza la tarea diaria", async () => {
+    const w = await world();
+    await expect(as(db, w.host, (tx) => tx.query("select public.contracts_purge_run()"))).rejects.toThrow(/permission denied/);
+    await db.query("select public.contracts_purge_run()");
+    expect((await db.query("select count(*)::int as n from public.contracts where status = 'signed'")).rows[0]).not.toEqual({ n: 0 });
+    expect(
+      (await db.query("select count(*)::int as n from public.contracts where status = 'signed' and document_text is null")).rows[0],
+    ).toEqual({ n: 0 });
   });
 });

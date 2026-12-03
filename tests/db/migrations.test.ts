@@ -12,7 +12,6 @@ describe("migraciones", () => {
       "admin_users",
       "auth_attempts",
       "blocks",
-      "contract_annexes",
       "contract_deposit_events",
       "contract_deposits",
       "contract_inventories",

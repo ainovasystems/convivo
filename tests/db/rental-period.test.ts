@@ -33,7 +33,7 @@ describe("periodo de alquiler", () => {
     await expect(
       update("update public.listings set rental_term = 'fixed', available_until = available_from - 1 where id = $1"),
     ).rejects.toThrow(/listings_until_after_start/);
-    await update("update public.listings set rental_term = 'academic_year', available_until = available_from + 300, seasonal_cause = 'studies' where id = $1");
+    await update("update public.listings set rental_term = 'academic_year', available_until = available_from + 300, rental_type = 'seasonal', seasonal_cause = 'studies' where id = $1");
 
     // En borrador se puede dejar a medias.
     await update("update public.listings set status = 'paused' where id = $1");

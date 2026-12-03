@@ -78,55 +78,6 @@ export type Database = {
           },
         ];
       };
-      contract_annexes: {
-        Row: {
-          contract_id: string;
-          file_name: string;
-          mime_type: string;
-          path: string;
-          sha256: string;
-          size_bytes: number;
-          uploaded_at: string;
-          uploaded_by: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          contract_id: string;
-          file_name: string;
-          mime_type: string;
-          path: string;
-          sha256: string;
-          size_bytes: number;
-          uploaded_at?: string;
-          uploaded_by: string;
-        };
-        Update: {
-          contract_id?: string;
-          file_name?: string;
-          mime_type?: string;
-          path?: string;
-          sha256?: string;
-          size_bytes?: number;
-          uploaded_at?: string;
-          uploaded_by?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "contract_annexes_contract_id_fkey";
-            columns: ["contract_id"];
-            isOneToOne: false;
-            referencedRelation: "contracts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "contract_annexes_uploaded_by_fkey";
-            columns: ["uploaded_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       contract_deposit_events: {
         Row: {
           actor_id: string | null;
@@ -476,6 +427,7 @@ export type Database = {
         Row: {
           cancelled_at: string | null;
           cancelled_by: string | null;
+          cause_proof_confirmed_at: string | null;
           created_at: string;
           document_hash: string | null;
           document_text: string | null;
@@ -487,6 +439,7 @@ export type Database = {
           landlord_signed_at: string | null;
           landlord_signed_name: string | null;
           listing_id: string | null;
+          personal_data_deleted_at: string | null;
           sent_at: string | null;
           signed_at: string | null;
           status: Database["public"]["Enums"]["contract_status"];
@@ -503,6 +456,7 @@ export type Database = {
         Insert: {
           cancelled_at?: string | null;
           cancelled_by?: string | null;
+          cause_proof_confirmed_at?: string | null;
           created_at?: string;
           document_hash?: string | null;
           document_text?: string | null;
@@ -514,6 +468,7 @@ export type Database = {
           landlord_signed_at?: string | null;
           landlord_signed_name?: string | null;
           listing_id?: string | null;
+          personal_data_deleted_at?: string | null;
           sent_at?: string | null;
           signed_at?: string | null;
           status?: Database["public"]["Enums"]["contract_status"];
@@ -529,6 +484,7 @@ export type Database = {
         Update: {
           cancelled_at?: string | null;
           cancelled_by?: string | null;
+          cause_proof_confirmed_at?: string | null;
           created_at?: string;
           document_hash?: string | null;
           document_text?: string | null;
@@ -540,6 +496,7 @@ export type Database = {
           landlord_signed_at?: string | null;
           landlord_signed_name?: string | null;
           listing_id?: string | null;
+          personal_data_deleted_at?: string | null;
           sent_at?: string | null;
           signed_at?: string | null;
           status?: Database["public"]["Enums"]["contract_status"];
@@ -949,6 +906,7 @@ export type Database = {
           id: string;
           kind: Database["public"]["Enums"]["listing_kind"];
           max_budget: number | null;
+          min_stay_days: number | null;
           min_stay_months: number | null;
           monthly_rent: number | null;
           move_in_date: string | null;
@@ -960,7 +918,9 @@ export type Database = {
           publisher_role: string | null;
           publisher_type: string | null;
           rental_term: Database["public"]["Enums"]["rental_term"];
+          rental_type: string | null;
           rules: NonNullable<Json>;
+          rules_deadline: string | null;
           seasonal_cause: string | null;
           size_m2: number | null;
           sublet_consent_at: string | null;
@@ -985,6 +945,7 @@ export type Database = {
           id?: string;
           kind: Database["public"]["Enums"]["listing_kind"];
           max_budget?: number | null;
+          min_stay_days?: number | null;
           min_stay_months?: number | null;
           monthly_rent?: number | null;
           move_in_date?: string | null;
@@ -996,7 +957,9 @@ export type Database = {
           publisher_role?: string | null;
           publisher_type?: string | null;
           rental_term?: Database["public"]["Enums"]["rental_term"];
+          rental_type?: string | null;
           rules?: NonNullable<Json>;
+          rules_deadline?: string | null;
           seasonal_cause?: string | null;
           size_m2?: number | null;
           sublet_consent_at?: string | null;
@@ -1020,6 +983,7 @@ export type Database = {
           id?: string;
           kind?: Database["public"]["Enums"]["listing_kind"];
           max_budget?: number | null;
+          min_stay_days?: number | null;
           min_stay_months?: number | null;
           monthly_rent?: number | null;
           move_in_date?: string | null;
@@ -1031,7 +995,9 @@ export type Database = {
           publisher_role?: string | null;
           publisher_type?: string | null;
           rental_term?: Database["public"]["Enums"]["rental_term"];
+          rental_type?: string | null;
           rules?: NonNullable<Json>;
+          rules_deadline?: string | null;
           seasonal_cause?: string | null;
           size_m2?: number | null;
           sublet_consent_at?: string | null;
@@ -1746,6 +1712,7 @@ export type Database = {
         Returns: {
           cancelled_at: string | null;
           cancelled_by: string | null;
+          cause_proof_confirmed_at: string | null;
           created_at: string;
           document_hash: string | null;
           document_text: string | null;
@@ -1757,6 +1724,7 @@ export type Database = {
           landlord_signed_at: string | null;
           landlord_signed_name: string | null;
           listing_id: string | null;
+          personal_data_deleted_at: string | null;
           sent_at: string | null;
           signed_at: string | null;
           status: Database["public"]["Enums"]["contract_status"];
@@ -1980,6 +1948,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      contracts_purge_run: { Args: never; Returns: number };
       deposit_receipt_path: { Args: { p_contract_id: string }; Returns: string };
       deposit_timers_run: {
         Args: never;
@@ -2316,10 +2285,11 @@ export type Database = {
         }[];
       };
       send_contract: {
-        Args: { p_contract_id: string; p_document_text: string };
+        Args: { p_cause_proof_checked?: boolean; p_contract_id: string; p_document_text: string };
         Returns: {
           cancelled_at: string | null;
           cancelled_by: string | null;
+          cause_proof_confirmed_at: string | null;
           created_at: string;
           document_hash: string | null;
           document_text: string | null;
@@ -2331,6 +2301,7 @@ export type Database = {
           landlord_signed_at: string | null;
           landlord_signed_name: string | null;
           listing_id: string | null;
+          personal_data_deleted_at: string | null;
           sent_at: string | null;
           signed_at: string | null;
           status: Database["public"]["Enums"]["contract_status"];
@@ -2355,6 +2326,7 @@ export type Database = {
         Returns: {
           cancelled_at: string | null;
           cancelled_by: string | null;
+          cause_proof_confirmed_at: string | null;
           created_at: string;
           document_hash: string | null;
           document_text: string | null;
@@ -2366,6 +2338,7 @@ export type Database = {
           landlord_signed_at: string | null;
           landlord_signed_name: string | null;
           listing_id: string | null;
+          personal_data_deleted_at: string | null;
           sent_at: string | null;
           signed_at: string | null;
           status: Database["public"]["Enums"]["contract_status"];
