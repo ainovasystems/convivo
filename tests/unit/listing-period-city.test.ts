@@ -13,6 +13,7 @@ const base = {
   // RDL 29/2026: declaración de quien publica (obligatoria en habitación y piso).
   publisherType: "individual",
   publisherRole: "owner",
+  rentalType: "habitual",
 };
 
 describe("ciudades conocidas", () => {

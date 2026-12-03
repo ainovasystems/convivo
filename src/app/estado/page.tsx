@@ -81,7 +81,7 @@ async function runChecks(): Promise<Check[]> {
   const probes = await Promise.all([
     supabase.from("review_responses").select("review_id", { head: true, count: "exact" }),
     supabase.rpc("review_criteria_for", { p_relationship: "tenant_to_listing" }),
-    supabase.from("listings").select("rental_term", { head: true, count: "exact" }),
+    supabase.from("listings").select("rental_term, rental_type, min_stay_days, rules_deadline", { head: true, count: "exact" }),
     supabase.from("profiles").select("deleted_at", { head: true, count: "exact" }),
   ]);
   const firstError = probes.find((p) => p.error)?.error;

@@ -5,7 +5,7 @@ import type { RuleKey } from "@/lib/listings/options";
 import { createClient } from "@/lib/supabase/server";
 
 /** Lo que hace falta para saber si un anuncio cumple las normas del RDL 29/2026 (src/lib/listings/rdl.ts). */
-export const RULE_COLUMNS = "min_stay_months, publisher_type, publisher_role, sublet_consent_at, seasonal_cause";
+export const RULE_COLUMNS = "rental_type, min_stay_days, publisher_type, publisher_role, sublet_consent_at, seasonal_cause, rules_deadline";
 
 export const CARD_COLUMNS =
   "id, kind, title, city, province, neighborhood, monthly_rent, max_budget, available_from, move_in_date, rental_term, available_until, furnished, bills_included, photos, published_at";

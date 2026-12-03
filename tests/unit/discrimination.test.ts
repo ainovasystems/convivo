@@ -76,6 +76,7 @@ describe("al publicar", () => {
     availableFrom: "2027-09-01",
     publisherType: "individual",
     publisherRole: "owner",
+    rentalType: "habitual",
   };
 
   it("bloquea título, descripción o zonas discriminatorios con un mensaje claro", () => {

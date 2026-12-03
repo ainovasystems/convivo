@@ -110,7 +110,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
     if (l.deposit !== null) facts.push(["Fianza", formatEuros(l.deposit)]);
     if (l.available_from) facts.push(["Disponible desde", formatShortDate(l.available_from)]);
     facts.push(["Periodo de alquiler", period]);
-    if (l.min_stay_months) facts.push(["Estancia mínima", `${l.min_stay_months} meses`]);
+    if (l.min_stay_days) facts.push(["Estancia mínima", `${l.min_stay_days} días`]);
     if (l.bills_included !== null) facts.push(["Gastos", l.bills_included ? "Incluidos" : "No incluidos"]);
     if (l.furnished !== null) facts.push(["Amueblado", l.furnished ? "Sí" : "No"]);
     if (l.size_m2) facts.push(["Superficie", `${l.size_m2} m²`]);
@@ -118,7 +118,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
     if (l.bathrooms !== null) facts.push(["Baños", String(l.bathrooms)]);
     if (l.current_flatmates !== null) facts.push(["Compañeros actuales", String(l.current_flatmates)]);
   }
-  // RDL 29/2026: «Particular»/«Profesional» y, si es temporal, el tipo de causa (nunca el detalle).
+  // RDL 29/2026: «Particular»/«Profesional» y, solo si es vivienda temporal, el tipo de causa (nunca el detalle).
   const tags = listingTags(l);
   const rules = RULE_KEYS.filter((k) => l.rules[k] !== undefined).map((k) =>
     l.rules[k] ? RULE_LABELS[k].yes : RULE_LABELS[k].no,

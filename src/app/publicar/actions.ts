@@ -201,7 +201,7 @@ export async function setListingStatus(id: string, status: ListingStatus): Promi
     // RDL 29/2026: un anuncio que no cumple las normas no se reactiva; se explica qué corregir.
     const { data: row } = await ctx.supabase
       .from("listings")
-      .select("kind, rental_term, available_from, move_in_date, available_until, min_stay_months, publisher_type, publisher_role, sublet_consent_at, seasonal_cause")
+      .select("kind, rental_type, rental_term, available_from, move_in_date, available_until, min_stay_days, publisher_type, publisher_role, sublet_consent_at, seasonal_cause")
       .eq("id", id)
       .single();
     const issues = row ? listingRuleIssues(row) : [];

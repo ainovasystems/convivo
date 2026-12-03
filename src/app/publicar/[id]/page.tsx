@@ -6,7 +6,7 @@ import { ListingWizard, type WizardValues } from "@/components/listings/listing-
 import { getCurrentUser } from "@/lib/auth";
 import { KIND_LABELS, RULE_KEYS } from "@/lib/listings/options";
 import { getOwnListingForEdit } from "@/lib/listings/queries";
-import { PUBLISHER_ROLES, PUBLISHER_TYPES } from "@/lib/listings/rdl";
+import { PUBLISHER_ROLES, PUBLISHER_TYPES, RENTAL_TYPES } from "@/lib/listings/rdl";
 import { SEASONAL_CAUSES } from "@/lib/contracts/schema";
 
 export const metadata: Metadata = { title: "Editar anuncio", robots: { index: false } };
@@ -41,7 +41,7 @@ export default async function EditListingPage({
     monthlyRent: str(l.monthly_rent),
     deposit: str(l.deposit),
     availableFrom: str(l.available_from),
-    minStayMonths: str(l.min_stay_months),
+    minStayDays: str(l.min_stay_days),
     billsIncluded: tri(l.bills_included),
     furnished: tri(l.furnished),
     sizeM2: str(l.size_m2),
@@ -58,6 +58,7 @@ export default async function EditListingPage({
     floorDoor: str(address?.floor_door),
     postalCode: str(address?.postal_code),
     rules: Object.fromEntries(RULE_KEYS.filter((k) => k in rules).map((k) => [k, rules[k] ? "yes" : "no"])),
+    rentalType: RENTAL_TYPES.find((t) => t === l.rental_type) ?? "",
     publisherType: PUBLISHER_TYPES.find((t) => t === l.publisher_type) ?? "",
     publisherRole: PUBLISHER_ROLES.find((r) => r === l.publisher_role) ?? "",
     subletConsent: l.sublet_consent_at !== null,

@@ -9,6 +9,10 @@ import {
   listingTags,
   MIN_STAY_MESSAGE,
   NO_CAUSE_MESSAGE,
+  RENTAL_TYPE_MESSAGE,
+  rulesDeadlineState,
+  daysLeftText,
+  TEMPORAL_NEEDS_END_MESSAGE,
   PUBLISHER_ROLE_MESSAGE,
   PUBLISHER_TYPE_MESSAGE,
   SHORT_STAY_MESSAGE,
@@ -27,15 +31,19 @@ const base = {
   availableFrom: "2027-09-01",
   publisherType: "individual",
   publisherRole: "owner",
+  rentalType: "habitual",
 };
+const seasonal = { rentalType: "seasonal" };
 const errs = (extra: Record<string, unknown>, kind: "room" | "flat" | "seeking" = "room") =>
   publishErrors(kind, listingDraftSchema.parse({ ...base, ...extra }));
 
 describe("duración mínima de 32 días", () => {
   it("un periodo de 31 días no se publica y lo explica; 32 sí", () => {
     // Del 1 de septiembre al 2 de octubre: 31 días de diferencia.
-    expect(errs({ rentalTerm: "fixed", availableUntil: "2027-10-02", seasonalCause: "work" }).availableUntil).toBe(SHORT_STAY_MESSAGE);
-    expect(errs({ rentalTerm: "fixed", availableUntil: "2027-10-03", seasonalCause: "work" })).toEqual({});
+    expect(errs({ ...seasonal, rentalTerm: "fixed", availableUntil: "2027-10-02", seasonalCause: "work" }).availableUntil).toBe(SHORT_STAY_MESSAGE);
+    expect(errs({ ...seasonal, rentalTerm: "fixed", availableUntil: "2027-10-03", seasonalCause: "work" })).toEqual({});
+    // También en vivienda habitual con fecha de fin.
+    expect(errs({ rentalTerm: "fixed", availableUntil: "2027-10-02" }).availableUntil).toBe(SHORT_STAY_MESSAGE);
     expect(SHORT_STAY_MESSAGE).toMatch(/solo para alquileres de más de 31 días/);
   });
 
@@ -48,12 +56,16 @@ describe("duración mínima de 32 días", () => {
     const seeking = { maxBudget: 300, zones: ["Centro"], moveInDate: "2027-09-01", rentalTerm: "fixed", availableUntil: "2027-09-20" };
     expect(errs(seeking, "seeking").availableUntil).toBe(SHORT_STAY_MESSAGE);
     // Y un «busco» no tiene que declarar nada de quien ofrece vivienda.
-    expect(errs({ ...seeking, availableUntil: "2027-12-20", publisherType: null, publisherRole: null }, "seeking")).toEqual({});
+    expect(
+      errs({ ...seeking, availableUntil: "2027-12-20", publisherType: null, publisherRole: null, rentalType: null }, "seeking"),
+    ).toEqual({});
   });
 
-  it("la estancia mínima de 1 mes no vale (puede ser de 28 a 31 días)", () => {
-    expect(errs({ minStayMonths: 1 }).minStayMonths).toBe(MIN_STAY_MESSAGE);
-    expect(errs({ minStayMonths: 2 })).toEqual({});
+  it("la estancia mínima va en días: 32 o más (vale un curso de verano)", () => {
+    expect(errs({ minStayDays: 31 }).minStayDays).toBe(MIN_STAY_MESSAGE);
+    expect(errs({ minStayDays: 32 })).toEqual({});
+    expect(errs({ minStayDays: 45 })).toEqual({});
+    expect(toListingRow("room", listingDraftSchema.parse({ ...base, minStayDays: 45 })).min_stay_days).toBe(45);
   });
 
   it("el precio es siempre mensual: no hay precio por noche ni por semana", () => {
@@ -75,21 +87,37 @@ describe("duración mínima de 32 días", () => {
   });
 });
 
-describe("anuncio temporal", () => {
-  it("exige la causa y dura como mucho 12 meses", () => {
-    expect(errs({ rentalTerm: "academic_year", availableUntil: "2028-06-30" }).seasonalCause).toBe(NO_CAUSE_MESSAGE);
-    expect(errs({ rentalTerm: "fixed", availableUntil: "2028-09-02", seasonalCause: "studies" }).availableUntil).toBe(TEMPORAL_TOO_LONG_MESSAGE);
-    expect(errs({ rentalTerm: "fixed", availableUntil: "2028-09-01", seasonalCause: "studies" })).toEqual({});
-    // Sin fecha de fin no hay causa que elegir, y la causa no se guarda.
-    const d = listingDraftSchema.parse({ ...base, seasonalCause: "studies" });
+describe("vivienda habitual o vivienda temporal", () => {
+  it("se elige al publicar una habitación o un piso", () => {
+    expect(errs({ rentalType: null }).rentalType).toBe(RENTAL_TYPE_MESSAGE);
+    expect(toListingRow("room", listingDraftSchema.parse(base)).rental_type).toBe("habitual");
+    expect(toListingRow("seeking", listingDraftSchema.parse(base)).rental_type).toBeNull();
+  });
+
+  it("temporal: causa obligatoria, fecha de fin y de 32 días a 12 meses; si pasa de 12, se propone habitual", () => {
+    expect(errs({ ...seasonal, rentalTerm: "academic_year", availableUntil: "2028-06-30" }).seasonalCause).toBe(NO_CAUSE_MESSAGE);
+    expect(errs({ ...seasonal, seasonalCause: "work" }).rentalTerm).toBe(TEMPORAL_NEEDS_END_MESSAGE);
+    expect(errs({ ...seasonal, rentalTerm: "fixed", availableUntil: "2028-09-02", seasonalCause: "studies" }).availableUntil).toBe(
+      TEMPORAL_TOO_LONG_MESSAGE,
+    );
+    expect(TEMPORAL_TOO_LONG_MESSAGE).toMatch(/publícalo como vivienda habitual/);
+    expect(errs({ ...seasonal, rentalTerm: "fixed", availableUntil: "2028-09-01", seasonalCause: "studies" })).toEqual({});
+  });
+
+  it("habitual: con fecha de fin o sin ella (también de más de 12 meses), y sin causa", () => {
+    expect(errs({ rentalTerm: "fixed", availableUntil: "2028-03-01" })).toEqual({});
+    expect(errs({ rentalTerm: "fixed", availableUntil: "2029-03-01" })).toEqual({});
+    expect(errs({})).toEqual({});
+    // La causa solo se guarda en un temporal.
+    const d = listingDraftSchema.parse({ ...base, rentalTerm: "academic_year", availableUntil: "2028-06-30", seasonalCause: "studies" });
     expect(publishErrors("room", d)).toEqual({});
     expect(toListingRow("room", d).seasonal_cause).toBeNull();
   });
 
-  it("en la ficha solo se ve el tipo de causa", () => {
-    const row = { kind: "room" as const, rental_term: "academic_year" as const, publisher_type: "individual", seasonal_cause: "studies" };
+  it("en la ficha, «Alquiler temporal por…» solo en los temporales", () => {
+    const row = { kind: "room" as const, rental_type: "seasonal", publisher_type: "individual", seasonal_cause: "studies" };
     expect(listingTags(row)).toEqual(["Particular", "Alquiler temporal por estudios"]);
-    expect(listingTags({ ...row, publisher_type: "professional", rental_term: "indefinite" })).toEqual(["Profesional"]);
+    expect(listingTags({ ...row, publisher_type: "professional", rental_type: "habitual" })).toEqual(["Profesional"]);
     expect(listingTags({ ...row, kind: "seeking" })).toEqual([]);
   });
 });
@@ -116,21 +144,37 @@ describe("particular o profesional y realquiler", () => {
 describe("anuncios guardados que no cumplen", () => {
   const row: ListingRuleRow = {
     kind: "room",
+    rental_type: "seasonal",
     rental_term: "fixed",
     available_from: "2027-09-01",
     move_in_date: null,
     available_until: "2027-09-20",
-    min_stay_months: 1,
+    min_stay_days: 30,
     publisher_type: null,
     publisher_role: null,
     sublet_consent_at: null,
     seasonal_cause: null,
   };
   it("dice todo lo que hay que corregir antes de reactivarlo", () => {
-    expect(listingRuleIssues(row)).toEqual([SHORT_STAY_MESSAGE, MIN_STAY_MESSAGE, PUBLISHER_TYPE_MESSAGE, PUBLISHER_ROLE_MESSAGE, NO_CAUSE_MESSAGE]);
+    expect(listingRuleIssues(row)).toEqual([PUBLISHER_TYPE_MESSAGE, PUBLISHER_ROLE_MESSAGE, NO_CAUSE_MESSAGE, SHORT_STAY_MESSAGE, MIN_STAY_MESSAGE]);
+    expect(listingRuleIssues({ ...row, rental_type: null, available_until: "2028-01-01", min_stay_days: 60 })).toEqual([
+      RENTAL_TYPE_MESSAGE,
+      PUBLISHER_TYPE_MESSAGE,
+      PUBLISHER_ROLE_MESSAGE,
+    ]);
     expect(
-      listingRuleIssues({ ...row, rental_term: "indefinite", available_until: null, min_stay_months: 3, publisher_type: "individual", publisher_role: "owner" }),
+      listingRuleIssues({ ...row, rental_type: "habitual", rental_term: "indefinite", available_until: null, min_stay_days: 90, publisher_type: "individual", publisher_role: "owner" }),
     ).toEqual([]);
+  });
+
+  it("plazo de 15 días para los publicados anteriores a las normas: cuenta atrás y, después, oculto", () => {
+    const now = new Date("2026-12-03T10:00:00Z");
+    expect(rulesDeadlineState(null, now)).toBeNull();
+    expect(rulesDeadlineState("2026-12-18T10:00:00Z", now)).toEqual({ hidden: false, daysLeft: 15 });
+    expect(rulesDeadlineState("2026-12-03T12:00:00Z", now)).toEqual({ hidden: false, daysLeft: 1 });
+    expect(rulesDeadlineState("2026-12-03T09:00:00Z", now)).toEqual({ hidden: true });
+    expect(daysLeftText(15)).toBe("Quedan 15 días");
+    expect(daysLeftText(1)).toBe("Queda 1 día");
   });
 });
 

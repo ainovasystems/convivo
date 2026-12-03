@@ -228,6 +228,7 @@ describe("integración: anuncios", () => {
     availableFrom: "2026-12-01",
     publisherType: "individual",
     publisherRole: "owner",
+    rentalType: "habitual",
   });
 
   it("el esquema marca título, descripción, zonas y barrio", () => {
