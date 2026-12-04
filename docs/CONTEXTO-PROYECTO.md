@@ -58,12 +58,22 @@ Lista numerada completa en `DECISIONES.md`. Las que más condicionan lo que se p
 
 ## 6. Modelo de negocio (sin decidir)
 
-Se decide **después del piloto**. Al principio, todo gratis. Ideas sobre la mesa:
+Sin cerrar; los importes se fijan **después del piloto** y de hablar con unos 10 propietarios de Lugo. En el piloto **Hommie no cobra ni mueve dinero**: la app no tiene ningún mecanismo de cobro.
 
-- contrato, inventario y firma de pago más adelante (por ejemplo, firma avanzada);
-- anuncios destacados;
-- herramientas para pequeños caseros e inmobiliarias;
-- cobro de rentas o fianzas con un socio regulado (Fase B de pagos).
+**Dirección recomendada:**
+- **Comisión que paga solo el propietario** al firmar el contrato en la app, muy por debajo de una inmobiliaria (una mensualidad más IVA, o entre el 8 y el 12 % de la renta anual), sin cuota recurrente.
+- **Habitaciones que ofrece un inquilino** que busca compañero (realquiler): gratis.
+- **Fase B, después del piloto:** el primer mes de renta lo cobra un socio de pagos regulado (Stripe Connect, Mangopay, Adyen o GoCardless); Hommie no toca los fondos.
+- **Más adelante:** anuncios destacados, firma avanzada de pago, herramientas para pequeños caseros e inmobiliarias.
+
+**Sin decidir (llevar a las conversaciones con propietarios):** quién paga en habitaciones, si pisos y habitaciones llevan la misma comisión, cuota fija o porcentaje del primer alquiler, y si el contrato es gratis durante el piloto.
+
+**Ideas aparcadas del modelo (diciembre de 2026, sin decidir):**
+- **Contrato por persona:** un contrato por habitación entre propietario e inquilino es el caso ideal y encaja con la app (dos partes). Un contrato único con varios inquilinos (solidario, con anexo cuando entra o sale alguien) exige reformar firma, DNI, fianza y liquidación; aparcado.
+- **«Proponer sustituto»:** cuando un inquilino se va, propone a alguien de la plataforma, el propietario aprueba y se genera un contrato nuevo. Sustituiría gran parte del realquiler y mantiene la comisión en el propietario.
+- **Límite de habitaciones por cuenta** como «inquilino que realquila» (por ejemplo, 3), y historial previo como inquilino para el tramo gratuito.
+- **Estancias retroactivas:** decidir si cuentan en la reputación visible cuando haya tráfico real.
+- **Auditoría externa del modelo** (fugas y puntos ciegos), pendiente de encargar.
 
 **Límites ya conocidos:** el RDL 29/2026 prohíbe exigir al inquilino un seguro de impago y el art. 20 LAU pone los gastos de gestión y formalización a cargo del casero, así que **cobrar al inquilino por el contrato y ofrecer seguro de impago quedan en duda** hasta las preguntas 12, 14 y 15 al abogado.
 

@@ -181,6 +181,14 @@ Se mantienen los números; las superadas están en el historial. **Lo más urgen
 - Tarea de purga automática de los plazos de conservación.
 - Nombres internos «convivo» (repositorio, `package.json`, variables de sesión, `@convivo.test`, dominio de prueba): renombrar solo con motivo.
 
+**Modelo de negocio** (diciembre de 2026, sin decidir; detalle en `CONTEXTO-PROYECTO.md` §6)
+
+- **Contrato por persona:** un contrato por habitación entre propietario e inquilino es el caso ideal y encaja con la app (dos partes). Un contrato único con varios inquilinos (solidario, con anexo cuando entra o sale alguien) exige reformar firma, DNI, fianza y liquidación; aparcado.
+- **«Proponer sustituto»:** cuando un inquilino se va, propone a alguien de la plataforma, el propietario aprueba y se genera un contrato nuevo. Sustituiría gran parte del realquiler y mantiene la comisión en el propietario.
+- **Límite de habitaciones por cuenta** como «inquilino que realquila» (por ejemplo, 3), y historial previo como inquilino para el tramo gratuito.
+- **Estancias retroactivas:** decidir si cuentan en la reputación visible cuando haya tráfico real.
+- **Auditoría externa del modelo** (fugas y puntos ciegos), pendiente de encargar.
+
 **Más adelante**
 
 - **Fase B de pagos** con socio regulado (cobro de rentas o fianzas; el seguro de impago, en duda por el RDL). Antes, preguntas 12, 14 y 15.
