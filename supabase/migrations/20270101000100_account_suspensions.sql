@@ -197,7 +197,7 @@ alter table public.notifications
     'deposit_keys_reminder', 'deposit_keys_unconfirmed_due',
     'settlement_sent', 'settlement_answered', 'settlement_reopened', 'settlement_to_confirm', 'settlement_locked',
     'stay_to_close', 'review_hidden', 'review_restored', 'listing_hidden',
-    'account_suspended', 'account_restored', 'counterpart_suspended'
+    'account_suspended', 'account_restored', 'counterpart_suspended', 'listing_paused'
   ));
 
 alter table public.moderation_log drop constraint moderation_log_action;
