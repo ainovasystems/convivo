@@ -375,6 +375,30 @@ export type Database = {
           },
         ];
       };
+      contract_end_notices: {
+        Row: {
+          contract_id: string;
+          sent_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contract_id: string;
+          sent_at?: string;
+        };
+        Update: {
+          contract_id?: string;
+          sent_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_end_notices_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: true;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       contract_fees: {
         Row: {
           amount_cents: number;
@@ -1327,6 +1351,54 @@ export type Database = {
             columns: ["actor_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      move_out_records: {
+        Row: {
+          contract_id: string;
+          document_hash: string;
+          document_text: string;
+          dwelling_state: string;
+          keys_on: string;
+          landlord_signed_at: string | null;
+          landlord_signed_name: string | null;
+          tenant_signed_at: string | null;
+          tenant_signed_name: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contract_id: string;
+          document_hash: string;
+          document_text: string;
+          dwelling_state: string;
+          keys_on: string;
+          landlord_signed_at?: string | null;
+          landlord_signed_name?: string | null;
+          tenant_signed_at?: string | null;
+          tenant_signed_name?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          contract_id?: string;
+          document_hash?: string;
+          document_text?: string;
+          dwelling_state?: string;
+          keys_on?: string;
+          landlord_signed_at?: string | null;
+          landlord_signed_name?: string | null;
+          tenant_signed_at?: string | null;
+          tenant_signed_name?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "move_out_records_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: true;
+            referencedRelation: "contracts";
             referencedColumns: ["id"];
           },
         ];
@@ -2374,6 +2446,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      contract_end_notices_run: { Args: Record<PropertyKey, never>; Returns: number };
       contract_fee_preview: {
         Args: { p_contract_id: string };
         Returns: {
@@ -2730,6 +2803,10 @@ export type Database = {
         }[];
       };
       reviews_that_count: { Args: { p_review_ids: string[] }; Returns: string[] };
+      save_move_out: {
+        Args: { p_contract_id: string; p_keys_on: string; p_state: string };
+        Returns: undefined;
+      };
       save_settlement_item: {
         Args: {
           p_amount: number;
@@ -2857,6 +2934,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      sign_move_out: {
+        Args: { p_contract_id: string; p_document_hash: string; p_full_name: string };
+        Returns: undefined;
       };
       signature_code_required: { Args: Record<PropertyKey, never>; Returns: boolean };
       submit_legal_notice: {

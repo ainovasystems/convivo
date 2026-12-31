@@ -82,6 +82,9 @@ async function runReviewWindows(request: NextRequest) {
 
   const deposits = await runDepositTimers(site);
 
+  const { error: endingError } = await admin.rpc("contract_end_notices_run");
+  if (endingError) throw new Error(`contract_end_notices_run: ${endingError.message}`);
+
   const { data: purged, error: purgeError } = await admin.rpc("contracts_purge_run");
   if (purgeError) throw new Error(`contracts_purge_run: ${purgeError.message}`);
 

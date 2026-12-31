@@ -81,6 +81,7 @@ test.describe("contrato firmado en Hommie", () => {
 
   test("el casero lo prepara, firman los dos y la estancia queda confirmada", async ({ browser }, info) => {
     test.skip(info.project.name === "movil", "Un navegador basta para el circuito completo.");
+    test.slow();
     const suffix = Math.random().toString(36).slice(2, 7);
     const guestName = `Lara ${suffix}`;
     const guestLegal = `Lara ${suffix} Pérez Gómez`;
@@ -205,6 +206,21 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(host.getByText("Firmado por las dos partes.")).toBeVisible();
     await expect(host.getByRole("button", { name: /Descargar o imprimir/ })).toBeVisible();
     await expect.poll(mailpitSubjects).toContainEqual(expect.stringContaining("Contrato firmado"));
+
+    // Acta de salida: la redacta el casero y la firman los dos.
+    await host.goto(`${contractUrl}/acta`);
+    // El contrato empieza en unas semanas: la salida, después.
+    await host.getByLabel("Fecha de entrega de las llaves").fill(new Date(Date.now() + 45 * 86_400_000).toISOString().slice(0, 10));
+    await host.getByLabel("Estado de la vivienda").fill("Habitación y zonas comunes sin daños salvo el desgaste normal.");
+    await host.getByRole("button", { name: "Guardar el acta" }).click();
+    await host.getByLabel("Para firmar, escribe tu nombre completo").fill("Diego Fernández Castro");
+    await host.getByRole("button", { name: "Firmar el acta" }).click();
+    await expect(host.getByText("Ya has firmado. Falta que firme la otra parte.")).toBeVisible();
+    await guest.goto(`${contractUrl}/acta`);
+    await guest.getByLabel("Para firmar, escribe tu nombre completo").fill(guestLegal);
+    await guest.getByRole("button", { name: "Firmar el acta" }).click();
+    await expect(guest.getByRole("button", { name: /Descargar o imprimir/ })).toBeVisible();
+    await host.goto(contractUrl);
 
     // Resguardo de la fianza con una foto del iPhone (HEIC): se convierte sola al anotarlo.
     await host.getByLabel("Fecha del depósito").fill(new Date().toISOString().slice(0, 10));

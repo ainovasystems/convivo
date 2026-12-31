@@ -172,6 +172,9 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
                     </li>
                   ))}
                 </ul>
+                <Link href={`/contratos/${c.id}/acta`} className="inline-block font-semibold text-brand underline">
+                  Acta de salida
+                </Link>
               </section>
             ) : null}
             {isLandlord && (c.status === "signed" || c.status === "sent") ? (
