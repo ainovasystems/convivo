@@ -115,6 +115,11 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(host.getByLabel("Renta (€/mes)")).toHaveValue("330");
     await host.getByLabel(/Tu nombre y apellidos/).fill("Diego Fernández Castro");
     await host.getByLabel(/Nombre y apellidos de la parte arrendataria/).fill(guestLegal);
+    // Auditoría legal: certificado energético y, en zona tensionada, última renta e índice.
+    await host.getByLabel("Consumo de energía").selectOption("E");
+    await host.getByLabel("Emisiones").selectOption("D");
+    await host.getByLabel(/Renta anterior/).fill("320");
+    await host.getByLabel("Índice de referencia de precios").fill("Entre 280 y 340 euros al mes");
     const preview = host.getByRole("region", { name: "Vista previa" });
     await expect(preview.getByText(guestLegal).first()).toBeVisible();
 
@@ -364,6 +369,8 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(host.getByLabel("Elegir el documento")).toHaveCount(0);
     await host.getByLabel(/Tu nombre y apellidos/).fill("Ana Varela Souto");
     await host.getByLabel(/Nombre y apellidos de la parte arrendataria/).fill(`${guestName} Rey Pena`);
+    await host.getByLabel("Consumo de energía").selectOption("E");
+    await host.getByLabel("Emisiones").selectOption("D");
     await host.getByLabel("DNI o NIE").fill("Y1234567X");
     await host.getByLabel("Domicilio a efectos de notificaciones").fill("Rúa Nova 10, 2º, 27001 Lugo");
     await host.getByRole("button", { name: "Guardar borrador" }).click();
@@ -477,6 +484,10 @@ test.describe("contrato firmado en Hommie", () => {
     await host.getByLabel("DNI o NIE").fill("87654321X");
     await host.getByLabel("Domicilio a efectos de notificaciones").fill("Praza Maior 2, 1º, 27001 Lugo");
     const kind = host.getByLabel("Tipo de contrato");
+    await host.getByLabel("Consumo de energía").selectOption("exempt");
+    await host.getByLabel("Emisiones").selectOption("exempt");
+    await host.getByLabel(/Renta anterior/).fill("0");
+    await host.getByLabel("Índice de referencia de precios").fill("Entre 280 y 340 euros al mes");
     await kind.selectOption({ label: "Vivienda habitual" });
     await expect(host.getByRole("region", { name: "Vista previa" }).getByText(`Saul ${suffix} Vila Rey`).first()).toBeVisible();
     await host.getByRole("button", { name: "Enviar para firmar" }).click();

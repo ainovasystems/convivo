@@ -27,6 +27,8 @@ const base = contractTermsSchema.parse({
   payment_day: 5,
   start_date: "2027-09-01",
   end_date: "2028-06-30",
+  energy_consumption: "E",
+  energy_emissions: "D",
 });
 const landlord = { id_number: "12345678Z", address: "Rúa Nova 3, 1º, 27001 Lugo", email: "ana@example.com" };
 const tenant = { id_number: "X1234567L", address: "Calle Mayor 5, 3º A, 28013 Madrid", email: "bruno@example.com" };
@@ -83,8 +85,8 @@ describe("plantillas de contrato (RDL 29/2026)", () => {
     // «Otra»: lleva el detalle, en pocas palabras.
     const other = contractToText(renderContract("flat_seasonal", { ...seasonal, seasonal_cause: "other", seasonal_reason: "traslado por oposiciones" }, meta));
     expect(other).toContain("Causa: otra (traslado por oposiciones) en Lugo;");
-    // Un habitual no lleva anexo.
-    expect(contractToText(renderContract("flat_habitual", base, meta))).not.toMatch(/ANEXO I/);
+    // Un habitual no lleva anexo de causa.
+    expect(contractToText(renderContract("flat_habitual", base, meta))).not.toContain("CAUSA DEL ARRENDAMIENTO");
   });
 
   it("recomienda el burofax para lo importante (no renovar, desistir o reclamar)", () => {
@@ -247,5 +249,48 @@ describe("condiciones", () => {
     expect(suggestedKind("flat", "fixed", "seasonal")).toBe("flat_seasonal");
     expect(currentKind("room", "room")).toBe("room_habitual");
     expect(currentKind("flat_seasonal", "flat")).toBe("flat_seasonal");
+  });
+});
+
+describe("auditoría legal: cláusulas del contrato", () => {
+  const render = (kind: (typeof CONTRACT_KINDS)[number], terms: typeof base) => contractToText(renderContract(kind, terms, meta));
+
+  it("temporal: las pequeñas reparaciones son del casero y el inquilino puede desistir al mes con 10 días", () => {
+    const s = render("flat_seasonal", seasonal);
+    expect(s).toContain("las pequeñas reparaciones que exija el desgaste por el uso ordinario (artículo 21 bis");
+    expect(s).not.toContain("se hará cargo de las pequeñas reparaciones");
+    expect(s).toContain("al menos un mes desde su formalización, avisando con una antelación mínima de diez días");
+    expect(render("flat_habitual", base)).toContain("se hará cargo de las pequeñas reparaciones");
+  });
+
+  it("habitual: cinco años, siete si alquila una sociedad identificada con su NIF, y con la fecha pactada", () => {
+    expect(render("flat_habitual", base)).toContain("se pacta hasta el 30 de junio de 2028");
+    expect(render("flat_habitual", base)).toContain("duración mínima de cinco años");
+    const company = contractTermsSchema.parse({ ...base, landlord_name: "Pisos Lugo, S.L.", landlord_is_company: true, company_tax_id: "B12345674", company_representative: "Ana Casera López" });
+    const s = render("flat_habitual", company);
+    expect(s).toContain("duración mínima de siete años");
+    expect(s).toContain("Pisos Lugo, S.L., con NIF B12345674, representada por Ana Casera López, con DNI/NIE 12345678Z");
+    expect(contractKindErrors("flat_habitual", company)).toEqual({});
+    expect(contractKindErrors("flat_habitual", { ...company, company_tax_id: "B12345678" })).toHaveProperty("company_tax_id");
+  });
+
+  it("certificado energético: obligatorio para enviar y va como anexo", () => {
+    const sin = { ...base, energy_consumption: "" as const, energy_emissions: "" as const };
+    expect(contractKindErrors("flat_habitual", sin)).toHaveProperty("energy_consumption");
+    expect(hasPendingGaps(render("flat_habitual", sin))).toBe(true);
+    expect(render("flat_habitual", base)).toContain("ANEXO I. CERTIFICADO DE EFICIENCIA ENERGÉTICA");
+    expect(render("flat_seasonal", seasonal)).toContain("ANEXO II. CERTIFICADO DE EFICIENCIA ENERGÉTICA");
+  });
+
+  it("zona tensionada: última renta e índice de referencia", () => {
+    expect(contractKindErrors("flat_habitual", base, true)).toMatchObject({ previous_rent: expect.any(String), reference_index: expect.any(String) });
+    const t = contractTermsSchema.parse({ ...base, previous_rent: "300", reference_index: "Entre 280 y 340 €" });
+    expect(contractKindErrors("flat_habitual", t, true)).toEqual({});
+    expect(render("flat_habitual", t)).toMatch(/Última renta[^\n]*300\s€ al mes/);
+    expect(render("flat_habitual", contractTermsSchema.parse({ ...base, previous_rent: "0", reference_index: "x" }))).toContain("no ha estado alquilada como vivienda en los últimos cinco años");
+  });
+
+  it("habitación: menciona el depósito de la fianza", () => {
+    expect(render("room_habitual", base)).toContain("Instituto Galego da Vivenda e Solo");
   });
 });

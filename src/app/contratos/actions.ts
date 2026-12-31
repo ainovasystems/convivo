@@ -18,6 +18,7 @@ import {
   TEMPLATE_VERSION,
   type ContractKind,
 } from "@/lib/contracts/schema";
+import { isTensionedZone } from "@/lib/listings/tensioned-zones";
 import { buildDraftFromInterest, getContract, getCoTenants, getContractParties } from "@/lib/contracts/queries";
 import { contractToText, hasPendingGaps, renderContract } from "@/lib/contracts/templates";
 import { requestTimestamp, signedContractHash } from "@/lib/contracts/timestamp";
@@ -151,7 +152,7 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
 
   const kind = contract.kind as ContractKind;
   const terms = contractTermsSchema.parse(contract.terms);
-  const kindErrors = contractKindErrors(kind, terms);
+  const kindErrors = contractKindErrors(kind, terms, isTensionedZone(contract.listing?.city));
   if (Object.keys(kindErrors).length) return { ok: false, errors: kindErrors, message: "Faltan datos para este tipo de contrato." };
 
   const parties = await getContractParties(id);

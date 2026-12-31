@@ -75,6 +75,27 @@ function partyLine(role: string, name: string, p: PartyDetails | null, userId: s
   );
 }
 
+/** Arrendador sociedad: razón social, NIF y quién firma por ella (con sus datos). */
+function companyLine(t: ContractTerms, p: PartyDetails | null, userId: string) {
+  const representative = t.company_representative || PENDING("quién firma por la sociedad");
+  return (
+    `como PARTE ARRENDADORA, ${t.landlord_name}, con NIF ${t.company_tax_id.toUpperCase() || PENDING("el NIF de la sociedad")}, representada por ` +
+    partyLine("", representative, p, userId).replace(/^, /, "")
+  );
+}
+
+function energyParagraph(t: ContractTerms): string {
+  const label = (v: string) => (v === "exempt" ? "exenta" : v);
+  if (t.energy_consumption === "exempt" || t.energy_emissions === "exempt") {
+    return "La parte arrendadora declara que la vivienda está exenta de certificado de eficiencia energética conforme al Real Decreto 390/2021.";
+  }
+  return (
+    `Calificación de consumo de energía: ${t.energy_consumption ? label(t.energy_consumption) : PENDING("la calificación de consumo")}. ` +
+    `Calificación de emisiones: ${t.energy_emissions ? label(t.energy_emissions) : PENDING("la calificación de emisiones")}. ` +
+    "La parte arrendadora entrega a la parte arrendataria copia del certificado de eficiencia energética y de sus recomendaciones de uso, que se unen a este contrato como anexo."
+  );
+}
+
 export function renderContract(kind: ContractKind, t: ContractTerms, meta: ContractMeta): ContractDocument {
   const place = meta.city ?? "la localidad de la vivienda";
   const isRoom = isRoomKind(kind);
@@ -83,6 +104,8 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
   const object = isRoom
     ? `una habitación${t.room_description ? ` (${t.room_description})` : ""} de la vivienda situada en ${t.address}, con derecho al uso compartido de las zonas comunes (cocina, salón, baño y demás espacios comunes)`
     : `la vivienda situada en ${t.address}`;
+
+  const minimumYears = t.landlord_is_company ? "siete" : "cinco";
 
   const clauses: ContractSection[] = [];
   clauses.push({
@@ -104,11 +127,14 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
     paragraphs: seasonal
       ? [
           `El contrato empieza el ${longDate(t.start_date)} y termina el ${t.end_date ? longDate(t.end_date) : PENDING("la fecha de fin")}, sin prórroga automática.`,
-          "Al terminar, la parte arrendataria dejará la vivienda libre y en el mismo estado en que la recibió.",
+          "La parte arrendataria podrá desistir del contrato una vez transcurrido al menos un mes desde su formalización, avisando con una antelación mínima de diez días, sin que ello genere indemnización a favor de la parte arrendadora (artículo 11 de la Ley de Arrendamientos Urbanos).",
+          "Al terminar, la parte arrendataria dejará la vivienda libre y en el mismo estado en que la recibió, salvo el desgaste por el uso ordinario.",
         ]
       : [
-          `El contrato empieza el ${longDate(t.start_date)} y tiene una duración de un año.`,
-          "Llegado el vencimiento, se prorrogará obligatoriamente por plazos anuales hasta que el arrendamiento alcance una duración mínima de cinco años, salvo que la parte arrendataria manifieste con al menos treinta días de antelación su voluntad de no renovarlo, en los términos del artículo 9 de la Ley de Arrendamientos Urbanos.",
+          t.end_date
+            ? `El contrato empieza el ${longDate(t.start_date)} y se pacta hasta el ${longDate(t.end_date)}.`
+            : `El contrato empieza el ${longDate(t.start_date)} y tiene una duración de un año.`,
+          `Si la duración pactada es inferior a ${minimumYears} años, llegado el vencimiento el contrato se prorrogará obligatoriamente por plazos anuales hasta que el arrendamiento alcance una duración mínima de ${minimumYears} años, salvo que la parte arrendataria manifieste con al menos treinta días de antelación su voluntad de no renovarlo, en los términos del artículo 9 de la Ley de Arrendamientos Urbanos${t.landlord_is_company ? " (la parte arrendadora es una persona jurídica)" : ""}.`,
           "La parte arrendataria podrá desistir del contrato una vez transcurridos al menos seis meses, avisando con una antelación mínima de treinta días (artículo 11 de la Ley de Arrendamientos Urbanos).",
         ],
   });
@@ -119,6 +145,15 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
       seasonal
         ? "La renta no se actualizará durante la vigencia del contrato, salvo acuerdo por escrito entre las partes."
         : "La renta solo podrá actualizarse en los términos y con los límites que establezcan la Ley de Arrendamientos Urbanos y la normativa vigente en cada momento.",
+      ...(t.previous_rent !== null || t.reference_index
+        ? [
+            "La vivienda se encuentra en una zona de mercado residencial tensionado, y la parte arrendadora informa de lo siguiente.",
+            t.previous_rent === 0
+              ? "La vivienda no ha estado alquilada como vivienda en los últimos cinco años."
+              : `Última renta de un contrato de arrendamiento de vivienda vigente en los últimos cinco años: ${t.previous_rent !== null ? `${euros(t.previous_rent)} al mes` : PENDING("la última renta")}.`,
+            `Índice de referencia de precios de alquiler aplicable a la vivienda: ${t.reference_index || PENDING("el índice de referencia")}.`,
+          ]
+        : []),
     ],
   });
   clauses.push({
@@ -133,7 +168,7 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
   clauses.push({
     heading: "Fianza",
     paragraphs: [
-      `A la firma, la parte arrendataria entrega ${euros(t.monthly_rent)} en concepto de fianza, equivalente a una mensualidad de renta (artículo 36 de la Ley de Arrendamientos Urbanos).${isRoom ? "" : " La parte arrendadora depositará la fianza en el organismo que corresponda de su comunidad autónoma, conforme a su normativa."} Se devolverá al terminar el contrato, en el plazo de un mes desde la entrega de llaves, descontando, en su caso, los daños causados o las cantidades pendientes de pago, debidamente justificados.`,
+      `A la firma, la parte arrendataria entrega ${euros(t.monthly_rent)} en concepto de fianza, equivalente a una mensualidad de renta (artículo 36 de la Ley de Arrendamientos Urbanos).${isRoom ? " La parte arrendadora hará el depósito de la fianza que exija la normativa de su comunidad autónoma ante el organismo competente (en Galicia, el Instituto Galego da Vivenda e Solo)." : " La parte arrendadora depositará la fianza en el organismo que corresponda de su comunidad autónoma, conforme a su normativa."} Se devolverá al terminar el contrato, en el plazo de un mes desde la entrega de llaves, descontando, en su caso, los daños causados o las cantidades pendientes de pago, debidamente justificados.`,
     ],
   });
   if (t.additional_guarantee > 0) {
@@ -147,7 +182,14 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
   clauses.push({
     heading: "Conservación y uso",
     paragraphs: [
-      "La parte arrendataria cuidará la vivienda con diligencia y se hará cargo de las pequeñas reparaciones que exija el desgaste por el uso ordinario. Las reparaciones necesarias para conservar la vivienda en condiciones de habitabilidad corresponden a la parte arrendadora.",
+      ...(seasonal
+        ? [
+            "La parte arrendataria cuidará la vivienda con diligencia. Corresponden a la parte arrendadora la conservación de la vivienda en condiciones de habitabilidad y las pequeñas reparaciones que exija el desgaste por el uso ordinario (artículo 21 bis de la Ley de Arrendamientos Urbanos).",
+            "La parte arrendataria avisará de cualquier avería cuanto antes. La parte arrendadora responderá en un máximo de cinco días hábiles; si no lo hace, la parte arrendataria podrá hacer las reparaciones necesarias y reclamar su importe o, previa justificación, descontarlo de la renta del mes siguiente.",
+          ]
+        : [
+            "La parte arrendataria cuidará la vivienda con diligencia y se hará cargo de las pequeñas reparaciones que exija el desgaste por el uso ordinario. Las reparaciones necesarias para conservar la vivienda en condiciones de habitabilidad corresponden a la parte arrendadora.",
+          ]),
       "La parte arrendataria no podrá realizar obras sin el consentimiento por escrito de la parte arrendadora, ni subarrendar o ceder el contrato sin su consentimiento por escrito.",
       "La parte arrendadora solo podrá acceder a la vivienda o a la habitación con el consentimiento de la parte arrendataria, salvo urgencia justificada.",
     ],
@@ -191,7 +233,7 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
       heading: "Reunidos",
       paragraphs: [
         `En ${place}, en la fecha de la última firma electrónica que figura al final de este documento.`,
-        `De una parte, ${partyLine("como PARTE ARRENDADORA", t.landlord_name, meta.landlord, meta.landlordId)}`,
+        `De una parte, ${t.landlord_is_company ? companyLine(t, meta.landlord, meta.landlordId) : partyLine("como PARTE ARRENDADORA", t.landlord_name, meta.landlord, meta.landlordId)}`,
         `De otra parte, ${partyLine("como PARTE ARRENDATARIA", t.tenant_name, meta.tenant, meta.tenantId)}`,
         ...coTenants.map((k) => `Y ${partyLine("también como PARTE ARRENDATARIA", k.fullName ?? PENDING("el nombre del otro inquilino"), k.details, k.userId)}`),
         "Ambas partes se reconocen capacidad legal suficiente para celebrar este contrato y declaran que los datos que constan en él son ciertos.",
@@ -214,6 +256,7 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
           },
         ]
       : []),
+    { heading: `Anexo ${seasonal ? "II" : "I"}. Certificado de eficiencia energética`, paragraphs: [energyParagraph(t)] },
   ];
 
   const title = `CONTRATO DE ARRENDAMIENTO DE ${isRoom ? "HABITACIÓN COMO " : ""}VIVIENDA ${seasonal ? "TEMPORAL" : "HABITUAL"}`;

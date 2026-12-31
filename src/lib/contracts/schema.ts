@@ -40,7 +40,7 @@ export function currentKind(kind: string, listingKind: "room" | "flat"): Contrac
 }
 
 /** Cambia la versión cada vez que cambie el texto de las plantillas. */
-export const TEMPLATE_VERSION = "2026-12-borrador-7";
+export const TEMPLATE_VERSION = "2026-12-borrador-8";
 /** Fecha de la última revisión de cada plantilla (se muestra en el editor y en el texto). */
 export const TEMPLATE_REVIEWED_ON: Record<ContractKind, string> = {
   flat_habitual: "2026-12-31",
@@ -89,6 +89,34 @@ export const FORBIDDEN_CLAUSE_MESSAGES = {
 /** Pista junto a las cláusulas libres: el filtro no da el contrato por bueno. */
 export const FREE_CLAUSE_HINT =
   "Hommie avisa de algunas cláusulas no permitidas, pero no revisa el contrato: que no salga ningún aviso no significa que sea legal.";
+
+/** Certificado de eficiencia energética (RD 390/2021): letra, o exenta. */
+export const ENERGY_RATINGS = ["A", "B", "C", "D", "E", "F", "G", "exempt"] as const;
+export const ENERGY_RATING_LABELS: Record<(typeof ENERGY_RATINGS)[number], string> = {
+  A: "A",
+  B: "B",
+  C: "C",
+  D: "D",
+  E: "E",
+  F: "F",
+  G: "G",
+  exempt: "La vivienda está exenta",
+};
+
+/** NIF de una sociedad (letra, 7 cifras y control), con el control comprobado. */
+export function isValidCompanyTaxId(value: string): boolean {
+  const m = /^([ABCDEFGHJNPQRSUVW])(\d{7})([0-9A-J])$/.exec(value.replace(/[\s-]/g, "").toUpperCase());
+  if (!m) return false;
+  const sum = [...m[2]!].reduce((acc, ch, i) => {
+    const n = Number(ch) * (i % 2 === 0 ? 2 : 1);
+    return acc + (n > 9 ? n - 9 : n);
+  }, 0);
+  const control = (10 - (sum % 10)) % 10;
+  return m[3] === String(control) || m[3] === "JABCDEFGHI"[control];
+}
+
+const optionalChoice = <T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess((v) => (v === undefined || v === null ? "" : v), z.enum(values).or(z.literal("")));
 
 const name = z.string().trim().min(5, { error: "Escribe el nombre y los apellidos" }).max(120);
 const isoDate = z.iso.date({ error: "Fecha no válida" });
@@ -140,6 +168,18 @@ export const contractTermsSchema = z
     furnished: z.boolean().default(true),
     seasonal_cause: z.preprocess((v) => (v === undefined || v === null ? "" : v), z.enum(SEASONAL_CAUSES).or(z.literal(""))),
     seasonal_reason: z.string().trim().max(300).default(""),
+    /** Arrendador persona jurídica: la prórroga obligatoria llega a siete años (art. 9.1 LAU). */
+    landlord_is_company: z.boolean().default(false),
+    company_tax_id: z.string().trim().max(20).default(""),
+    company_representative: z.string().trim().max(120).default(""),
+    energy_consumption: optionalChoice(ENERGY_RATINGS),
+    energy_emissions: optionalChoice(ENERGY_RATINGS),
+    /** Zona tensionada: última renta de la vivienda (0 = no se alquiló en los últimos cinco años). */
+    previous_rent: z.preprocess(
+      (v) => (v === "" || v === undefined || v === null ? null : v),
+      money("Última renta", 0).nullable(),
+    ),
+    reference_index: z.string().trim().max(200).default(""),
     house_rules: freeText(2000),
     extra_clauses: freeText(3000),
   })
@@ -171,9 +211,22 @@ export function guaranteeMax(kind: string, monthlyRent: number): number {
   return monthlyRent * GUARANTEE_MAX_MONTHS[regimeOf(kind)];
 }
 
-/** Lo que exige cada tipo además del esquema común. Con algún error, no se puede enviar. */
-export function contractKindErrors(kind: string, t: ContractTerms): Record<string, string> {
+/**
+ * Lo que exige cada tipo además del esquema común. Con algún error, no se puede
+ * enviar. `tensioned`: la vivienda está en una zona tensionada conocida.
+ */
+export function contractKindErrors(kind: string, t: ContractTerms, tensioned = false): Record<string, string> {
   const e: Record<string, string> = {};
+  if (t.landlord_is_company) {
+    if (!isValidCompanyTaxId(t.company_tax_id)) e.company_tax_id = "Escribe el NIF de la sociedad (letra, 7 cifras y control)";
+    if (t.company_representative.length < 5) e.company_representative = "Escribe quién firma por la sociedad";
+  }
+  if (!t.energy_consumption) e.energy_consumption = "Elige la calificación de consumo del certificado energético";
+  if (!t.energy_emissions) e.energy_emissions = "Elige la calificación de emisiones del certificado energético";
+  if (tensioned) {
+    if (t.previous_rent === null) e.previous_rent = "Escribe la última renta (0 si no se ha alquilado en los últimos cinco años)";
+    if (!t.reference_index) e.reference_index = "Escribe el índice de referencia de precios de la vivienda";
+  }
   const max = guaranteeMax(kind, t.monthly_rent);
   if (t.additional_guarantee > max) {
     e.additional_guarantee = isSeasonalKind(kind)

@@ -154,6 +154,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
         <ContractEditor
           contractId={c.id}
           listingKind={c.kind.startsWith("room") ? "room" : "flat"}
+          province={c.listing?.province ?? null}
           initialKind={c.kind}
           initialTerms={terms}
           meta={{ city: c.listing?.city ?? null, landlordId: c.landlord_id, tenantId: c.tenant_id, coTenants }}

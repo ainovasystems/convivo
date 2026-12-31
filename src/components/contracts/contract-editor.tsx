@@ -13,6 +13,8 @@ import { PARTY_DETAILS_HINT, partyDetailsSchema, type PartyDetails } from "@/lib
 import {
   CAUSE_PROOF_LABEL,
   CAUSE_PROOF_MESSAGE,
+  ENERGY_RATINGS,
+  ENERGY_RATING_LABELS,
   FREE_CLAUSE_HINT,
   GUARANTEE_MAX_MONTHS,
   NO_CAUSE_MESSAGE,
@@ -32,6 +34,7 @@ import {
 import { contractToText, hasPendingGaps, longDate, renderContract, type ContractMeta } from "@/lib/contracts/templates";
 import { formatMoney } from "@/lib/money";
 import { fieldErrors } from "@/lib/validation/profile";
+import { hasTensionedAreas, isTensionedZone } from "@/lib/listings/tensioned-zones";
 import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
 import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
 
@@ -42,6 +45,7 @@ const asString = (v: unknown) => (v === null || v === undefined ? "" : String(v)
 export function ContractEditor({
   contractId,
   listingKind,
+  province,
   initialKind,
   initialTerms,
   meta,
@@ -52,6 +56,7 @@ export function ContractEditor({
 }: {
   contractId: string;
   listingKind: "room" | "flat";
+  province: string | null;
   initialKind: string;
   initialTerms: Record<string, unknown>;
   meta: Pick<ContractMeta, "city" | "landlordId" | "tenantId" | "coTenants">;
@@ -84,7 +89,16 @@ export function ContractEditor({
     seasonal_reason: asString(initialTerms.seasonal_reason),
     house_rules: asString(initialTerms.house_rules),
     extra_clauses: asString(initialTerms.extra_clauses),
+    landlord_is_company: Boolean(initialTerms.landlord_is_company),
+    company_tax_id: asString(initialTerms.company_tax_id),
+    company_representative: asString(initialTerms.company_representative),
+    energy_consumption: asString(initialTerms.energy_consumption),
+    energy_emissions: asString(initialTerms.energy_emissions),
+    previous_rent: asString(initialTerms.previous_rent),
+    reference_index: asString(initialTerms.reference_index),
   }));
+  const tensioned = isTensionedZone(meta.city);
+  const tensionedCommunity = hasTensionedAreas(province);
   // Temporal: el casero confirma que ha recibido y comprobado el justificante (no se sube a Hommie).
   const [causeProofChecked, setCauseProofChecked] = useState(false);
   const [result, setResult] = useState<ContractResult | null>(null);
@@ -101,7 +115,7 @@ export function ContractEditor({
           .map(([k, msg]) => [`me_${k}`, msg]),
       );
   const errors: Record<string, string> = {
-    ...(parsed.success ? contractKindErrors(kind, parsed.data) : fieldErrors(parsed.error)),
+    ...(parsed.success ? contractKindErrors(kind, parsed.data, tensioned) : fieldErrors(parsed.error)),
     ...meErrors,
     ...(result?.errors ?? {}),
   };
@@ -122,7 +136,7 @@ export function ContractEditor({
     ...(!tenantDetails ? [`Falta que ${tenantName} complete sus datos (DNI/NIE, domicilio y email) en este contrato. Díselo en la conversación.`] : []),
     ...(seasonal && !causeProofChecked ? [CAUSE_PROOF_MESSAGE] : []),
   ];
-  const canSend = !!preview && !hasPendingGaps(preview) && parsed.success && Object.keys(contractKindErrors(kind, parsed.data)).length === 0 && blockers.length === 0;
+  const canSend = !!preview && !hasPendingGaps(preview) && parsed.success && Object.keys(contractKindErrors(kind, parsed.data, tensioned)).length === 0 && blockers.length === 0;
   // Fechas pasadas (auditoría 4B): se avisa aquí y otra vez al pulsar «Enviar para firmar».
   const lateNotice = pastDatesNotice("contract", pastDates(v.start_date as string, v.end_date as string, today));
 
@@ -159,7 +173,19 @@ export function ContractEditor({
         />
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">Las partes</legend>
-          {text("landlord_name", "Tu nombre y apellidos (parte arrendadora)", { autoComplete: "name", hint: "Tal como figuran en tu documento de identidad." })}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={v.landlord_is_company as boolean} onChange={(e) => set("landlord_is_company", e.target.checked)} className="size-4 accent-[var(--brand)]" />
+            Alquilo como sociedad (empresa)
+          </label>
+          {v.landlord_is_company
+            ? text("landlord_name", "Razón social (parte arrendadora)", { hint: "Tal como figura en el registro. Tendrás que escribirla igual para firmar." })
+            : text("landlord_name", "Tu nombre y apellidos (parte arrendadora)", { autoComplete: "name", hint: "Tal como figuran en tu documento de identidad." })}
+          {v.landlord_is_company ? (
+            <>
+              {text("company_tax_id", "NIF de la sociedad")}
+              {text("company_representative", "Quién firma por la sociedad", { hint: "Nombre y apellidos. Debajo van sus datos." })}
+            </>
+          ) : null}
           <p className="text-sm text-muted">{PARTY_DETAILS_HINT}</p>
           <PartyDetailsFields
             values={me}
@@ -186,6 +212,36 @@ export function ContractEditor({
             Amueblada
           </label>
         </fieldset>
+        <fieldset className="space-y-4">
+          <legend className="text-lg font-semibold">Certificado energético</legend>
+          <p className="text-sm text-muted">Es obligatorio entregarlo al inquilino. Copia aquí las dos letras y dale una copia con sus recomendaciones.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(["energy_consumption", "energy_emissions"] as const).map((key) => (
+              <SelectField
+                key={key}
+                id={key}
+                label={key === "energy_consumption" ? "Consumo de energía" : "Emisiones"}
+                options={ENERGY_RATINGS.map((r) => ({ value: r, label: ENERGY_RATING_LABELS[r] }))}
+                placeholder="Elige la letra"
+                value={v[key] as string}
+                onChange={(e) => set(key, e.target.value)}
+                error={errors[key]}
+              />
+            ))}
+          </div>
+        </fieldset>
+        {tensioned || tensionedCommunity ? (
+          <fieldset className="space-y-4">
+            <legend className="text-lg font-semibold">Zona tensionada</legend>
+            <p className="text-sm text-muted">
+              {tensioned
+                ? "La ley obliga a informar por escrito de estos dos datos."
+                : "Rellénalo solo si tu municipio está declarado zona tensionada."}
+            </p>
+            {text("previous_rent", "Renta anterior (€/mes)", { type: "number", inputMode: "numeric", min: 0, hint: "La del último alquiler como vivienda en los cinco años anteriores. Pon 0 si no hubo ninguno." })}
+            {text("reference_index", "Índice de referencia de precios", { hint: "El valor o el intervalo que da el índice oficial para esta vivienda." })}
+          </fieldset>
+        ) : null}
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">Dinero y fechas</legend>
           <div className="grid gap-4 sm:grid-cols-2">
