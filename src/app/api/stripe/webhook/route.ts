@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { billingConfig, stripeRequest, verifyStripeSignature } from "@/lib/billing/provider";
+import { formatPrice } from "@/lib/billing/queries";
+import { emailUser } from "@/lib/email/notify";
+import { planConfirmationEmail } from "@/lib/email/templates";
+import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +59,9 @@ export async function POST(request: Request) {
         p_payment_ref: session.payment_intent ?? session.id,
       });
       if (error) throw error;
+      const url = `${await getSiteUrl()}/cuenta`;
+      const { data: prices } = await admin.from("billing_prices").select("plan_cents").single();
+      await emailUser(userId.data, () => planConfirmationEmail({ amount: formatPrice(prices?.plan_cents ?? 0), url }));
     }
   }
   return Response.json({ ok: true });

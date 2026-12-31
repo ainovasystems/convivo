@@ -13,6 +13,7 @@ describe("migraciones", () => {
       "admin_users",
       "auth_attempts",
       "billing_cards",
+      "billing_consents",
       "billing_plans",
       "billing_prices",
       "billing_regions",

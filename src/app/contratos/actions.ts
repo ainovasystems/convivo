@@ -7,6 +7,8 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
+import { CONSENT_VERSION } from "@/lib/billing/consent";
+import { formatPrice, getContractFee } from "@/lib/billing/queries";
 import { contractAvailability } from "@/lib/contracts/availability";
 import { partyDetailsSchema } from "@/lib/contracts/parties";
 import {
@@ -24,7 +26,7 @@ import { contractToText, hasPendingGaps, renderContract } from "@/lib/contracts/
 import { requestTimestamp, signedContractHash } from "@/lib/contracts/timestamp";
 import { getMailer } from "@/lib/email/mailer";
 import { emailUser } from "@/lib/email/notify";
-import { contractSignedEmail, contractToSignEmail, signatureCodeEmail } from "@/lib/email/templates";
+import { contractSignedEmail, contractToSignEmail, feeConfirmationEmail, signatureCodeEmail } from "@/lib/email/templates";
 import { getClientIp, getSignalSecret, hashSignal } from "@/lib/signals";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -178,6 +180,17 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
   );
   if (hasPendingGaps(text)) return { ok: false, message: "Faltan datos en el contrato: revisa la vista previa." };
   const supabase = await createClient();
+  // Con tarifa que cobrar, se pide y se guarda el consentimiento antes de enviar.
+  const fee = await getContractFee(id);
+  const charged = fee.preview && ["pending", "review"].includes(fee.preview.status);
+  if (charged) {
+    const accepted = z.object({ feeConsent: z.boolean().optional() }).safeParse(input).data?.feeConsent === true;
+    if (accepted) {
+      const consent = await supabase.rpc("record_contract_consent", { p_contract_id: id, p_version: CONSENT_VERSION });
+      if (consent.error) return { ok: false, message: consent.error.message };
+    }
+    // Sin casilla, la base de datos solo deja enviar si el cobro no está activado en la comunidad.
+  }
   const { error } = await supabase.rpc("send_contract", {
     p_contract_id: id,
     p_document_text: text,
@@ -186,6 +199,11 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
   if (error) return { ok: false, message: error.message };
 
   const url = `${await getSiteUrl()}/contratos/${id}`;
+  if (charged && z.object({ feeConsent: z.literal(true) }).safeParse(input).success) {
+    await emailUser(user.id, () =>
+      feeConfirmationEmail({ name: contract.landlord?.display_name ?? "", amount: formatPrice(fee.preview!.amount_cents), url }),
+    );
+  }
   for (const k of await getCoTenants(id)) {
     await emailUser(k.userId, () =>
       contractToSignEmail({

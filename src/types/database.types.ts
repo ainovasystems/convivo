@@ -136,15 +136,75 @@ export type Database = {
           },
         ];
       };
+      billing_consents: {
+        Row: {
+          accepted_at: string;
+          amount_cents: number;
+          contract_id: string | null;
+          id: string;
+          kind: string;
+          listing_id: string | null;
+          text_version: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          amount_cents: number;
+          contract_id?: string | null;
+          id?: string;
+          kind: string;
+          listing_id?: string | null;
+          text_version: string;
+          user_id: string;
+        };
+        Update: {
+          accepted_at?: string;
+          amount_cents?: number;
+          contract_id?: string | null;
+          id?: string;
+          kind?: string;
+          listing_id?: string | null;
+          text_version?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "billing_consents_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: false;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "billing_consents_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "billing_consents_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       billing_plans: {
         Row: {
           dwelling_key: string;
           ends_at: string;
           id: string;
           listing_id: string | null;
+          paid_cents: number | null;
           payment_ref: string | null;
+          refund_cents: number | null;
+          refunded_at: string | null;
           starts_at: string;
           user_id: string;
+          withdrawn_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -152,18 +212,26 @@ export type Database = {
           ends_at: string;
           id?: string;
           listing_id?: string | null;
+          paid_cents?: number | null;
           payment_ref?: string | null;
+          refund_cents?: number | null;
+          refunded_at?: string | null;
           starts_at?: string;
           user_id: string;
+          withdrawn_at?: string | null;
         };
         Update: {
           dwelling_key?: string;
           ends_at?: string;
           id?: string;
           listing_id?: string | null;
+          paid_cents?: number | null;
           payment_ref?: string | null;
+          refund_cents?: number | null;
+          refunded_at?: string | null;
           starts_at?: string;
           user_id?: string;
+          withdrawn_at?: string | null;
         };
         Relationships: [
           {
@@ -2836,6 +2904,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      plan_refunds_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          payment_ref: string;
+          plan_id: string;
+          refund_cents: number;
+        }[];
+      };
       profile_lineage: { Args: { p_user_id: string }; Returns: string[] };
       profile_review_stats: {
         Args: { p_user_id: string };
@@ -2845,6 +2921,10 @@ export type Database = {
           relationship: Database["public"]["Enums"]["review_relationship"];
           review_count: number;
         }[];
+      };
+      record_contract_consent: {
+        Args: { p_contract_id: string; p_version: string };
+        Returns: undefined;
       };
       record_deposit: {
         Args: {
@@ -2885,6 +2965,7 @@ export type Database = {
         Args: { p_contract_id: string; p_outcome: string; p_payment_ref?: string };
         Returns: undefined;
       };
+      record_plan_refund: { Args: { p_plan_id: string }; Returns: undefined };
       record_signal: { Args: { p_ip_hash: string; p_ua_hash: string }; Returns: undefined };
       register_push_device: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       remove_cosigner: { Args: { p_contract_id: string; p_user_id: string }; Returns: undefined };
@@ -3160,6 +3241,7 @@ export type Database = {
       };
       unregister_push_device: { Args: { p_token: string }; Returns: undefined };
       verify_signature_code: { Args: { p_code: string; p_contract_id: string }; Returns: boolean };
+      withdraw_plan: { Args: { p_plan_id: string }; Returns: number };
     };
     Enums: {
       contract_kind: "room" | "flat_habitual" | "flat_seasonal" | "room_habitual" | "room_seasonal";

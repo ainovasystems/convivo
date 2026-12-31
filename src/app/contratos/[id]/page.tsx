@@ -16,7 +16,7 @@ import { DepositSection } from "@/components/contracts/deposit-section";
 import { PrintButton } from "@/components/contracts/print-button";
 import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { getCurrentUser } from "@/lib/auth";
-import { getContractFee } from "@/lib/billing/queries";
+import { formatPrice, getContractFee } from "@/lib/billing/queries";
 import { isGalicia } from "@/lib/contracts/availability";
 import { isTensionedZone } from "@/lib/listings/tensioned-zones";
 import { getDepositView } from "@/lib/contracts/deposit-queries";
@@ -162,6 +162,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           myDetails={myDetails}
           tenantDetails={parties.tenant}
           tenantName={c.tenant?.display_name ?? "La otra parte"}
+          feeLabel={feeData.preview && ["pending", "review"].includes(feeData.preview.status) ? formatPrice(feeData.preview.amount_cents) : null}
         />
       ) : c.status === "draft" && me ? (
         <div className="max-w-2xl space-y-4">

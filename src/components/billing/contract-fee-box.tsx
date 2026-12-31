@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { answerNoEntry, answerPilotFee, reportNoEntry, type BillingResult } from "@/app/cuenta/billing-actions";
+import { cancelContract } from "@/app/contratos/actions";
+import { answerNoEntry, answerPilotFee, reportNoEntry, withdrawPlan, type BillingResult } from "@/app/cuenta/billing-actions";
 
 /** Botones de la tarifa de un contrato (quien arrienda) y de «no llegué a entrar» (la otra parte). */
 export function ContractFeeActions({
@@ -11,11 +12,13 @@ export function ContractFeeActions({
   askPilot,
   canReportNoEntry,
   askNoEntry,
+  canWithdraw,
 }: {
   contractId: string;
   askPilot?: boolean;
   canReportNoEntry?: boolean;
   askNoEntry?: boolean;
+  canWithdraw?: boolean;
 }) {
   const router = useRouter();
   const [result, setResult] = useState<BillingResult | null>(null);
@@ -42,6 +45,18 @@ export function ContractFeeActions({
             </button>
           </div>
         </div>
+      ) : null}
+      {canWithdraw ? (
+        <button
+          type="button"
+          className="text-sm font-semibold text-brand underline"
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm("¿Desistir? Se cancela el contrato y no se cobra nada.")) run(() => cancelContract(contractId));
+          }}
+        >
+          Desistir del contrato aquí
+        </button>
       ) : null}
       {canReportNoEntry ? (
         <button
@@ -73,6 +88,33 @@ export function ContractFeeActions({
           {result.message}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Desistimiento del Plan Casero (14 días). */
+export function WithdrawPlanButton({ planId }: { planId: string }) {
+  const router = useRouter();
+  const [result, setResult] = useState<BillingResult | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        className="text-sm font-semibold text-brand underline"
+        disabled={pending}
+        onClick={() => {
+          if (window.confirm("¿Desistir del Plan Casero? Se cierra ya. Los contratos enviados y sin firmar se cobrarán aparte el día de entrada.")) {
+            start(async () => {
+              setResult(await withdrawPlan(planId));
+              router.refresh();
+            });
+          }
+        }}
+      >
+        Desistir del contrato aquí
+      </button>
+      {result?.message ? <p role={result.ok ? "status" : "alert"} className="text-sm">{result.message}</p> : null}
     </div>
   );
 }

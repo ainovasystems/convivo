@@ -16,6 +16,12 @@ export async function runFeeCharges() {
   const { mode } = billingConfig();
   const summary = { charged: 0, failed: 0, refunded: 0, errors: 0 };
   if (mode === "off") return summary;
+  try {
+    summary.refunded += await runPlanRefunds();
+  } catch (e) {
+    console.error("[cobros]", e);
+    summary.errors++;
+  }
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("fees_due");
   if (error) throw error;
@@ -77,4 +83,27 @@ export async function runFeeCharges() {
     }
   }
   return summary;
+}
+
+/** Devuelve lo que toque de los planes de los que se ha desistido. */
+export async function runPlanRefunds(): Promise<number> {
+  const { mode } = billingConfig();
+  if (mode === "off") return 0;
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("plan_refunds_due");
+  if (error) throw error;
+  let done = 0;
+  for (const plan of data ?? []) {
+    if (mode === "stripe" && plan.refund_cents > 0 && plan.payment_ref) {
+      await stripeRequest(
+        "refunds",
+        { payment_intent: plan.payment_ref, amount: String(plan.refund_cents) },
+        `plan-refund-${plan.plan_id}`,
+      );
+    }
+    const { error: e } = await admin.rpc("record_plan_refund", { p_plan_id: plan.plan_id });
+    if (e) throw e;
+    done++;
+  }
+  return done;
 }

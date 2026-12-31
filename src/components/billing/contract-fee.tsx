@@ -52,6 +52,7 @@ export function ContractFeeCard({
       ) : null}
       <ContractFeeActions
         contractId={contractId}
+        canWithdraw={contractStatus === "sent" && ["pending", "review"].includes(status)}
         askPilot={pilot && Boolean(fee) && fee!.would_pay === null}
         canReportNoEntry={contractStatus === "signed" && inWindow && !fee?.no_entry_reported_at && ["pending", "paid", "failed", "review"].includes(status)}
       />

@@ -561,6 +561,8 @@ Migraciones `20270101000100`–`20270109000100`. Detalle en el SQL y en los test
 
 - **Textos legales y retención** (auditoría legal): datos de la sociedad solo en `src/lib/legal/company.ts` (pendientes; salen en `/aviso-legal`, condiciones, privacidad y pie de los emails). La aceptación de condiciones se guarda en `terms_acceptances` (la escribe un trigger; `20270109000300`). `contracts_purge_run()` purga también las huellas caducadas de cuentas borradas. En un temporal por tratamiento médico, el contrato lleva el consentimiento expreso (dato de salud).
 
+- **Desistimiento de quien arrienda** (`20270109000400`, textos en `src/lib/billing/consent.ts`): con cobro activo, enviar un contrato exige la casilla (`record_contract_consent`; lo impone la BD) y el botón dice «con obligación de pago»; antes de la firma, «Desistir del contrato aquí» lo cancela. Plan Casero: casilla, 14 días (`withdraw_plan`), devolución = precio − máx(tiempo usado, tarifas de contratos firmados con el plan); la devuelve la app o la tarea diaria.
+
 ## Decisiones tomadas
 
 1. **Next.js 15.5** (no 16) con middleware clásico (`src/middleware.ts`): es el patrón documentado de `@supabase/ssr` y es estable en Vercel.

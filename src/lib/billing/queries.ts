@@ -9,7 +9,7 @@ export async function getMyBilling(userId: string) {
   const supabase = await createClient();
   const [card, plans, fees, listings, prices, regions] = await Promise.all([
     supabase.from("billing_cards").select("brand, last4").eq("user_id", userId).maybeSingle(),
-    supabase.from("billing_plans").select("id, listing_id, ends_at").eq("user_id", userId).gt("ends_at", new Date().toISOString()),
+    supabase.from("billing_plans").select("id, listing_id, starts_at, ends_at").eq("user_id", userId).gt("ends_at", new Date().toISOString()),
     supabase.from("contract_fees").select("contract_id, amount_cents, status, charge_on").eq("landlord_id", userId).order("created_at", { ascending: false }),
     supabase.from("listings").select("id, title").eq("owner_id", userId).in("status", ["active", "paused"]).neq("kind", "seeking"),
     supabase.from("billing_prices").select("room_cents, flat_cents, plan_cents").single(),

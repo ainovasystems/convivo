@@ -1,10 +1,16 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
+import { runPlanRefunds } from "@/lib/billing/charges";
+import { CONSENT_VERSION } from "@/lib/billing/consent";
 import { billingConfig, stripeRequest } from "@/lib/billing/provider";
+import { formatPrice } from "@/lib/billing/queries";
+import { emailUser } from "@/lib/email/notify";
+import { planConfirmationEmail, planWithdrawalEmail } from "@/lib/email/templates";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -58,7 +64,18 @@ export async function buyPlan(formData: FormData): Promise<void> {
     supabase.from("billing_prices").select("plan_cents").single(),
   ]);
   if (!listing || !prices) redirect("/cuenta");
+  if (formData.get("consent") !== "1") redirect("/cuenta#pagos");
   const { mode } = billingConfig();
+  if (mode !== "off") {
+    const { error } = await createAdminClient().from("billing_consents").insert({
+      user_id: user.id,
+      kind: "plan",
+      listing_id: listing.id,
+      amount_cents: prices.plan_cents,
+      text_version: CONSENT_VERSION,
+    });
+    if (error) throw error;
+  }
   if (mode === "simulated") {
     const { error } = await createAdminClient().rpc("activate_plan", {
       p_user_id: user.id,
@@ -66,6 +83,8 @@ export async function buyPlan(formData: FormData): Promise<void> {
       p_payment_ref: `simulado-${listing.id}-${Date.now()}`,
     });
     if (error) throw error;
+    const url = `${await getSiteUrl()}/cuenta`;
+    await emailUser(user.id, () => planConfirmationEmail({ amount: formatPrice(prices.plan_cents), url }));
     redirect("/cuenta?plan=1");
   }
   if (mode !== "stripe") redirect("/cuenta?pago=no");
@@ -105,4 +124,23 @@ export async function answerNoEntry(contractId: string, didNotEnter: boolean): P
   const supabase = await createClient();
   const { error } = await supabase.rpc("answer_no_entry", { p_contract_id: contractId, p_did_not_enter: didNotEnter === true });
   return error ? { ok: false, message: error.message } : { ok: true, message: "Respuesta guardada." };
+}
+
+/** Desistir del Plan Casero (14 días). La devolución se intenta ya; si falla, la repite la tarea diaria. */
+export async function withdrawPlan(planId: string): Promise<BillingResult> {
+  if (!uuid.safeParse(planId).success) return { ok: false };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false };
+  const supabase = await createClient();
+  const { data: refund, error } = await supabase.rpc("withdraw_plan", { p_plan_id: planId });
+  if (error) return { ok: false, message: error.message };
+  try {
+    await runPlanRefunds();
+  } catch (e) {
+    console.error("[cobros] devolución del plan pendiente", e instanceof Error ? e.message : e);
+  }
+  const url = `${await getSiteUrl()}/cuenta`;
+  await emailUser(user.id, () => planWithdrawalEmail({ refund: formatPrice(refund ?? 0), url }));
+  revalidatePath("/cuenta");
+  return { ok: true, message: `Desistimiento registrado. Te devolvemos ${formatPrice(refund ?? 0)}.` };
 }

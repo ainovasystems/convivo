@@ -160,8 +160,15 @@ export default function TermsPage() {
           firmado en Hommie (IVA incluido), o 129 € al año por el Plan Casero para una vivienda, que no se renueva solo. La tarjeta
           se guarda antes de enviar el contrato y el cargo se hace el día de entrada. Si la otra parte no llega a entrar, avísalo en
           los 7 días siguientes: si lo confirma, no se cobra o se devuelve. Quien realquila su propia vivienda no paga, con una
-          vivienda por cuenta. Donde el cobro aún no está activado, el servicio es gratis. [Pendiente de revisión legal, incluido el
-          derecho de desistimiento]
+          vivienda por cuenta. Donde el cobro aún no está activado, el servicio es gratis.
+        </p>
+        <p>
+          <strong>Derecho de desistimiento.</strong> La tarifa por contrato paga su preparación y firma: antes de enviarlo nos
+          pides que empecemos ya, y cuando queda firmado por todas las partes el servicio está prestado y pierdes el derecho a
+          desistir. Antes de la firma puedes desistir sin coste con el botón «Desistir del contrato aquí». Del Plan Casero puedes
+          desistir en 14 días con el mismo botón, en «Mi cuenta»: se devuelve el precio menos la parte ya prestada (el tiempo
+          usado o, si es más, la tarifa de los contratos ya firmados con el plan), en 14 días como máximo y a la misma tarjeta.
+          También puedes hacerlo escribiendo a {COMPANY.email}. [Pendiente de revisión legal]
         </p>
       </section>
 

@@ -9,6 +9,7 @@ import { ContractText } from "@/components/contracts/contract-text";
 import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
+import { CONSENT_MISSING, CONTRACT_CONSENT_LABEL } from "@/lib/billing/consent";
 import { PARTY_DETAILS_HINT, partyDetailsSchema, type PartyDetails } from "@/lib/contracts/parties";
 import {
   CAUSE_PROOF_LABEL,
@@ -53,6 +54,7 @@ export function ContractEditor({
   myDetails,
   tenantDetails,
   tenantName,
+  feeLabel,
 }: {
   contractId: string;
   listingKind: "room" | "flat";
@@ -67,6 +69,8 @@ export function ContractEditor({
   /** Datos de la parte arrendataria (los escribe ella); null mientras no los complete. */
   tenantDetails: PartyDetails | null;
   tenantName: string;
+  /** Importe de la tarifa si este contrato se va a cobrar; null si es gratis. */
+  feeLabel: string | null;
 }) {
   const router = useRouter();
   const [regime, setRegime] = useState<ContractRegime>(regimeOf(currentKind(initialKind, listingKind)));
@@ -102,6 +106,7 @@ export function ContractEditor({
   // Temporal: el casero confirma que ha recibido y comprobado el justificante (no se sube a Hommie).
   const [causeProofChecked, setCauseProofChecked] = useState(false);
   const [result, setResult] = useState<ContractResult | null>(null);
+  const [feeConsent, setFeeConsent] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const parsed = useMemo(() => contractTermsSchema.safeParse(v), [v]);
@@ -135,6 +140,7 @@ export function ContractEditor({
     ...(!meParsed.success ? ["Completa tus datos (DNI/NIE, domicilio y email)."] : []),
     ...(!tenantDetails ? [`Falta que ${tenantName} complete sus datos (DNI/NIE, domicilio y email) en este contrato. Díselo en la conversación.`] : []),
     ...(seasonal && !causeProofChecked ? [CAUSE_PROOF_MESSAGE] : []),
+    ...(feeLabel && !feeConsent ? [CONSENT_MISSING] : []),
   ];
   const canSend = !!preview && !hasPendingGaps(preview) && parsed.success && Object.keys(contractKindErrors(kind, parsed.data, tensioned)).length === 0 && blockers.length === 0;
   // Fechas pasadas (auditoría 4B): se avisa aquí y otra vez al pulsar «Enviar para firmar».
@@ -148,7 +154,7 @@ export function ContractEditor({
     <TextField id={key} label={label} value={v[key] as string} onChange={(e) => set(key, e.target.value)} error={errors[key]} {...extra} />
   );
   const payload = () => ({ kind, terms: v, me });
-  const sendPayload = () => ({ ...payload(), causeProofChecked: seasonal && causeProofChecked });
+  const sendPayload = () => ({ ...payload(), causeProofChecked: seasonal && causeProofChecked, feeConsent: Boolean(feeLabel) && feeConsent });
   const run = (fn: () => Promise<ContractResult>, refresh = false) =>
     startTransition(async () => {
       const r = await fn();
@@ -331,6 +337,15 @@ export function ContractEditor({
           />
         </fieldset>
 
+        {feeLabel ? (
+          <fieldset className="space-y-2 rounded-2xl border border-border bg-surface p-4">
+            <legend className="text-sm font-bold">Tarifa de Hommie: {feeLabel} (IVA incluido), se cobra el día de entrada</legend>
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" checked={feeConsent} onChange={(e) => setFeeConsent(e.target.checked)} className="mt-0.5 size-5 accent-[var(--brand)]" />
+              <span>{CONTRACT_CONSENT_LABEL}</span>
+            </label>
+          </fieldset>
+        ) : null}
         {result?.message ? (
           <p role={result.ok ? "status" : "alert"} className={"text-sm " + (result.ok ? "text-emerald-800" : "text-red-700")}>
             {result.message}
@@ -355,7 +370,7 @@ export function ContractEditor({
               }
             }}
           >
-            {pending ? "Enviando…" : "Enviar para firmar"}
+            {pending ? "Enviando…" : feeLabel ? "Enviar para firmar (con obligación de pago)" : "Enviar para firmar"}
           </button>
           <button
             type="button"

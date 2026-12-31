@@ -46,7 +46,11 @@ async function draft(opts: { role?: "owner" | "tenant"; address?: string; landlo
 }
 
 type Draft = Awaited<ReturnType<typeof draft>>;
-const send = (c: Draft) => as(db, c.landlord, (tx) => tx.query("select public.send_contract($1, $2)", [c.contract, TEXT]));
+const sendWithoutConsent = (c: Draft) => as(db, c.landlord, (tx) => tx.query("select public.send_contract($1, $2)", [c.contract, TEXT]));
+const send = async (c: Draft) => {
+  await as(db, c.landlord, (tx) => tx.query("select public.record_contract_consent($1, 'prueba')", [c.contract]));
+  return sendWithoutConsent(c);
+};
 const signBoth = async (c: Draft) => {
   const hash = (await db.query<{ h: string }>("select document_hash h from public.contracts where id = $1", [c.contract])).rows[0].h;
   for (const [user, name] of [
@@ -102,6 +106,34 @@ describe("cobro activado en Galicia", () => {
     await result(c.contract, "paid");
     await result(c.contract, "failed");
     expect((await fee(c.contract)).status).toBe("paid");
+  });
+
+  it("con tarjeta pero sin marcar la casilla del desistimiento no se envía", async () => {
+    const c = await draft();
+    await saveCard(c.landlord);
+    await expect(sendWithoutConsent(c)).rejects.toThrow(/marca la casilla/);
+    await expect(
+      as(db, c.tenant, (tx) => tx.query("select public.record_contract_consent($1, 'prueba')", [c.contract])),
+    ).rejects.toThrow(/no encontrado/);
+  });
+
+  it("desistir del Plan Casero devuelve el precio menos lo ya prestado, solo en 14 días y solo su dueño", async () => {
+    const c = await draft();
+    const activate = (ref: string) => db.query("select public.activate_plan($1, $2, $3)", [c.landlord, c.listing, ref]);
+    await activate(`ref-${c.listing}`);
+    const plan = (await db.query<{ id: string }>("select id from public.billing_plans where user_id = $1", [c.landlord])).rows[0].id;
+    const withdraw = (user: string) => as(db, user, (tx) => tx.query<{ r: number }>("select public.withdraw_plan($1) r", [plan]));
+    await expect(withdraw(c.tenant)).rejects.toThrow(/no encontrado/);
+    // Con un contrato ya firmado bajo el plan se descuenta su tarifa de habitación.
+    await send(c);
+    expect((await fee(c.contract)).status).toBe("plan");
+    await signBoth(c);
+    expect((await withdraw(c.landlord)).rows[0].r).toBe(12900 - 4900);
+    expect((await db.query("select * from public.plan_refunds_due()")).rows).toHaveLength(1);
+    await db.query("select public.record_plan_refund($1)", [plan]);
+    expect((await db.query("select * from public.plan_refunds_due()")).rows).toHaveLength(0);
+    await db.query("update public.billing_plans set withdrawn_at = null, starts_at = now() - interval '15 days' where id = $1", [plan]);
+    await expect(withdraw(c.landlord)).rejects.toThrow(/14 días/);
   });
 
   it("si el cargo falla, no puede publicar ni preparar contratos hasta guardar otra tarjeta", async () => {

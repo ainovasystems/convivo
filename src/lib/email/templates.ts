@@ -461,3 +461,41 @@ export function depositEmail(p: {
     text: `${paragraphs.map(strip).join("\n\n")}\n\n${c.cta}: ${p.url}`,
   };
 }
+
+export function feeConfirmationEmail(p: { name: string; amount: string; url: string }): Rendered {
+  const paragraphs = [
+    `Hola, ${escapeHtml(p.name)}:`,
+    `Has contratado con Hommie la preparación y firma de un contrato de alquiler por <strong>${escapeHtml(p.amount)}</strong> (IVA incluido). Se cobra el día de entrada.`,
+    "Pediste que el servicio empezara ya. Mientras el contrato no esté firmado puedes desistir sin coste con el botón «Desistir del contrato aquí» de la página del contrato; una vez firmado por todas las partes, pierdes ese derecho.",
+  ];
+  return {
+    subject: "Confirmación de la tarifa de Hommie",
+    html: layout("Tarifa confirmada", paragraphs, { label: "Ver el contrato", url: p.url }),
+    text: `${paragraphs.map(strip).join("\n\n")}\n\nVer el contrato: ${p.url}\n\n${COMPANY_LINE}`,
+  };
+}
+
+export function planConfirmationEmail(p: { amount: string; url: string }): Rendered {
+  const paragraphs = [
+    "Hola:",
+    `Has contratado el Plan Casero de Hommie por <strong>${escapeHtml(p.amount)}</strong> (IVA incluido): un año, una vivienda, sin renovación automática.`,
+    "Puedes desistir en los 14 días siguientes con el botón «Desistir del contrato aquí» de «Mi cuenta». Se te devuelve el precio menos la parte ya prestada: el tiempo usado o, si es más, la tarifa de los contratos ya firmados con el plan.",
+  ];
+  return {
+    subject: "Confirmación de tu Plan Casero",
+    html: layout("Plan Casero contratado", paragraphs, { label: "Ir a Mi cuenta", url: p.url }),
+    text: `${paragraphs.map(strip).join("\n\n")}\n\nIr a Mi cuenta: ${p.url}\n\n${COMPANY_LINE}`,
+  };
+}
+
+export function planWithdrawalEmail(p: { refund: string; url: string }): Rendered {
+  const paragraphs = [
+    "Hola:",
+    `Hemos recibido tu desistimiento del Plan Casero. El plan queda cerrado y te devolveremos <strong>${escapeHtml(p.refund)}</strong> a la misma tarjeta, en 14 días como máximo.`,
+  ];
+  return {
+    subject: "Desistimiento del Plan Casero recibido",
+    html: layout("Desistimiento recibido", paragraphs, { label: "Ir a Mi cuenta", url: p.url }),
+    text: `${paragraphs.map(strip).join("\n\n")}\n\nIr a Mi cuenta: ${p.url}\n\n${COMPANY_LINE}`,
+  };
+}

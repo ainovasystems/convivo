@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { buyPlan } from "@/app/cuenta/billing-actions";
 import { SaveCardButton } from "@/components/billing/save-card-button";
+import { WithdrawPlanButton } from "@/components/billing/contract-fee-box";
+import { PLAN_CONSENT_LABEL } from "@/lib/billing/consent";
 import { FEE_STATUS_LABELS, formatPrice, getMyBilling } from "@/lib/billing/queries";
 
 /** «Pagos a Hommie» en «Mi cuenta»: solo afecta a quien arrienda. */
@@ -50,10 +52,25 @@ export async function BillingSection({ userId }: { userId: string }) {
               </option>
             ))}
           </select>
-          <button className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-foreground">Contratar el Plan Casero</button>
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="consent" value="1" required className="mt-0.5 size-5 accent-[var(--brand)]" />
+            <span>{PLAN_CONSENT_LABEL}</span>
+          </label>
+          <button className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-foreground">
+            Contratar el Plan Casero con obligación de pago
+          </button>
         </form>
       ) : null}
-      {b.plans.length ? <p className="text-sm font-semibold text-brand-strong">Tienes el Plan Casero activo.</p> : null}
+      {b.plans.map((plan) => (
+        <div key={plan.id} className="space-y-2 border-t border-border pt-3">
+          <p className="text-sm font-semibold text-brand-strong">Tienes el Plan Casero activo.</p>
+          {withinWithdrawal(plan.starts_at) ? <WithdrawPlanButton planId={plan.id} /> : null}
+        </div>
+      ))}
     </section>
   );
+}
+
+function withinWithdrawal(startsAt: string) {
+  return Date.now() <= new Date(startsAt).getTime() + 14 * 86_400_000;
 }
