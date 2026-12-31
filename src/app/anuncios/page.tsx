@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { FiltersPanel } from "@/components/listings/filters-form";
@@ -7,6 +8,7 @@ import { Pagination } from "@/components/listings/pagination";
 import { invertedPriceRange, parseFilters, serializeFilters } from "@/lib/listings/filters";
 import { KIND_LABELS } from "@/lib/listings/options";
 import { searchListings } from "@/lib/listings/queries";
+import { isRegionCode, REGION_COOKIE } from "@/lib/regions";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -27,6 +29,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function ListingsPage({ searchParams }: Props) {
   const params = await searchParams;
   const asked = parseFilters(params);
+  // Sin zona, provincia ni ciudad en la URL, se busca en la que eligió al entrar.
+  const saved = (await cookies()).get(REGION_COOKIE)?.value;
+  if (!asked.zona && !asked.provincia && !asked.ciudad && isRegionCode(saved)) asked.zona = saved;
   // Precio mínimo mayor que el máximo: no se aplica y se explica (auditoría, menor 5).
   const inverted = invertedPriceRange(params);
   const { items, total, page, requestedPage } = await searchListings(asked);
@@ -76,7 +81,7 @@ export default async function ListingsPage({ searchParams }: Props) {
           <div className="rounded-2xl border border-dashed border-border p-8 text-center">
             <p className="font-medium">No hay anuncios con estos filtros.</p>
             <p className="mt-1 text-sm text-muted">Prueba a ampliar el precio o quitar alguna característica.</p>
-            <Link href="/anuncios" className="mt-4 inline-block font-medium text-brand underline">
+            <Link href="/anuncios?zona=es" className="mt-4 inline-block font-medium text-brand underline">
               Ver todos los anuncios
             </Link>
           </div>

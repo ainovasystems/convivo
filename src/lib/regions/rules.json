@@ -1,0 +1,256 @@
+{
+  "version": "2026-12-31",
+  "aviso": "Borrador de investigación, pendiente de abogado. La comunidad que manda es la de la vivienda.",
+  "comunidades": [
+    {
+      "codigo": "ES-AN",
+      "nombre": "Andalucía",
+      "fianza": {
+        "deposito_obligatorio": false,
+        "organismo": null,
+        "plazo": null,
+        "habitaciones": null,
+        "confianza": "alta",
+        "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-423"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-AR",
+      "nombre": "Aragón",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Gobierno de Aragón",
+        "plazo": "2 meses desde la firma",
+        "habitaciones": false,
+        "confianza": "media",
+        "fuente": "https://www.aragon.es/tramitador/-/tramite/gestion-de-fianzas-de-arrendamientos-en-regimen-general/deposito"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-AS",
+      "nombre": "Asturias",
+      "fianza": {
+        "deposito_obligatorio": false,
+        "organismo": null,
+        "plazo": null,
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": true
+    },
+    {
+      "codigo": "ES-IB",
+      "nombre": "Illes Balears",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "IBAVI",
+        "plazo": "30 días (sin verificar)",
+        "habitaciones": null,
+        "confianza": "media",
+        "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2018-9774"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-CN",
+      "nombre": "Canarias",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Instituto Canario de la Vivienda",
+        "plazo": null,
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-CB",
+      "nombre": "Cantabria",
+      "fianza": {
+        "deposito_obligatorio": false,
+        "organismo": null,
+        "plazo": null,
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-CL",
+      "nombre": "Castilla y León",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Junta de Castilla y León",
+        "plazo": "1 mes desde la formalización",
+        "habitaciones": null,
+        "confianza": "alta",
+        "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2010-14849"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-CM",
+      "nombre": "Castilla-La Mancha",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Consejería competente en vivienda",
+        "plazo": "30 días",
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-CT",
+      "nombre": "Cataluña",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "INCASÒL",
+        "plazo": "2 meses desde la formalización",
+        "habitaciones": true,
+        "confianza": "alta",
+        "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-19382"
+      },
+      "zonas_tensionadas": true
+    },
+    {
+      "codigo": "ES-VC",
+      "nombre": "Comunitat Valenciana",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Generalitat Valenciana",
+        "plazo": "1 mes (sin verificar)",
+        "habitaciones": null,
+        "confianza": "media",
+        "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2004-19752"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-EX",
+      "nombre": "Extremadura",
+      "fianza": {
+        "deposito_obligatorio": false,
+        "organismo": null,
+        "plazo": null,
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-GA",
+      "nombre": "Galicia",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "IGVS",
+        "plazo": "1 mes desde el contrato",
+        "habitaciones": true,
+        "confianza": "alta",
+        "fuente": "https://igvs.xunta.gal/es/deposito-de-fianzas"
+      },
+      "zonas_tensionadas": [
+        "A Coruña",
+        "Santiago de Compostela"
+      ]
+    },
+    {
+      "codigo": "ES-RI",
+      "nombre": "La Rioja",
+      "fianza": {
+        "deposito_obligatorio": false,
+        "organismo": null,
+        "plazo": null,
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-MD",
+      "nombre": "Comunidad de Madrid",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Agencia de Vivienda Social",
+        "plazo": "30 días hábiles desde la firma",
+        "habitaciones": true,
+        "confianza": "media",
+        "fuente": "https://www.comunidad.madrid/vivienda/fianzas-arrendamiento"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-MC",
+      "nombre": "Región de Murcia",
+      "fianza": {
+        "deposito_obligatorio": false,
+        "organismo": null,
+        "plazo": null,
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-NC",
+      "nombre": "Navarra",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Departamento de Vivienda de Navarra",
+        "plazo": "pendiente de reglamento",
+        "habitaciones": null,
+        "confianza": "alta",
+        "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2010-8618"
+      },
+      "zonas_tensionadas": true
+    },
+    {
+      "codigo": "ES-PV",
+      "nombre": "País Vasco",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "Gobierno Vasco (vivienda)",
+        "plazo": "según reglamento",
+        "habitaciones": null,
+        "confianza": "alta",
+        "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2015-7802"
+      },
+      "zonas_tensionadas": true
+    },
+    {
+      "codigo": "ES-CE",
+      "nombre": "Ceuta",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "EMVICESA",
+        "plazo": "15 días naturales",
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    },
+    {
+      "codigo": "ES-ML",
+      "nombre": "Melilla",
+      "fianza": {
+        "deposito_obligatorio": true,
+        "organismo": "EMVISMESA",
+        "plazo": "15 días hábiles",
+        "habitaciones": null,
+        "confianza": "baja",
+        "fuente": "https://roslegalabogados.com/deposito-fianza-alquiler-comunidad-autonoma/"
+      },
+      "zonas_tensionadas": false
+    }
+  ]
+}

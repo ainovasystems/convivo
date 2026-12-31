@@ -224,7 +224,7 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(help.getByText(/Hommie no hace este trámite por ti/)).toBeVisible();
     await expect(help.getByText(/fianza es de una mensualidad/)).toBeVisible();
     await expect(help.getByText(/No se puede exigir al inquilino un seguro de impago/)).toBeVisible();
-    await expect(help.getByText(/no está claro si es obligatorio para habitaciones/)).toBeVisible();
+    await expect(help.getByText(/La fianza de una habitación también se deposita en el IGVS/)).toBeVisible();
     await expect(help.getByText(/consulta el organismo de vivienda/)).toBeVisible();
     await guest.goto(contractUrl);
     await expect(guest.getByTestId("deposit-help")).toHaveCount(0);

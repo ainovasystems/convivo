@@ -45,7 +45,7 @@ import {
   type PublisherType,
   type RentalType,
 } from "@/lib/listings/rdl";
-import { isTensionedZone } from "@/lib/listings/tensioned-zones";
+import { hasTensionedAreas, isTensionedZone } from "@/lib/listings/tensioned-zones";
 import type { SeasonalCause } from "@/lib/contracts/schema";
 import { PERSONAL_DATA_HINT } from "@/lib/moderation/personal-data";
 import { dateErrors, listingDraftSchema, liveTextErrors, publishErrors } from "@/lib/listings/schema";
@@ -397,7 +397,11 @@ export function ListingWizard({
                 error={knownCity ? undefined : errors.province}
               />
             </div>
-            {!isSeeking && isTensionedZone(values.city) ? <TensionedZoneNotice context="listing" /> : null}
+            {!isSeeking && isTensionedZone(values.city) ? (
+              <TensionedZoneNotice context="listing" />
+            ) : !isSeeking && hasTensionedAreas(findCity(values.city)?.province ?? values.province) ? (
+              <TensionedZoneNotice context="community" />
+            ) : null}
             {!isSeeking ? text("neighborhood", "Barrio o zona", { maxLength: 120, hint: "Se muestra en el anuncio. La dirección exacta, no." }) : null}
           </fieldset>
 

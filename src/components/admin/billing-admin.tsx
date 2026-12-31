@@ -2,6 +2,9 @@ import { resolveFee, setCharging } from "@/app/admin/billing-actions";
 import { formatPrice } from "@/lib/billing/queries";
 import { createClient } from "@/lib/supabase/server";
 
+/** Comunidades donde intermediar exige inscribirse antes (investigación pendiente de abogado). */
+const NEEDS_AGENT_REGISTRY = ["ES-CT", "ES-VC", "ES-IB"];
+
 /** Encender el cobro por comunidad. Los cargos reales exigen además una clave real y BILLING_ALLOW_LIVE. */
 export async function BillingAdmin() {
   const supabase = await createClient();
@@ -20,6 +23,9 @@ export async function BillingAdmin() {
             <li key={r.code} className="flex items-center justify-between gap-3">
               <span>
                 {r.name}: <strong>{r.charging_active ? "cobrando" : "gratis"}</strong>
+                {NEEDS_AGENT_REGISTRY.includes(r.code) ? (
+                  <span className="block text-muted">Exige registro de agente inmobiliario: no la actives sin estar inscrito.</span>
+                ) : null}
               </span>
               <form action={setCharging}>
                 <input type="hidden" name="code" value={r.code} />

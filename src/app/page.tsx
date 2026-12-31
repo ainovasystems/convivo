@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { BedIcon, HomeIcon, KeyIcon, SearchIcon, ShieldIcon, StarIcon, UsersIcon } from "@/components/brand/icons";
 import { ListingCard } from "@/components/listings/listing-card";
+import { RegionPicker } from "@/components/regions/region-picker";
 import { hasPublicEnv } from "@/lib/env";
 import { homeCityLinks } from "@/lib/listings/home-cities";
 import { getActiveCountsByCity, searchListings } from "@/lib/listings/queries";
+import { isRegionCode, REGION_COOKIE, regionName } from "@/lib/regions";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -33,17 +36,18 @@ async function popularCities() {
   }
 }
 
-async function latestListings() {
+async function latestListings(zona: string | undefined) {
   if (!hasPublicEnv()) return [];
   try {
-    return (await searchListings({})).items.slice(0, 6);
+    return (await searchListings(isRegionCode(zona) ? { zona } : {})).items.slice(0, 6);
   } catch {
     return [];
   }
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [listings, cities, params] = await Promise.all([latestListings(), popularCities(), searchParams]);
+  const zona = (await cookies()).get(REGION_COOKIE)?.value;
+  const [listings, cities, params] = await Promise.all([latestListings(zona), popularCities(), searchParams]);
 
   return (
     <div>
@@ -52,6 +56,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           Tu cuenta se ha borrado. Gracias por haber usado Hommie.
         </p>
       ) : null}
+      {/* La primera vez se pregunta la zona; después, un enlace para cambiarla. */}
+      {zona ? (
+        <p className="bg-surface px-4 py-2 text-center text-sm">
+          Zona: <strong>{isRegionCode(zona) ? regionName(zona) : "Toda España"}</strong>{" "}
+          <Link href="/zona" className="font-semibold text-brand underline">
+            Cambiar
+          </Link>
+        </p>
+      ) : (
+        <div className="mx-auto max-w-6xl px-4 py-6">
+          <RegionPicker />
+        </div>
+      )}
       {/* HERO */}
       <section className="relative overflow-hidden bg-brand text-brand-foreground">
         <div

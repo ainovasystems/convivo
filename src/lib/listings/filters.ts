@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { findCity, normalizeCity } from "@/lib/listings/cities";
+import { PROVINCES_BY_REGION, REGION_CODES, regionName } from "@/lib/regions";
 import { formatShortDate, KIND_LABELS, LISTING_KINDS, PROVINCES } from "@/lib/listings/options";
 
 /**
@@ -27,6 +28,8 @@ const money = z.coerce.number().int().min(0).max(100000).optional().catch(undefi
 
 export const filtersSchema = z.object({
   tipo: z.enum(LISTING_KINDS).optional().catch(undefined),
+  /** Comunidad elegida; "es" es toda España (y gana a la zona guardada). */
+  zona: z.enum([...REGION_CODES, "es"]).optional().catch(undefined),
   provincia: z.enum(PROVINCES).optional().catch(undefined),
   ciudad: z.string().trim().max(80).optional().catch(undefined).transform((v) => v || undefined),
   precio_min: money,
@@ -65,6 +68,8 @@ export function parseFilters(params: RawParams): ListingFilters {
     f.ciudad = known.name;
     if (f.provincia) f.provincia = known.province;
   }
+  // Una provincia o una ciudad concretan más que la zona.
+  if (f.provincia || f.ciudad) f.zona = undefined;
   return f;
 }
 
@@ -113,6 +118,7 @@ export function filterChips(f: ListingFilters): FilterChip[] {
     chips.push({ key, label, removeHref: without(...remove) });
 
   if (f.tipo) add("tipo", KIND_LABELS[f.tipo], "tipo");
+  if (f.zona && f.zona !== "es") chips.push({ key: "zona", label: regionName(f.zona), removeHref: `/anuncios${serializeFilters({ ...f, zona: "es", pagina: undefined })}` });
   // Ciudad conocida con su propia provincia: un solo chip («Lugo», no «Lugo» y «Lugo»).
   const known = findCity(f.ciudad);
   if (f.ciudad && f.provincia && known?.province === f.provincia) {
@@ -167,6 +173,7 @@ export function applyListingFilters<Q extends FilterableQuery<Q>>(query: Q, f: L
   let q = query.eq("status", "active");
   if (f.tipo) q = q.eq("kind", f.tipo);
   if (f.provincia) q = q.eq("province", f.provincia);
+  if (f.zona && f.zona !== "es") q = q.in("province", PROVINCES_BY_REGION[f.zona]);
   if (f.ciudad) q = q.ilike("city", `%${escapeLike(f.ciudad)}%`);
 
   const priceColumn = f.tipo === "seeking" ? "max_budget" : "monthly_rent";

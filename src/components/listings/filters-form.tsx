@@ -4,6 +4,7 @@ import { SearchIcon } from "@/components/brand/icons";
 import { filterChips, SORTS, type ListingFilters } from "@/lib/listings/filters";
 import { KIND_LABELS, LISTING_KINDS, PROVINCES } from "@/lib/listings/options";
 import { inputClass } from "@/components/ui/field";
+import { REGIONS } from "@/lib/regions";
 
 const SORT_LABELS: Record<(typeof SORTS)[number], string> = {
   recientes: "Más recientes",
@@ -34,6 +35,17 @@ export function FiltersForm({ filters }: { filters: ListingFilters }) {
             {LISTING_KINDS.map((k) => (
               <option key={k} value={k}>
                 {KIND_LABELS[k]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1 text-sm font-medium">
+          Zona
+          <select name="zona" defaultValue={filters.zona ?? "es"} className={inputClass}>
+            <option value="es">Toda España</option>
+            {REGIONS.map((r) => (
+              <option key={r.code} value={r.code}>
+                {r.name}
               </option>
             ))}
           </select>
@@ -126,7 +138,7 @@ export function FiltersForm({ filters }: { filters: ListingFilters }) {
         >
           Buscar
         </button>
-        <Link href="/anuncios" className="rounded-full px-3 py-3 text-sm font-semibold text-brand underline">
+        <Link href="/anuncios?zona=es" className="rounded-full px-3 py-3 text-sm font-semibold text-brand underline">
           Limpiar
         </Link>
       </div>

@@ -164,7 +164,7 @@ describe("guía de la fianza", () => {
     expect(notices("flat_seasonal")).toBe(
       "En contratos temporales el importe a depositar puede no coincidir con la fianza del contrato. Confírmalo con el IGVS antes de ingresar.",
     );
-    expect(notices("room_habitual")).toContain("no está claro si es obligatorio para habitaciones");
+    expect(notices("room_habitual")).toContain("también se deposita en el IGVS");
     expect(notices("room_seasonal")).toMatch(/puede no coincidir[\s\S]*habitaciones/);
     expect(notices("flat_habitual")).toMatch(/una mensualidad/);
     expect(depositGuideFor("Lugo", "flat_habitual").showAmount).toBe(true);
@@ -176,12 +176,14 @@ describe("guía de la fianza", () => {
     expect(depositGuideFor("Madrid", "room_seasonal").notices).toEqual([]);
   });
 
-  it("resto de España: texto genérico, sin organismos ni plazos por comunidad", () => {
-    const g = depositGuideFor("Madrid", "flat_habitual");
-    expect(g.paragraphs.join(" ")).toMatch(/organismo de vivienda de tu comunidad/);
-    expect(g.paragraphs.join(" ")).toMatch(/no es obligatorio/);
-    expect(g.paragraphs.join(" ")).not.toMatch(/Agencia|IGVS|plazo de/i);
-    expect(g.url).toBeUndefined();
+  it("fuera de Galicia: el organismo de la comunidad si está confirmado; si no, texto genérico", () => {
+    const madrid = depositGuideFor("Madrid", "flat_habitual");
+    expect(madrid.title).toBe("Fianza en Comunidad de Madrid");
+    expect(madrid.paragraphs.join(" ")).toContain("Agencia de Vivienda Social");
+    expect(madrid.paragraphs.join(" ")).not.toContain("IGVS");
+    expect(madrid.notices).toEqual([]);
+    const unknown = depositGuideFor(null, "flat_habitual");
+    expect(unknown.paragraphs.join(" ")).toMatch(/organismo de vivienda de tu comunidad[\s\S]*no es obligatorio/);
   });
 
   it("siempre lleva el aviso de «orientativo» y de consultar el organismo", () => {

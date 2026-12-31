@@ -1,4 +1,5 @@
 import { isGalicia } from "@/lib/contracts/availability";
+import { depositSentences, regionRules } from "@/lib/regions";
 import { isRoomKind, isSeasonalKind } from "@/lib/contracts/schema";
 
 /**
@@ -60,7 +61,7 @@ export const IGVS_GENERAL_NOTICE =
 export const IGVS_SEASONAL_NOTICE =
   "En contratos temporales el importe a depositar puede no coincidir con la fianza del contrato. Confírmalo con el IGVS antes de ingresar.";
 export const IGVS_ROOM_NOTICE =
-  "Te recomendamos depositar la fianza en el IGVS. La norma ha cambiado y no está claro si es obligatorio para habitaciones. Puede que la sede aún no tenga opción para habitaciones; si lo intentas y no puedes, guarda captura o justificante del intento.";
+  "La fianza de una habitación también se deposita en el IGVS. Puede que la sede aún no tenga opción para habitaciones; si lo intentas y no puedes, guarda captura o justificante del intento.";
 export const IGVS_FLAT_HABITUAL_NOTICE = "Piso entero en vivienda habitual: se deposita en el IGVS una mensualidad de fianza.";
 
 /** Lo que dice el RDL 29/2026 sobre fianza, garantía adicional y seguro de impago (las dos versiones). */
@@ -99,12 +100,13 @@ export function depositGuideFor(province: string | null | undefined, kind: strin
       url: IGVS_DEPOSIT_URL,
     };
   }
+  const region = regionRules(province);
   return {
     version: "other",
-    title: "Fianza fuera de Galicia",
+    title: region ? `Fianza en ${region.nombre}` : "Fianza",
     paragraphs: [
       ...DEPOSIT_RULES,
-      "La fianza se deposita en el organismo de vivienda de tu comunidad autónoma. En algunas comunidades no es obligatorio depositarla. Consúltalo allí: no tenemos datos por comunidad.",
+      ...depositSentences(province),
     ],
     notices: [],
     unconfirmed: [],

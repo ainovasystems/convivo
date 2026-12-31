@@ -51,7 +51,7 @@ describe("apartado «Fianza»", () => {
     const room = render(view(), { landlord: true });
     expect(room).toContain("Pendiente de depositar");
     expect(room).toContain("Anotar el depósito");
-    expect(room).toContain("no está claro si es obligatorio para habitaciones");
+    expect(room).toContain("La fianza de una habitación también se deposita en el IGVS");
     expect(room).toContain("guarda captura o justificante del intento");
     expect(room).not.toMatch(/en el plazo de un mes para depositar|plazo para depositar/);
     expect(room).toContain("Hommie no cobra");
@@ -60,7 +60,7 @@ describe("apartado «Fianza»", () => {
     const seasonalRoom = render(view(), { landlord: true, kind: "room_seasonal" });
     expect(seasonalRoom).toContain("el importe a depositar puede no coincidir con la fianza del contrato");
     expect(seasonalRoom).toContain("Trámite en el IGVS");
-    expect(seasonalRoom).toContain("no está claro si es obligatorio para habitaciones");
+    expect(seasonalRoom).toContain("La fianza de una habitación también se deposita en el IGVS");
 
     const flat = render(view(), { landlord: true, kind: "flat_habitual" });
     expect(flat).toContain("una mensualidad de fianza");
