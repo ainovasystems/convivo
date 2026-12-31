@@ -41,10 +41,11 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Documentos del contrato:</strong> las fotos y notas del inventario de entrada y salida, el resguardo del depósito
-            de la fianza (solo lo ve el casero), el seguimiento y la liquidación de la fianza y, en un contrato temporal, el documento
-            que acredita la causa (matrícula, contrato de trabajo, informe médico…). Solo los ven las dos partes. Si la causa es un
-            tratamiento médico, ese documento puede incluir datos de salud: aporta solo lo imprescindible. [POR COMPLETAR: validar
-            con el abogado la base legal de ese caso]
+            de la fianza (solo lo ve el casero) y el seguimiento y la liquidación de la fianza. Solo los ven las dos partes. En un
+            contrato temporal, el justificante de la causa se entrega al casero: Hommie no lo recibe ni lo guarda.
+            <br />
+            <strong>Constancia de la firma:</strong> la fecha y la hora, el email al que se envió el código y una huella (no los
+            datos en claro) de la conexión desde la que se pidió.
           </li>
           <li>
             <strong>Datos técnicos de seguridad:</strong> una huella cifrada (HMAC) de tu dirección IP y de tu navegador. No

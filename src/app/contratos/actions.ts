@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { randomInt } from "node:crypto";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
@@ -18,9 +20,13 @@ import {
 } from "@/lib/contracts/schema";
 import { buildDraftFromInterest, getContract, getContractParties } from "@/lib/contracts/queries";
 import { contractToText, hasPendingGaps, renderContract } from "@/lib/contracts/templates";
+import { requestTimestamp, signedContractHash } from "@/lib/contracts/timestamp";
+import { getMailer } from "@/lib/email/mailer";
 import { emailUser } from "@/lib/email/notify";
-import { contractSignedEmail, contractToSignEmail } from "@/lib/email/templates";
+import { contractSignedEmail, contractToSignEmail, signatureCodeEmail } from "@/lib/email/templates";
+import { getClientIp, getSignalSecret, hashSignal } from "@/lib/signals";
 import { getSiteUrl } from "@/lib/site-url";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors } from "@/lib/validation/profile";
 
@@ -190,7 +196,51 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
   return { ok: true, message: "Contrato enviado para firmar." };
 }
 
+export async function requestSignatureCode(id: string): Promise<ContractResult> {
+  if (!uuid.safeParse(id).success) return { ok: false, message: "Contrato no encontrado." };
+  const user = await getCurrentUser();
+  const contract = user ? await getContract(id) : null;
+  if (!user || !contract) return { ok: false, message: "Contrato no encontrado." };
+  const failed = { ok: false, message: "No hemos podido enviarte el código. Inténtalo dentro de un rato." };
+
+  const mailer = getMailer();
+  if (mailer.name === "console") return failed;
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const secret = getSignalSecret();
+  const userAgent = (await headers()).get("user-agent") ?? "desconocido";
+  const { data: email, error } = await createAdminClient().rpc("issue_signature_code", {
+    p_contract_id: id,
+    p_user_id: user.id,
+    p_code: code,
+    p_ip_hash: secret ? hashSignal(await getClientIp(), secret) : undefined,
+    p_ua_hash: secret ? hashSignal(userAgent, secret) : undefined,
+  });
+  if (error || !email) return { ok: false, message: error?.code === "23514" ? error.message : failed.message };
+  try {
+    const url = `${await getSiteUrl()}/contratos/${id}`;
+    await mailer.send({ to: email, ...signatureCodeEmail({ code, listingTitle: contract.listing?.title ?? "el anuncio", url }) });
+  } catch (e) {
+    console.error("[firma] no se pudo enviar el código", e);
+    return failed;
+  }
+  return { ok: true, message: `Te hemos enviado un código a ${email}. Vale durante 15 minutos.` };
+}
+
+/** Sello de tiempo del contrato firmado, si hay proveedor configurado. Nunca deshace la firma. */
+async function stampSignedContract(id: string, data: { document_hash: string | null; landlord_signed_at: string | null; tenant_signed_at: string | null }) {
+  const url = process.env.TSA_URL;
+  if (!url || !data.document_hash || !data.landlord_signed_at || !data.tenant_signed_at) return;
+  try {
+    const hash = signedContractHash(data.document_hash, data.landlord_signed_at, data.tenant_signed_at);
+    const token = await requestTimestamp(url, hash);
+    if (token) await createAdminClient().from("contract_timestamps").insert({ contract_id: id, tsa_url: url, stamped_hash: hash, token });
+  } catch (e) {
+    console.error("[firma] sin sello de tiempo", e);
+  }
+}
+
 const signSchema = z.object({
+  code: z.string().trim().regex(/^[0-9]{6}$/, { error: "El código son 6 cifras" }).optional(),
   fullName: z.string().trim().min(5, { error: "Escribe tu nombre completo" }).max(120),
   hash: z.string().regex(/^[0-9a-f]{64}$/),
   accept: z.literal(true, { error: "Tienes que confirmar que has leído y aceptas el contrato" }),
@@ -202,6 +252,12 @@ export async function signContract(id: string, input: unknown): Promise<Contract
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: parsed.error.issues[0]?.message };
 
   const supabase = await createClient();
+  const { data: needsCode } = await supabase.rpc("signature_code_required");
+  if (needsCode) {
+    if (!parsed.data.code) return { ok: false, errors: { code: "Escribe el código que te hemos enviado" } };
+    const { data: valid } = await supabase.rpc("verify_signature_code", { p_contract_id: id, p_code: parsed.data.code });
+    if (!valid) return { ok: false, errors: { code: "El código no es correcto o ha caducado. Pide otro." } };
+  }
   const { data, error } = await supabase.rpc("sign_contract", {
     p_contract_id: id,
     p_full_name: parsed.data.fullName,
@@ -210,6 +266,7 @@ export async function signContract(id: string, input: unknown): Promise<Contract
   if (error) return { ok: false, message: error.message };
 
   if (data?.status === "signed") {
+    await stampSignedContract(id, data);
     const contract = await getContract(id);
     const url = `${await getSiteUrl()}/contratos/${id}`;
     for (const party of [

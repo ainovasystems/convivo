@@ -23,6 +23,7 @@ import { listContractInventories } from "@/lib/contracts/inventory-queries";
 import { getContract, getContractParties } from "@/lib/contracts/queries";
 import { CAUSE_PROOF_TENANT_TEXT, CONTRACT_KIND_LABELS, isSeasonalKind, type AnyContractKind } from "@/lib/contracts/schema";
 import { signatureLabel } from "@/lib/contracts/signature";
+import { getSignatureInfo } from "@/lib/contracts/signature-queries";
 
 export const metadata: Metadata = { title: "Contrato", robots: { index: false } };
 
@@ -57,6 +58,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const iSigned = Boolean(isLandlord ? c.landlord_signed_at : c.tenant_signed_at);
   const today = madridToday();
   // Fechas pasadas (auditoría 4B): aviso visible antes de firmar.
+  const { needsCode, evidence, stamp } = await getSignatureInfo(c.id);
   const lateNotice =
     c.status === "sent" ? pastDatesNotice("contract", pastDates(String(terms.start_date ?? ""), String(terms.end_date ?? ""), today)) : null;
   const parties = await getContractParties(c.id);
@@ -141,7 +143,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           <aside className="space-y-4">
             {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
             {c.status === "sent" ? (
-              <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} />
+              <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} needsCode={needsCode} />
             ) : null}
             {c.status === "signed" ? (
               <div className="space-y-3 rounded-3xl bg-emerald-50 p-5 text-emerald-950 ring-1 ring-emerald-200 print:hidden">
@@ -187,6 +189,14 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
               <p>
                 Parte arrendataria: {c.tenant_signed_at ? `${signatureLabel(c.tenant_signed_name, terms.tenant_name, c.tenant_signature)} · ${dateTime.format(new Date(c.tenant_signed_at))}` : "pendiente"}
               </p>
+              {evidence.map((e) =>
+                e.code_verified_at ? (
+                  <p key={e.role} className="text-xs text-muted">
+                    Parte {e.role === "landlord" ? "arrendadora" : "arrendataria"}: firmó con el código enviado a {e.email}.
+                  </p>
+                ) : null,
+              )}
+              {stamp ? <p className="text-xs text-muted">Sellado de tiempo el {dateTime.format(new Date(stamp.created_at))}.</p> : null}
               <p className="break-all text-xs text-muted">Huella del texto (SHA-256): {c.document_hash}</p>
             </section>
           </aside>

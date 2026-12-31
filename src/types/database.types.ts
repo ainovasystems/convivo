@@ -433,6 +433,39 @@ export type Database = {
           },
         ];
       };
+      contract_timestamps: {
+        Row: {
+          contract_id: string;
+          created_at: string;
+          stamped_hash: string;
+          token: string;
+          tsa_url: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contract_id: string;
+          created_at?: string;
+          stamped_hash: string;
+          token: string;
+          tsa_url: string;
+        };
+        Update: {
+          contract_id?: string;
+          created_at?: string;
+          stamped_hash?: string;
+          token?: string;
+          tsa_url?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_timestamps_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: true;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       contracts: {
         Row: {
           cancelled_at: string | null;
@@ -1537,6 +1570,119 @@ export type Database = {
           },
         ];
       };
+      signature_codes: {
+        Row: {
+          attempts: number;
+          code_hash: string;
+          contract_id: string;
+          document_hash: string;
+          email: string;
+          id: string;
+          ip_hash: string | null;
+          sent_at: string;
+          ua_hash: string | null;
+          user_id: string;
+          verified_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          code_hash: string;
+          contract_id: string;
+          document_hash: string;
+          email: string;
+          id?: string;
+          ip_hash?: string | null;
+          sent_at?: string;
+          ua_hash?: string | null;
+          user_id: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          code_hash?: string;
+          contract_id?: string;
+          document_hash?: string;
+          email?: string;
+          id?: string;
+          ip_hash?: string | null;
+          sent_at?: string;
+          ua_hash?: string | null;
+          user_id?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "signature_codes_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: false;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "signature_codes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      signature_evidence: {
+        Row: {
+          code_sent_at: string | null;
+          code_verified_at: string | null;
+          contract_id: string;
+          document_hash: string;
+          email: string | null;
+          ip_hash: string | null;
+          role: string;
+          signed_at: string;
+          ua_hash: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_sent_at?: string | null;
+          code_verified_at?: string | null;
+          contract_id: string;
+          document_hash: string;
+          email?: string | null;
+          ip_hash?: string | null;
+          role: string;
+          signed_at: string;
+          ua_hash?: string | null;
+          user_id: string;
+        };
+        Update: {
+          code_sent_at?: string | null;
+          code_verified_at?: string | null;
+          contract_id?: string;
+          document_hash?: string;
+          email?: string | null;
+          ip_hash?: string | null;
+          role?: string;
+          signed_at?: string;
+          ua_hash?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "signature_evidence_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: false;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "signature_evidence_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       stay_participants: {
         Row: {
           added_by: string | null;
@@ -2100,6 +2246,16 @@ export type Database = {
         }[];
       };
       is_account_suspended: { Args: { p_user_id: string }; Returns: boolean };
+      issue_signature_code: {
+        Args: {
+          p_code: string;
+          p_contract_id: string;
+          p_ip_hash?: string;
+          p_ua_hash?: string;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       listing_review_stats: {
         Args: { p_listing_id: string };
         Returns: {
@@ -2461,6 +2617,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      signature_code_required: { Args: Record<PropertyKey, never>; Returns: boolean };
       submit_legal_notice: {
         Args: {
           p_email_hash: string;
@@ -2476,6 +2633,7 @@ export type Database = {
         };
         Returns: string;
       };
+      verify_signature_code: { Args: { p_code: string; p_contract_id: string }; Returns: boolean };
     };
     Enums: {
       contract_kind: "room" | "flat_habitual" | "flat_seasonal" | "room_habitual" | "room_seasonal";

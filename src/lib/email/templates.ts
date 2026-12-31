@@ -243,6 +243,21 @@ export function contractToSignEmail(p: { name: string; landlordName: string; lis
   };
 }
 
+/** Código de un solo uso para firmar un contrato. */
+export function signatureCodeEmail(p: { code: string; listingTitle: string; url: string }): Rendered {
+  const subject = `${p.code} es tu código para firmar`;
+  const paragraphs = [
+    "Hola:",
+    `Este es el código para firmar el contrato de «${escapeHtml(p.listingTitle)}»: <strong style="font-size:24px;letter-spacing:4px">${escapeHtml(p.code)}</strong>`,
+    "Vale durante 15 minutos. Si no has pedido firmar, no hagas nada y no compartas el código.",
+  ];
+  return {
+    subject,
+    html: layout("Tu código para firmar", paragraphs, { label: "Ver el contrato", url: p.url }),
+    text: `${paragraphs.map(strip).join("\n\n")}\n\nVer el contrato: ${p.url}`,
+  };
+}
+
 /** Contrato firmado por las dos partes. */
 export function contractSignedEmail(p: { name: string; listingTitle: string; url: string }): Rendered {
   const subject = `Contrato firmado: «${p.listingTitle}»`;

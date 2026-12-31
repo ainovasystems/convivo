@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { expectLoggedIn, requireSupabase, uniqueEmail } from "./support";
 
@@ -43,6 +43,17 @@ async function mailpitSubjects(): Promise<string[]> {
   const res = await fetch(`${base}/api/v1/messages?limit=200`);
   const json = (await res.json()) as { messages: Array<{ Subject: string }> };
   return json.messages.map((m) => m.Subject);
+}
+
+/** Con la firma con código encendida (private.signature_settings), lo pide, lo lee del buzón local y lo escribe. */
+async function fillSignatureCode(page: Page) {
+  const button = page.getByRole("button", { name: /código/ });
+  if (!(await button.isVisible())) return;
+  const codes = async () => (await mailpitSubjects()).filter((s) => s.includes("código para firmar"));
+  const before = (await codes()).length;
+  await button.click();
+  await expect.poll(async () => (await codes()).length).toBeGreaterThan(before);
+  await page.getByLabel("Código de 6 cifras").fill((await codes())[0].slice(0, 6));
 }
 
 test.describe("contrato firmado en Hommie", () => {
@@ -153,6 +164,7 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(guest).toHaveURL(contractUrl);
     await guest.getByLabel("Escribe tu nombre completo").fill("Lara Otra");
     await guest.getByLabel(/He leído el contrato completo/).check();
+    await fillSignatureCode(guest);
     await guest.getByRole("button", { name: "Firmar" }).click();
     await expect(guest.getByRole("alert").filter({ hasText: "tal como aparece en el contrato" })).toBeVisible();
     await guest.getByLabel("Escribe tu nombre completo").fill(guestLegal.toLowerCase());
@@ -167,6 +179,7 @@ test.describe("contrato firmado en Hommie", () => {
     // Firma el casero: contrato cerrado y estancia activa.
     await host.reload();
     await host.getByLabel("Escribe tu nombre completo").fill("Diego Fernández Castro");
+    await fillSignatureCode(host);
     await host.getByLabel(/He leído el contrato completo/).check();
     await host.getByRole("button", { name: "Firmar" }).click();
     await expect(host.getByText("Firmado por las dos partes.")).toBeVisible();

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { cancelContract, signContract, type ContractResult } from "@/app/contratos/actions";
+import { cancelContract, requestSignatureCode, signContract, type ContractResult } from "@/app/contratos/actions";
 import { TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 
@@ -12,15 +12,19 @@ export function ContractSign({
   hash,
   expectedName,
   canSign,
+  needsCode,
 }: {
   contractId: string;
   hash: string;
   expectedName: string;
   canSign: boolean;
+  needsCode: boolean;
 }) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [accept, setAccept] = useState(false);
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
   const [result, setResult] = useState<ContractResult | null>(null);
   const [pending, startTransition] = useTransition();
   const run = (fn: () => Promise<ContractResult>) =>
@@ -44,6 +48,35 @@ export function ContractSign({
             autoComplete="name"
             error={result?.errors?.fullName}
           />
+          {needsCode ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                className="text-sm font-semibold text-brand underline"
+                disabled={pending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const r = await requestSignatureCode(contractId);
+                    setSent(r.ok ? (r.message ?? null) : null);
+                    setResult(r.ok ? null : r);
+                  })
+                }
+              >
+                {sent ? "Enviar otro código" : "Enviarme el código por email"}
+              </button>
+              {sent ? <p role="status" className="text-sm text-muted">{sent}</p> : null}
+              <TextField
+                id="code"
+                label="Código de 6 cifras"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                error={result?.errors?.code}
+              />
+            </div>
+          ) : null}
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1 size-4 accent-[var(--brand)]" />
             He leído el contrato completo y acepto firmarlo. Entiendo que esta firma electrónica me obliga igual que una firma a mano.
@@ -52,7 +85,7 @@ export function ContractSign({
             type="button"
             className={buttonClass}
             disabled={pending}
-            onClick={() => run(() => signContract(contractId, { fullName, hash, accept }))}
+            onClick={() => run(() => signContract(contractId, { fullName, hash, accept, code: needsCode ? code : undefined }))}
           >
             {pending ? "Firmando…" : "Firmar"}
           </button>
