@@ -7,6 +7,8 @@
 
 ## SIGUIENTE (en este orden, decidido en la planificación)
 
+**Antes de publicar lo del 31 de diciembre:** terminar las migraciones `20270101`–`20270109` en «Convivo pruebas» y juntar las ramas de seguridad y de la app. Antes de cobrar: Stripe en pruebas, emails (Resend) y entonces activar el código de firma, facturación, y que el abogado vea condiciones, precios, desistimiento, solidaridad entre inquilinos y el acta.
+
 1. **Revisión del abogado** de las cuatro plantillas, de los textos de la fianza, `/privacidad` y «Mi cuenta» (preguntas 30 a 38) y de las normas de publicación de anuncios (preguntas 39 a 45). Hasta entonces, nada de esto se abre al público.
 2. **Piloto en Lugo** (Galicia, donde hay contrato de habitación): montar producción con `docs/DEPLOY.md`, completar `docs/CHECKLIST-LANZAMIENTO.md`, objetivos y captación.
 

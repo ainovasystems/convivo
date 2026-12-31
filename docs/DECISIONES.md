@@ -1,7 +1,7 @@
 # Hommie · Decisiones tomadas (una línea cada una)
 
 > Resumen para el chat de planificación. **El texto que manda es el de `CLAUDE.md` → «Decisiones tomadas»**, con el mismo número; si no coinciden, gana `CLAUDE.md`. Claude Code añade aquí la línea de cada decisión nueva al cerrar el bloque.
-> Estado a **4 de diciembre de 2026** (113 decisiones). Las marcadas ~~tachadas~~ ya no valen; se dejan para que no se reutilice su número.
+> Estado a **31 de diciembre de 2026** (121 decisiones). Las marcadas ~~tachadas~~ ya no valen; se dejan para que no se reutilice su número.
 
 1. Next.js 15.5 (no 16) con middleware clásico.
 2. Tres clientes de Supabase (navegador, servidor, middleware) y un cuarto de administración aislado, solo en el servidor.
@@ -116,3 +116,11 @@
 111. Anuncios anteriores a las normas: 15 días para completarlos; después dejan de verse.
 112. Contrato cancelado sin firmar: DNI/NIE y domicilio borrados (el texto, a los 30 días).
 113. Las cláusulas rechazadas dicen el motivo legal; nada da a entender que un contrato es legal por no saltar avisos.
+114. Cuentas suspendibles por un admin, con motivo, reclamación y aviso a quien hablaba con ella (cambia «no hay suspensión»).
+115. Para firmar vale el pasaporte además del DNI/NIE (amplía la 101); firmar pausa el anuncio; una reseña solo puntúa si hay contrato firmado en Hommie.
+116. Firma con código por email y sello de tiempo opcional; el código está apagado hasta que los emails funcionen.
+117. Cobro: inquilino 0 €; propietario 49 € habitación, 99 € piso, Plan Casero 129 €/año; tarjeta antes de enviar y cargo al entrar. Activable por comunidad, todo apagado; sin mover fianzas.
+118. Toda España: al entrar se elige comunidad y las reglas salen de dónde está la vivienda (cambia las 51 y 61 en lo informativo; el contrato de habitación sigue solo en Galicia hasta revisar plantillas).
+119. Acta de salida firmada por las dos partes e inmutable; aviso de fin de contrato.
+120. Piso entero con varios inquilinos: cada uno pone sus datos y firma; responden solidariamente (pendiente del abogado).
+121. «Proponer sustituto» (no cambia el contrato), «Invita a tu casero», canal de llegada sin cookies y avisos (suma de habitaciones, temporales encadenados) que solo informan.

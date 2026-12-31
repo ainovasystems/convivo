@@ -14,6 +14,8 @@
 
 ## 2. Estado actual
 
+**31 de diciembre de 2026:** en la rama de desarrollo (aún sin publicar) están las suspensiones, la firma con código, el cobro (apagado), toda España, el acta de salida, el piso con varios firmantes, «proponer sustituto» e «invita a tu casero» (decisiones 114 a 121). Lo de abajo describe la web publicada.
+
 **Todo el producto funciona en la web de pruebas** (https://convivo-six.vercel.app, base de datos «Convivo pruebas» en Europa). **No hay producción** y **nada se abre al público sin el abogado**.
 
 - **Funciona:** cuentas y perfiles, búsqueda, publicación (también con fotos del iPhone), chat con denunciar y bloquear, estancias, reseñas, moderación, canal público de denuncias (DSA), mis datos y borrar la cuenta, páginas de ciudad para buscadores (indexación apagada) y contratos de principio a fin: firma, inventarios, fianza y liquidación de salida.
@@ -45,37 +47,20 @@ Lista numerada completa en `DECISIONES.md`. Las que más condicionan lo que se p
 3. **Hommie no toca dinero** en la fianza ni en la liquidación: solo documenta, no media, no propone cifras. Las llaves solo las confirma el casero.
 4. **DNI/NIE solo para firmar un contrato**, escrito por cada parte, solo el número, visible solo para las dos partes (ni admins). Nunca en el perfil ni en el registro. Nunca nacionalidad, origen, religión ni salud; ningún documento de la causa del temporal.
 5. **Solo alquileres de más de 31 días.** Temporal con causa y hasta 12 meses; habitual con o sin fecha de fin. Fianza de una mensualidad; garantía adicional aparte que nunca se llama fianza; sin seguro de impago.
-6. **Contrato de habitación solo en Galicia.** Fuera, la estancia se confirma en el chat.
+6. **Toda España:** se elige la comunidad al entrar. El contrato de habitación sigue solo en Galicia hasta revisar las plantillas de cada comunidad.
 7. **Declarado, no verificado:** «Particular»/«Profesional», consentimiento del realquiler y mayoría de edad. Zona tensionada: solo un aviso.
 8. **Texto público sin datos personales** (anuncios, reseñas, respuestas, biografía): se bloquea, no se revisa. El chat no se controla. Datos sensibles de terceros: solo se avisa.
 9. **Sin «solo chicas/chicos»** como campo ni filtro (Ley 15/2022). No se bloquea por sexo, edad ni situación laboral o familiar en la descripción (pendiente del abogado).
-10. **Moderación:** las marcas de fraude no despublican ni avisan; ocultación cautelar solo por datos personales y comunicada al autor; bloquear es silencioso y no toca lo que ya existe; moderación no lee conversaciones; no hay suspensión de cuentas.
+10. **Moderación:** las marcas de fraude no despublican ni avisan; ocultación cautelar solo por datos personales y comunicada al autor; bloquear es silencioso y no toca lo que ya existe; moderación no lee conversaciones; las cuentas se pueden suspender con motivo y reclamación.
 11. **Borrar la cuenta desvincula:** las reseñas se conservan y, si vuelve con el mismo email, recupera su historial.
 12. **Privacidad y datos en Europa:** sin mapa ni dirección exacta hasta aceptar el interés; solo cookies técnicas (sin banner); perfiles y «busco» no se indexan; la web de pruebas no se indexa.
 13. **Cuenta:** la contraseña solo se cambia con «¿Olvidaste tu contraseña?»; el email no se cambia; registro y acceso no revelan si un email tiene cuenta.
 14. **Navegación mínima:** lo de la persona, dentro del perfil; no se añaden botones ni accesos que el encargo no pide.
 15. **Operación:** Claude Code nunca toca producción; producción se actualiza a mano por el editor SQL; primero la migración y después el código.
 
-## 6. Modelo de negocio (sin decidir)
+## 6. Modelo de negocio (aprobado el 31 de diciembre de 2026)
 
-Sin cerrar; los importes se fijan **después del piloto** y de hablar con unos 10 propietarios de Lugo. En el piloto **Hommie no cobra ni mueve dinero**: la app no tiene ningún mecanismo de cobro.
-
-**Dirección recomendada:**
-- **Comisión que paga solo el propietario** al firmar el contrato en la app, muy por debajo de una inmobiliaria (una mensualidad más IVA, o entre el 8 y el 12 % de la renta anual), sin cuota recurrente.
-- **Habitaciones que ofrece un inquilino** que busca compañero (realquiler): gratis.
-- **Fase B, después del piloto:** el primer mes de renta lo cobra un socio de pagos regulado (Stripe Connect, Mangopay, Adyen o GoCardless); Hommie no toca los fondos.
-- **Más adelante:** anuncios destacados, firma avanzada de pago, herramientas para pequeños caseros e inmobiliarias.
-
-**Sin decidir (llevar a las conversaciones con propietarios):** quién paga en habitaciones, si pisos y habitaciones llevan la misma comisión, cuota fija o porcentaje del primer alquiler, y si el contrato es gratis durante el piloto.
-
-**Ideas aparcadas del modelo (diciembre de 2026, sin decidir):**
-- **Contrato por persona:** un contrato por habitación entre propietario e inquilino es el caso ideal y encaja con la app (dos partes). Un contrato único con varios inquilinos (solidario, con anexo cuando entra o sale alguien) exige reformar firma, DNI, fianza y liquidación; aparcado.
-- **«Proponer sustituto»:** cuando un inquilino se va, propone a alguien de la plataforma, el propietario aprueba y se genera un contrato nuevo. Sustituiría gran parte del realquiler y mantiene la comisión en el propietario.
-- **Límite de habitaciones por cuenta** como «inquilino que realquila» (por ejemplo, 3), y historial previo como inquilino para el tramo gratuito.
-- **Estancias retroactivas:** decidir si cuentan en la reputación visible cuando haya tráfico real.
-- **Auditoría externa del modelo** (fugas y puntos ciegos), pendiente de encargar.
-
-**Límites ya conocidos:** el RDL 29/2026 prohíbe exigir al inquilino un seguro de impago y el art. 20 LAU pone los gastos de gestión y formalización a cargo del casero, así que **cobrar al inquilino por el contrato y ofrecer seguro de impago quedan en duda** hasta las preguntas 12, 14 y 15 al abogado.
+Inquilino 0 €. Propietario: 49 € habitación, 99 € piso (IVA incluido), o Plan Casero 129 €/año; tarjeta antes de enviar el contrato y cargo el día de entrada. Cobro activable por comunidad y **hoy apagado**. No se mueven fianzas; el cobro de rentas es fase 2.
 
 ## 7. Riesgos
 

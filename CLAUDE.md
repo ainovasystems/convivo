@@ -528,6 +528,19 @@ RPC (`supabase.rpc(...)`): `confirm_stay`, `cancel_stay`, `end_stay`, `add_stay_
 - **Commits pequeños, en castellano**, en imperativo y con prefijo convencional (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
 - No se guardan nacionalidad, origen, religión ni datos de salud. El DNI/NIE solo en `contract_parties` (contratos, decisión 101). Hommie no guarda el justificante de la causa de un temporal (decisión 110).
 
+## Cobro, firma, suspensiones y toda España (diciembre de 2026)
+
+Migraciones `20270101000100`–`20270109000100`. Detalle en el SQL y en los tests (`tests/db/`).
+
+- **Suspensiones:** `account_suspensions`, `admin_suspend_account` / `admin_lift_suspension`; el trigger `private.suspension_guard` para lo nuevo y los anuncios dejan de verse.
+- **Firma:** pasaporte (`contract_parties.id_type`); firmar pausa el anuncio; código por email (`signature_codes`, `signature_evidence`, interruptor `private.signature_settings.require_code`, **apagado**); sello de tiempo opcional (`TSA_URL`).
+- **Reseñas:** solo puntúan con contrato firmado y sin «a posteriori» (`private.review_counts`).
+- **Cobro** (Stripe, **apagado**; se enciende por comunidad en `/admin`): `src/lib/billing/`, webhook `/api/stripe/webhook`, variables `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`; claves reales solo con `BILLING_ALLOW_LIVE`; `BILLING_SIMULATED` solo fuera de producción. Pendiente antes de cobrar: reutilizar el cliente de Stripe, borrar la tarjeta de cuentas borradas tras el último cargo, facturación/Verifactu.
+- **Zonas:** `src/lib/regions/` (`rules.json`, cookie `hommie_zona`, filtro `zona`); solo se afirma lo de confianza alta o media.
+- **Acta de salida:** `/contratos/[id]/acta`, `move_out_records`; `contract_end_notices_run()` en la tarea diaria.
+- **Varios inquilinos (piso entero):** `contract_cosigners`; firman todos antes que las partes principales. Plantilla `2026-12-borrador-7`.
+- **Sustituto, invitación y canal:** `substitution_requests` (`request_substitute`, `answer_substitute`), `/invita-casero`, `/registro?canal=…` (metadato `signup_channel`), `admin_landlord_channels()`.
+
 ## Decisiones tomadas
 
 1. **Next.js 15.5** (no 16) con middleware clásico (`src/middleware.ts`): es el patrón documentado de `@supabase/ssr` y es estable en Vercel.
@@ -644,3 +657,11 @@ RPC (`supabase.rpc(...)`): `confirm_stay`, `cancel_stay`, `end_stay`, `add_stay_
 111. **Anuncios anteriores a las normas: 15 días para completarlos**; después dejan de verse, con un aviso que explica por qué, y «Mis anuncios» enseña la cuenta atrás. Lo impone la base de datos sin depender de ninguna tarea.
 112. **Contrato cancelado sin firmar: el DNI/NIE y el domicilio se borran a los 30 días** (los datos sueltos, al cancelar; el texto que los lleva, a los 30 días). Solo queda la constancia de la cancelación. Los firmados no cambian.
 113. **Las cláusulas libres que se rechazan dicen el motivo legal**, y ningún texto dice ni da a entender que un contrato es legal por no haber saltado ningún aviso.
+114. Cuentas suspendibles por un admin, con motivo, reclamación y aviso a quien hablaba con ella (cambia «no hay suspensión»).
+115. Para firmar vale el pasaporte además del DNI/NIE (amplía la 101); firmar pausa el anuncio; una reseña solo puntúa si hay contrato firmado en Hommie.
+116. Firma con código por email y sello de tiempo opcional; el código está apagado hasta que los emails funcionen.
+117. Cobro: inquilino 0 €; propietario 49 € habitación, 99 € piso, Plan Casero 129 €/año; tarjeta antes de enviar y cargo al entrar. Activable por comunidad, todo apagado; sin mover fianzas.
+118. Toda España: al entrar se elige comunidad y las reglas salen de dónde está la vivienda (cambia las 51 y 61 en lo informativo; el contrato de habitación sigue solo en Galicia hasta revisar plantillas).
+119. Acta de salida firmada por las dos partes e inmutable; aviso de fin de contrato.
+120. Piso entero con varios inquilinos: cada uno pone sus datos y firma; responden solidariamente (pendiente del abogado).
+121. «Proponer sustituto» (no cambia el contrato), «Invita a tu casero», canal de llegada sin cookies y avisos (suma de habitaciones, temporales encadenados) que solo informan.
