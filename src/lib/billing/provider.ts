@@ -13,7 +13,9 @@ export function billingConfig(env: NodeJS.ProcessEnv = process.env) {
   const key = env.stripekey || env.STRIPE_SECRET_KEY || "";
   const webhookSecret = env.stripewebhook || env.STRIPE_WEBHOOK_SECRET || "";
   const liveBlocked = key.startsWith("sk_live_") && env.BILLING_ALLOW_LIVE !== "true";
-  const mode: BillingMode = key ? (liveBlocked ? "off" : "stripe") : env.BILLING_SIMULATED === "true" ? "simulated" : "off";
+  // El modo simulado regalaría planes y daría cargos por cobrados: nunca en producción.
+  const simulated = env.BILLING_SIMULATED === "true" && env.VERCEL_ENV !== "production";
+  const mode: BillingMode = key ? (liveBlocked ? "off" : "stripe") : simulated ? "simulated" : "off";
   return { key, webhookSecret, mode };
 }
 
@@ -22,11 +24,16 @@ export class PaymentDeclined extends Error {}
 
 type Json = Record<string, unknown> & { id: string };
 
-export async function stripeRequest(path: string, params?: Record<string, string>, idempotencyKey?: string): Promise<Json> {
+export async function stripeRequest(
+  path: string,
+  params?: Record<string, string>,
+  idempotencyKey?: string,
+  method: "GET" | "POST" | "DELETE" = params ? "POST" : "GET",
+): Promise<Json> {
   const { key, mode } = billingConfig();
   if (mode !== "stripe") throw new Error("Stripe no está configurado");
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
-    method: params ? "POST" : "GET",
+    method,
     headers: {
       Authorization: `Bearer ${key}`,
       ...(params ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),

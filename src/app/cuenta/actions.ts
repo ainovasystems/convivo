@@ -1,5 +1,6 @@
 "use server";
 
+import { forgetPaymentCustomer } from "@/lib/billing/forget";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -48,6 +49,8 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
       if (error) return { status: "error", message: "No hemos podido borrar tus fotos. Inténtalo de nuevo." };
     }
   }
+
+  await forgetPaymentCustomer(user.id);
 
   const { error } = await supabase.rpc("delete_my_account", { p_confirm: parsed.data.confirm });
   if (error) return { status: "error", message: "No hemos podido borrar la cuenta. Inténtalo de nuevo." };

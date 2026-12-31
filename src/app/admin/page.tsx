@@ -31,6 +31,8 @@ const LOG_ACTIONS: Record<string, string> = {
   notice_actioned: "Notificación aceptada",
   notice_rejected: "Notificación rechazada",
   listing_closed: "Anuncio cerrado por moderación",
+  charging_changed: "Cobro por comunidad cambiado",
+  fee_resolved: "Tarifa revisada",
   account_suspended: "Cuenta suspendida",
   account_restored: "Suspensión levantada",
 };

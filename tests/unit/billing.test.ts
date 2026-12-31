@@ -14,6 +14,7 @@ describe("proveedor de pagos", () => {
   it("sin clave no cobra, y una clave real exige permiso expreso", () => {
     expect(billingConfig(env({})).mode).toBe("off");
     expect(billingConfig(env({ BILLING_SIMULATED: "true" })).mode).toBe("simulated");
+    expect(billingConfig(env({ BILLING_SIMULATED: "true", VERCEL_ENV: "production" })).mode).toBe("off");
     expect(billingConfig(env({ STRIPE_SECRET_KEY: "sk_test_x" })).mode).toBe("stripe");
     expect(billingConfig(env({ STRIPE_SECRET_KEY: "sk_live_x" })).mode).toBe("off");
     expect(billingConfig(env({ STRIPE_SECRET_KEY: "sk_live_x", BILLING_ALLOW_LIVE: "true" })).mode).toBe("stripe");

@@ -10221,7 +10221,22 @@ as $$
   end;
 $$;
 
+-- La provincia decide la comunidad y, con ella, si se cobra: lista cerrada para que
+-- nadie se salte la tarifa escribiendo por la API una provincia inventada.
+alter table public.listings add constraint listings_province_known check (province in (
+  'A Coruña', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz', 'Barcelona', 'Bizkaia', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ceuta', 'Ciudad Real', 'Córdoba', 'Cuenca', 'Gipuzkoa', 'Girona', 'Granada', 'Guadalajara', 'Huelva', 'Huesca', 'Illes Balears', 'Jaén', 'La Rioja', 'Las Palmas', 'León', 'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Melilla', 'Murcia', 'Navarra', 'Ourense', 'Palencia', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Zamora', 'Zaragoza'
+)) not valid;
+
 -- La vivienda es la dirección exacta: las habitaciones de un mismo piso coinciden.
+create function private.normalize_address(p_address text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select nullif(lower(regexp_replace(coalesce(p_address, ''), '[^[:alnum:]]', '', 'g')), '');
+$$;
+
 create function private.dwelling_key(p_listing uuid)
 returns text
 language sql
@@ -10229,9 +10244,11 @@ stable
 security definer
 set search_path = ''
 as $$
+  -- Mismo orden en que se escribe la dirección en el contrato: calle, piso, código postal y ciudad.
   select coalesce(
-    (select nullif(lower(regexp_replace(coalesce(a.postal_code, '') || '|' || coalesce(a.address_line, '') || '|' || coalesce(a.floor_door, ''), '[^[:alnum:]|]', '', 'g')), '||')
-       from public.listing_addresses a where a.listing_id = p_listing),
+    (select private.normalize_address(concat_ws(' ', a.address_line, a.floor_door, a.postal_code, l.city))
+       from public.listing_addresses a join public.listings l on l.id = a.listing_id
+      where a.listing_id = p_listing),
     p_listing::text);
 $$;
 
@@ -10312,7 +10329,9 @@ begin
   select * into v_prices from public.billing_prices;
   amount := case when v_listing.kind = 'flat' then v_prices.flat_cents else v_prices.room_cents end;
   community := private.community_of(v_listing.province);
-  dwelling := private.dwelling_key(p_contract.listing_id);
+  -- Manda la dirección escrita en el contrato (la que firman las dos partes): cambiar
+  -- la del anuncio no traslada el Plan Casero a otra vivienda.
+  dwelling := coalesce(private.normalize_address(p_contract.terms ->> 'address'), private.dwelling_key(p_contract.listing_id));
   if v_listing.publisher_role = 'tenant' then
     amount := 0;
     status := case when exists (
@@ -10413,6 +10432,29 @@ create trigger billing_block before insert or update of status on public.listing
   for each row execute function private.billing_block();
 create trigger billing_block before insert on public.contracts
   for each row execute function private.billing_block();
+create trigger billing_block_send before update of status on public.contracts
+  for each row when (old.status = 'draft' and new.status = 'sent') execute function private.billing_block();
+
+-- Al borrar la cuenta se van la tarjeta y el plan. La tarjeta solo se conserva
+-- mientras quede por cobrar un contrato ya firmado.
+create function private.billing_forget_account()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.billing_plans where user_id = new.id;
+  delete from public.billing_cards b where b.user_id = new.id and not exists (
+    select 1 from public.contract_fees f join public.contracts c on c.id = f.contract_id
+     where f.landlord_id = new.id and f.status in ('pending', 'failed') and c.status = 'signed'
+  );
+  return new;
+end;
+$$;
+create trigger billing_forget_account after update of deleted_at on public.profiles
+  for each row when (old.deleted_at is null and new.deleted_at is not null)
+  execute function private.billing_forget_account();
 
 -- En el piloto, quien arrienda dice si pagaría ese precio.
 create function public.answer_pilot_fee(p_contract_id uuid, p_would_pay boolean)
@@ -10563,6 +10605,9 @@ begin
     raise exception 'Solo administradores' using errcode = 'insufficient_privilege';
   end if;
   update public.billing_regions set charging_active = p_active where code = p_code;
+  insert into public.moderation_log (actor_id, action, target_type, target_id, note)
+  values ((select auth.uid()), 'charging_changed', 'billing', (select auth.uid()),
+          p_code || case when p_active then ': cobro encendido' else ': cobro apagado' end);
 end;
 $$;
 revoke execute on function public.admin_set_charging(text, boolean) from public, anon;
@@ -10585,10 +10630,23 @@ begin
        when not p_charge and status = 'paid' then 'refund_due'
        else status end
    where contract_id = p_contract_id;
+  insert into public.moderation_log (actor_id, action, target_type, target_id, note)
+  values ((select auth.uid()), 'fee_resolved', 'billing', p_contract_id, case when p_charge then 'Cobrar' else 'No cobrar' end);
 end;
 $$;
 revoke execute on function public.admin_resolve_fee(uuid, boolean) from public, anon;
 grant execute on function public.admin_resolve_fee(uuid, boolean) to authenticated;
+
+alter table public.moderation_log drop constraint moderation_log_action;
+alter table public.moderation_log
+  add constraint moderation_log_action check (action in (
+    'report_dismissed', 'report_resolved', 'review_deleted', 'listing_flag_dismissed', 'listing_flag_actioned',
+    'notice_actioned', 'notice_rejected', 'listing_closed', 'account_suspended', 'account_restored',
+    'charging_changed', 'fee_resolved'
+  ));
+alter table public.moderation_log drop constraint moderation_log_target_type;
+alter table public.moderation_log
+  add constraint moderation_log_target_type check (target_type in ('report', 'review', 'listing_flag', 'notice', 'listing', 'account', 'billing'));
 
 alter table public.notifications drop constraint notifications_kind;
 alter table public.notifications

@@ -170,3 +170,34 @@ describe("cobro activado en Galicia", () => {
     await expect(as(db, c.landlord, (tx) => tx.query("select * from public.fees_due()"))).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("atajos cerrados", () => {
+  it("no se puede poner una provincia inventada para no pagar", async () => {
+    const c = await draft();
+    await expect(as(db, c.landlord, (tx) => tx.query("update public.listings set province = 'Narnia' where id = $1", [c.listing]))).rejects.toThrow(
+      /listings_province_known/,
+    );
+  });
+
+  it("el Plan Casero sigue a la dirección del contrato, no a la del anuncio", async () => {
+    const first = await draft({ address: "Rúa Nova 1" });
+    await db.query("select public.activate_plan($1, $2, $3)", [first.landlord, first.listing, `plan-${first.listing}`]);
+    const other = await draft({ address: "Rúa Nova 1", landlord: first.landlord });
+    await saveCard(first.landlord);
+    await db.query(`update public.contracts set terms = terms || '{"address": "Avenida de otro piso 9, 2B, 27002 Lugo"}' where id = $1`, [other.contract]);
+    await send(other);
+    expect((await fee(other.contract)).status).toBe("pending");
+  });
+
+  it("al borrar la cuenta se borran la tarjeta y el plan", async () => {
+    const c = await draft();
+    await saveCard(c.landlord);
+    await db.query("select public.activate_plan($1, $2, $3)", [c.landlord, c.listing, `plan-${c.listing}`]);
+    await db.query("delete from auth.users where id = $1", [c.landlord]);
+    const left = await db.query<{ n: number }>(
+      "select ((select count(*) from public.billing_cards where user_id = $1) + (select count(*) from public.billing_plans where user_id = $1))::int n",
+      [c.landlord],
+    );
+    expect(left.rows[0].n).toBe(0);
+  });
+});

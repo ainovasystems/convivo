@@ -1,6 +1,13 @@
 import { billingConfig, PaymentDeclined, stripeRequest } from "@/lib/billing/provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+async function paidIntent(customer: string, contractId: string): Promise<string | null> {
+  const list = (await stripeRequest(`payment_intents?customer=${encodeURIComponent(customer)}&limit=100`)) as unknown as {
+    data: { id: string; status: string; metadata?: { contract_id?: string } }[];
+  };
+  return list.data.find((i) => i.status === "succeeded" && i.metadata?.contract_id === contractId)?.id ?? null;
+}
+
 /**
  * Tarea diaria: cobra las tarifas cuyo día de entrada ha llegado y hace las
  * devoluciones pendientes. Sin proveedor configurado no hace nada.
@@ -33,7 +40,12 @@ export async function runFeeCharges() {
         continue;
       }
       let ref = "simulado";
-      if (mode === "stripe") {
+      // Si un cargo anterior se hizo pero no se llegó a anotar, se aprovecha en vez de cobrar otra
+      // vez (la clave de idempotencia de Stripe caduca a las 24 horas).
+      const done = mode === "stripe" ? await paidIntent(fee.customer_ref, fee.contract_id) : null;
+      if (done) {
+        ref = done;
+      } else if (mode === "stripe") {
         const intent = await stripeRequest(
           "payment_intents",
           {
