@@ -12,7 +12,7 @@ import type { Database } from "@/types/database.types";
  */
 export async function buildDataExport(supabase: SupabaseClient<Database>, user: { id: string; email: string | null }) {
   const uid = user.id;
-  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, myContractDetails, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems, suspensions, signatures] =
+  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, myContractDetails, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems, suspensions, signatures, fees, card] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("listings").select("*, address:listing_addresses(address_line, floor_door, postal_code), archive:listing_archives(archived_at)").eq("owner_id", uid),
@@ -44,6 +44,8 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
       supabase.from("account_suspensions").select("reason, suspended_at, lifted_at").eq("user_id", uid),
       // Constancia de mis firmas (email al que se envió el código y fechas).
       supabase.from("signature_evidence").select("contract_id, role, signed_at, document_hash, email, code_sent_at, code_verified_at").eq("user_id", uid),
+      supabase.from("contract_fees").select("contract_id, amount_cents, status, charge_on, charged_at").eq("landlord_id", uid),
+      supabase.from("billing_cards").select("brand, last4, saved_at").eq("user_id", uid),
     ]);
 
   return {
@@ -75,5 +77,7 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
     partidas_de_las_liquidaciones: settlementItems.data ?? [],
     suspensiones_de_la_cuenta: suspensions.data ?? [],
     constancia_de_mis_firmas: signatures.data ?? [],
+    tarifas_de_hommie: fees.data ?? [],
+    tarjeta_guardada: card.data ?? [],
   };
 }

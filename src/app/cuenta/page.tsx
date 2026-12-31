@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { BlockedList } from "@/components/account/blocked-list";
+import { BillingSection } from "@/components/billing/billing-section";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyBlocks } from "@/lib/conversations/queries";
@@ -38,6 +39,8 @@ export default async function AccountPage() {
           </p>
         </section>
       ) : null}
+
+      <BillingSection userId={user.id} />
 
       <section aria-labelledby="exportar" className="space-y-3 rounded-3xl border border-border bg-background p-5 shadow-[var(--shadow-card)]">
         <h2 id="exportar" className="text-lg font-bold">

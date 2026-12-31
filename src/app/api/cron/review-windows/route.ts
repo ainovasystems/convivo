@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { runFeeCharges } from "@/lib/billing/charges";
 import { runDepositTimers } from "@/lib/contracts/deposit-timers";
 import { reviewWindowEmail } from "@/lib/email/templates";
 import { emailUser } from "@/lib/email/notify";
@@ -84,5 +85,7 @@ async function runReviewWindows(request: NextRequest) {
   const { data: purged, error: purgeError } = await admin.rpc("contracts_purge_run");
   if (purgeError) throw new Error(`contracts_purge_run: ${purgeError.message}`);
 
-  return NextResponse.json({ sent, deposits, purged });
+  const fees = await runFeeCharges();
+
+  return NextResponse.json({ sent, deposits, purged, fees });
 }

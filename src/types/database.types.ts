@@ -100,6 +100,129 @@ export type Database = {
         };
         Relationships: [];
       };
+      billing_cards: {
+        Row: {
+          brand: string | null;
+          customer_ref: string;
+          last4: string | null;
+          payment_method_ref: string;
+          saved_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand?: string | null;
+          customer_ref: string;
+          last4?: string | null;
+          payment_method_ref: string;
+          saved_at?: string;
+          user_id: string;
+        };
+        Update: {
+          brand?: string | null;
+          customer_ref?: string;
+          last4?: string | null;
+          payment_method_ref?: string;
+          saved_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "billing_cards_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      billing_plans: {
+        Row: {
+          dwelling_key: string;
+          ends_at: string;
+          id: string;
+          listing_id: string | null;
+          payment_ref: string | null;
+          starts_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          dwelling_key: string;
+          ends_at: string;
+          id?: string;
+          listing_id?: string | null;
+          payment_ref?: string | null;
+          starts_at?: string;
+          user_id: string;
+        };
+        Update: {
+          dwelling_key?: string;
+          ends_at?: string;
+          id?: string;
+          listing_id?: string | null;
+          payment_ref?: string | null;
+          starts_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "billing_plans_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "billing_plans_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      billing_prices: {
+        Row: {
+          flat_cents: number;
+          id: boolean;
+          plan_cents: number;
+          room_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          flat_cents?: number;
+          id?: boolean;
+          plan_cents?: number;
+          room_cents?: number;
+        };
+        Update: {
+          flat_cents?: number;
+          id?: boolean;
+          plan_cents?: number;
+          room_cents?: number;
+        };
+        Relationships: [];
+      };
+      billing_regions: {
+        Row: {
+          charging_active: boolean;
+          code: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          charging_active?: boolean;
+          code: string;
+          name: string;
+        };
+        Update: {
+          charging_active?: boolean;
+          code?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
       blocks: {
         Row: {
           blocked_id: string;
@@ -248,6 +371,73 @@ export type Database = {
             columns: ["contract_id"];
             isOneToOne: true;
             referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contract_fees: {
+        Row: {
+          amount_cents: number;
+          attempts: number;
+          charge_on: string | null;
+          charged_at: string | null;
+          community: string | null;
+          contract_id: string;
+          created_at: string;
+          dwelling_key: string | null;
+          landlord_id: string;
+          no_entry_confirmed_at: string | null;
+          no_entry_reported_at: string | null;
+          payment_ref: string | null;
+          status: string;
+          would_pay: boolean | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          attempts?: number;
+          charge_on?: string | null;
+          charged_at?: string | null;
+          community?: string | null;
+          contract_id: string;
+          created_at?: string;
+          dwelling_key?: string | null;
+          landlord_id: string;
+          no_entry_confirmed_at?: string | null;
+          no_entry_reported_at?: string | null;
+          payment_ref?: string | null;
+          status: string;
+          would_pay?: boolean | null;
+        };
+        Update: {
+          amount_cents?: number;
+          attempts?: number;
+          charge_on?: string | null;
+          charged_at?: string | null;
+          community?: string | null;
+          contract_id?: string;
+          created_at?: string;
+          dwelling_key?: string | null;
+          landlord_id?: string;
+          no_entry_confirmed_at?: string | null;
+          no_entry_reported_at?: string | null;
+          payment_ref?: string | null;
+          status?: string;
+          would_pay?: boolean | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_fees_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: true;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contract_fees_landlord_id_fkey";
+            columns: ["landlord_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1871,6 +2061,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      activate_plan: {
+        Args: { p_listing_id: string; p_payment_ref: string; p_user_id: string };
+        Returns: undefined;
+      };
       add_stay_participant: {
         Args: { p_stay_id: string; p_user_id: string };
         Returns: {
@@ -1892,7 +2086,16 @@ export type Database = {
         Args: { p_decision: string; p_note: string; p_notice_id: string };
         Returns: undefined;
       };
+      admin_fees_in_review: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_cents: number;
+          contract_id: string;
+          landlord_name: string;
+        }[];
+      };
       admin_lift_suspension: { Args: { p_note: string; p_user_id: string }; Returns: undefined };
+      admin_resolve_fee: { Args: { p_charge: boolean; p_contract_id: string }; Returns: undefined };
       admin_resolve_listing_flag: {
         Args: { p_action: string; p_flag_id: string; p_note: string };
         Returns: undefined;
@@ -1919,6 +2122,7 @@ export type Database = {
           subject_user_id: string;
         }[];
       };
+      admin_set_charging: { Args: { p_active: boolean; p_code: string }; Returns: undefined };
       admin_suspend_account: {
         Args: { p_reason: string; p_user_id: string };
         Returns: {
@@ -1939,6 +2143,14 @@ export type Database = {
         };
       };
       am_i_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      answer_no_entry: {
+        Args: { p_contract_id: string; p_did_not_enter: boolean };
+        Returns: undefined;
+      };
+      answer_pilot_fee: {
+        Args: { p_contract_id: string; p_would_pay: boolean };
+        Returns: undefined;
+      };
       attach_deposit_receipt: {
         Args: { p_contract_id: string; p_receipt_path: string };
         Returns: {
@@ -2162,6 +2374,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      contract_fee_preview: {
+        Args: { p_contract_id: string };
+        Returns: {
+          amount_cents: number;
+          has_card: boolean;
+          status: string;
+        }[];
+      };
       contracts_purge_run: { Args: Record<PropertyKey, never>; Returns: number };
       conversation_closed: { Args: { p_interest_id: string }; Returns: boolean };
       declare_keys_handover: {
@@ -2239,6 +2459,19 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      fees_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_cents: number;
+          attempts: number;
+          contract_id: string;
+          customer_ref: string;
+          landlord_id: string;
+          payment_method_ref: string;
+          payment_ref: string;
+          status: string;
+        }[];
       };
       get_review_window: {
         Args: { p_stay_id: string };
@@ -2393,6 +2626,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_fee_result: {
+        Args: { p_contract_id: string; p_outcome: string; p_payment_ref?: string };
+        Returns: undefined;
+      };
       record_signal: { Args: { p_ip_hash: string; p_ua_hash: string }; Returns: undefined };
       reopen_settlement: {
         Args: { p_settlement_id: string };
@@ -2420,6 +2657,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      report_no_entry: { Args: { p_contract_id: string }; Returns: undefined };
       respond_deposit_return: {
         Args: { p_contract_id: string; p_received: boolean };
         Returns: {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
+import { ContractFeeCard } from "@/components/billing/contract-fee";
 import { ContractEditor } from "@/components/contracts/contract-editor";
 import { PartyDetailsForm } from "@/components/contracts/contract-parties";
 import { ContractSign } from "@/components/contracts/contract-sign";
@@ -13,6 +14,7 @@ import { DepositSection } from "@/components/contracts/deposit-section";
 import { PrintButton } from "@/components/contracts/print-button";
 import { PastDatesNotice } from "@/components/stays/past-dates-notice";
 import { getCurrentUser } from "@/lib/auth";
+import { getContractFee } from "@/lib/billing/queries";
 import { isGalicia } from "@/lib/contracts/availability";
 import { isTensionedZone } from "@/lib/listings/tensioned-zones";
 import { getDepositView } from "@/lib/contracts/deposit-queries";
@@ -59,6 +61,8 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const today = madridToday();
   // Fechas pasadas (auditoría 4B): aviso visible antes de firmar.
   const { needsCode, evidence, stamp } = await getSignatureInfo(c.id);
+  const feeData = await getContractFee(c.id);
+  const feeCard = <ContractFeeCard contractId={c.id} data={feeData} isLandlord={isLandlord} contractStatus={c.status} today={today} />;
   const lateNotice =
     c.status === "sent" ? pastDatesNotice("contract", pastDates(String(terms.start_date ?? ""), String(terms.end_date ?? ""), today)) : null;
   const parties = await getContractParties(c.id);
@@ -105,6 +109,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           <TensionedZoneNotice context="contract" />
         </div>
       ) : null}
+      {c.status === "draft" && isLandlord ? <div className="max-w-2xl">{feeCard}</div> : null}
       {c.status === "draft" && isLandlord ? (
         <ContractEditor
           contractId={c.id}
@@ -141,6 +146,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             </p>
           ) : null}
           <aside className="space-y-4">
+            {feeCard}
             {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
             {c.status === "sent" ? (
               <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} needsCode={needsCode} />

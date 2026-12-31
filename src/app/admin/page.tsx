@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BillingAdmin } from "@/components/admin/billing-admin";
 import { notFound } from "next/navigation";
 
 import { ListingFlagForm } from "@/components/admin/listing-flag-form";
@@ -303,6 +304,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <p className="text-sm text-muted">Sin coincidencias.</p>
         )}
       </section>
+
+      <BillingAdmin />
 
       <section aria-labelledby="registro" className="space-y-3">
         <h2 id="registro" className="text-lg font-semibold">

@@ -119,7 +119,17 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>7. Responsabilidad</h2>
+        <h2>7. Precio</h2>
+        <p>
+          Quien busca casa no paga nada. Quien arrienda paga 49 € por cada contrato de habitación y 99 € por cada contrato de piso
+          firmado en Hommie (IVA incluido), o 129 € al año por el Plan Casero para una vivienda, que no se renueva solo. La tarjeta
+          se guarda antes de enviar el contrato y el cargo se hace el día de entrada. Si la otra parte no llega a entrar, avísalo en
+          los 7 días siguientes: si lo confirma, no se cobra o se devuelve. Quien realquila su propia vivienda no paga, con una
+          vivienda por cuenta. Donde el cobro aún no está activado, el servicio es gratis. [Pendiente de revisión legal, incluido el
+          derecho de desistimiento]
+        </p>
+
+        <h2>8. Responsabilidad</h2>
         <p>
           [POR COMPLETAR: limitación de responsabilidad de la plataforma sobre los anuncios, los contratos entre usuarios, las
           fianzas y el estado de las viviendas.]
@@ -127,7 +137,7 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>8. Cambios y ley aplicable</h2>
+        <h2>9. Cambios y ley aplicable</h2>
         <p>
           Avisaremos de los cambios importantes de estas condiciones. Se rigen por la ley española. [POR COMPLETAR: fuero y
           resolución de conflictos con consumidores]

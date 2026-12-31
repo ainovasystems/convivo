@@ -123,6 +123,10 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase</strong>: base de datos, cuentas y almacenamiento de fotos. Servidores en la Unión Europea. [POR COMPLETAR: región exacta y contrato de encargo]</li>
           <li><strong>Vercel</strong>: alojamiento de la web. Funciones en París (UE). [POR COMPLETAR: transferencias internacionales y cláusulas contractuales tipo]</li>
+          <li>
+            <strong>Stripe</strong>: pago de la tarifa de quien arrienda. Los datos de la tarjeta los recoge Stripe; Hommie guarda solo
+            la marca y los cuatro últimos números. [POR COMPLETAR: ubicación y garantías de transferencia]
+          </li>
           <li><strong>Resend</strong>: envío de emails. [POR COMPLETAR: ubicación y garantías de transferencia]</li>
           <li>
             <strong>Sentry</strong>: avisos de errores y vigilancia de las tareas programadas de la web. Solo recibe la configuración y
