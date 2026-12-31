@@ -9,7 +9,7 @@
 | Alta | Cualquiera, sin cuenta, podía listar todos los archivos de fotos de anuncios (también borradores) y de perfil, con los identificadores de usuario. | Cada persona solo lista los suyos. |
 | Alta | En el inventario, una parte podía cambiar una foto ya anotada sin que se anularan las confirmaciones: la prueba de la fianza se podía falsear. | Una foto anotada no se puede borrar ni sustituir. |
 | Media | Un enlace preparado de Hommie podía acabar, al entrar, en una web ajena (suplantación). | Se rechazan esas direcciones. |
-| Media | Saltándose la web se podían publicar anuncios discriminatorios o con teléfonos, y enviar contratos con fianza de más, garantía fuera de tope, cláusulas prohibidas o de habitación fuera de Galicia. | Lo comprueba también la base de datos. |
+| Media | Saltándose la web se podían publicar anuncios discriminatorios o con teléfonos, y enviar contratos con fianza de más, garantía fuera de tope o cláusulas prohibidas. | Lo comprueba también la base de datos. |
 | Media | El canal público de denuncias se podía inundar sin límite. | Tope diario real. |
 | Baja | Sin tope de anuncios, estancias propuestas ni archivos subidos; se podía falsear la fecha de un anuncio para salir el primero. | Topes diarios y fecha puesta por el sistema. |
 | Baja | Componentes con fallos conocidos (uno crítico, solo en desarrollo). | Actualizados. Queda un aviso en una pieza interna de Next que solo afecta al compilar. |

@@ -251,8 +251,9 @@ create trigger profiles_text_rules
   for each row execute function private.profiles_text_rules();
 
 -- -----------------------------------------------------------------------------
--- 8. Contratos: fianza, garantía adicional, cláusulas prohibidas y habitación
---    solo en Galicia se comprobaban solo en la web. Se miran al enviar.
+-- 8. Contratos: fianza, garantía adicional y cláusulas prohibidas se comprobaban
+--    solo en la web. Se miran al enviar. La disponibilidad por comunidad sigue en
+--    la web (está cambiando: Hommie pasa a toda España).
 -- -----------------------------------------------------------------------------
 create function private.contracts_send_rules()
 returns trigger
@@ -282,12 +283,6 @@ begin
   end if;
   if v_free ~ '(gastos|honorarios|costes?) de (gestion|formalizacion)' then
     raise exception 'Los gastos de gestión y formalización son del arrendador (art. 20 LAU)' using errcode = 'check_violation';
-  end if;
-  if private.contract_kind_is_room(new.kind::text) and exists (
-    select 1 from public.listings l
-     where l.id = new.listing_id and l.province not in ('A Coruña', 'Lugo', 'Ourense', 'Pontevedra')
-  ) then
-    raise exception 'El contrato de habitación solo está disponible en Galicia' using errcode = 'check_violation';
   end if;
   return new;
 end;
