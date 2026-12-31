@@ -65,7 +65,7 @@ export type SignUpInput = z.infer<typeof signUpSchema>;
  * nunca "//dominio" ni URLs absolutas.
  */
 export function safeNextPath(next: unknown, fallback = "/"): string {
-  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.includes("\\") || /[\u0000-\u001f\u007f]/.test(next)) {
     return fallback;
   }
   return next;
