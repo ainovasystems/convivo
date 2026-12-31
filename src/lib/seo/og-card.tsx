@@ -44,7 +44,7 @@ export function ogCard({
           {subtitle ? <div style={{ display: "flex", fontSize: 36, color: "#f3e6d8" }}>{subtitle}</div> : null}
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontSize: 28, color: "#f3e6d8" }}>Vivienda compartida con reseñas verificadas</div>
+          <div style={{ display: "flex", fontSize: 28, color: "#f3e6d8" }}>Vivienda compartida con perfiles y reseñas</div>
           {badge ? (
             <div
               style={{

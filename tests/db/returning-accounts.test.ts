@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createWorld, CRITERIA, writeReview } from "./fixtures";
+import { createWorld, signedContractFor, CRITERIA, writeReview } from "./fixtures";
 import { as, createTestDb, createUser, sysInsert, type Db } from "./helpers";
 
 let db: Db;
@@ -30,6 +30,7 @@ const statsCount = async (id: string) =>
 async function hostWithBadReview(email: string) {
   const w = await createWorld(db);
   await db.query("update auth.users set email = $2 where id = $1", [w.host, email]);
+  await signedContractFor(db, w.stay);
   const r = await writeReview(db, {
     stay: w.stay, author: w.guest, subjectUser: w.host, criteria: CRITERIA.tenant_to_landlord, rating: 1,
   });

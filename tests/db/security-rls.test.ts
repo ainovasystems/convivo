@@ -461,6 +461,7 @@ describe("superficie expuesta", () => {
       "profile_lineage",
       "profile_review_stats",
       "review_criteria_for",
+      "reviews_that_count",
       "submit_legal_notice",
     ]);
   });

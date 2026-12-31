@@ -2332,6 +2332,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      reviews_that_count: { Args: { p_review_ids: string[] }; Returns: string[] };
       save_settlement_item: {
         Args: {
           p_amount: number;

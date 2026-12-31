@@ -14,7 +14,7 @@ import { getBaseUrl } from "@/lib/seo/site";
 import "./globals.css";
 
 const DESCRIPTION =
-  "Encuentra habitación, piso o compañeros de piso con perfiles y reseñas verificadas tras una estancia real.";
+  "Encuentra habitación, piso o compañeros de piso con perfiles y reseñas tras una estancia confirmada por las dos partes.";
 
 // Dinámico: lee la URL pública y la variable de indexación en cada petición.
 export async function generateMetadata(): Promise<Metadata> {

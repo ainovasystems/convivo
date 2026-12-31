@@ -79,7 +79,7 @@ export default function PrivacyPage() {
               <td>Ejecución del contrato (condiciones de uso)</td>
             </tr>
             <tr>
-              <td>Publicar reseñas verificadas tras una estancia confirmada</td>
+              <td>Publicar reseñas tras una estancia confirmada</td>
               <td>Ejecución del contrato e interés legítimo en una reputación fiable [POR COMPLETAR: validar]</td>
             </tr>
             <tr>

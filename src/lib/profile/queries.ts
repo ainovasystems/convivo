@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { Habits } from "@/lib/profile/options";
 import type { ReviewRelationship } from "@/lib/reviews/labels";
+import { markCounting } from "@/lib/reviews/counting";
 import { createClient } from "@/lib/supabase/server";
 
 export const profileIdSchema = z.uuid();
@@ -58,7 +59,10 @@ export async function getReceivedReviews(id: string) {
     .order("published_at", { ascending: false })
     .limit(100);
   if (error) throw error;
-  return (data ?? []).map((r) => ({ ...r, criteria: (r.criteria ?? null) as Record<string, number> | null }));
+  return markCounting(
+    supabase,
+    (data ?? []).map((r) => ({ ...r, criteria: (r.criteria ?? null) as Record<string, number> | null })),
+  );
 }
 
 export type ReceivedReview = Awaited<ReturnType<typeof getReceivedReviews>>[number];

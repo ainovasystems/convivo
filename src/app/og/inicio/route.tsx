@@ -6,6 +6,6 @@ export function GET() {
   return ogCard({
     kicker: "Pisos y habitaciones",
     title: "Tu próximo hogar, con gente de confianza",
-    subtitle: "Perfiles y reseñas verificadas tras una estancia real",
+    subtitle: "Perfiles y reseñas tras una estancia confirmada",
   });
 }

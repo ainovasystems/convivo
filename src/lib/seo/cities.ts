@@ -49,7 +49,7 @@ export function cityPageCopy(segment: CityPageSegment, city: string, count: numb
       h1: `Habitaciones en pisos compartidos en ${city}`,
       description:
         count > 0
-          ? `${count} ${count === 1 ? "habitación" : "habitaciones"} en piso compartido en ${city}${from}. Perfiles de compañeros y reseñas verificadas tras una estancia real.`
+          ? `${count} ${count === 1 ? "habitación" : "habitaciones"} en piso compartido en ${city}${from}. Perfiles de compañeros y reseñas tras una estancia confirmada.`
           : `Habitaciones en pisos compartidos en ${city}. Aún no hay anuncios: publica el tuyo o avisa de que buscas compañero.`,
       intro: `Alquila una habitación en un piso compartido en ${city} y conoce con quién vas a vivir: cada perfil muestra reseñas de compañeros y caseros que de verdad han convivido.`,
     };
@@ -59,8 +59,8 @@ export function cityPageCopy(segment: CityPageSegment, city: string, count: numb
     h1: `Pisos enteros en alquiler en ${city}`,
     description:
       count > 0
-        ? `${count} ${count === 1 ? "piso" : "pisos"} en alquiler en ${city}${from}, para ir por libre o con tu grupo de amigos. Con reseñas verificadas del propietario.`
+        ? `${count} ${count === 1 ? "piso" : "pisos"} en alquiler en ${city}${from}, para ir por libre o con tu grupo de amigos. Con reseñas del propietario.`
         : `Pisos enteros en alquiler en ${city}. Aún no hay anuncios: publica el tuyo o avisa de que buscas piso.`,
-    intro: `Pisos completos en ${city} para vivir solo o con tus amigos, con las reseñas verificadas de quien ya los ha alquilado.`,
+    intro: `Pisos completos en ${city} para vivir solo o con tus amigos, con las reseñas de quien ya los ha alquilado.`,
   };
 }

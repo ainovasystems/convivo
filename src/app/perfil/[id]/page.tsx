@@ -147,7 +147,7 @@ export default async function ProfilePage({ params }: Props) {
             {overall ? (
               <Rating value={overall.avg} count={overall.count} />
             ) : (
-              <p className="text-sm text-muted">Todavía sin reseñas.</p>
+              <p className="text-sm text-muted">{reviews.length ? "Todavía sin nota media." : "Todavía sin reseñas."}</p>
             )}
           </div>
         </div>

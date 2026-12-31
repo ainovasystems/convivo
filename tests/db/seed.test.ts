@@ -22,12 +22,13 @@ describe("seed.sql", () => {
     expect(profiles.rows).toHaveLength(8);
   });
 
-  it("la estancia de Lugo tiene sus reseñas publicadas y estadísticas", async () => {
+  it("la estancia de Lugo tiene sus reseñas publicadas, que sin contrato en Hommie no puntúan", async () => {
     const stats = await as(db, null, (tx) =>
       tx.query<{ relationship: string; review_count: string }>("select * from public.profile_review_stats($1)", [ANA]),
     );
-    expect(stats.rows).toHaveLength(1);
-    expect(stats.rows[0].relationship).toBe("tenant_to_landlord");
+    expect(stats.rows).toEqual([]);
+    const published = await as(db, null, (tx) => tx.query("select id from public.reviews where subject_user_id = $1", [ANA]));
+    expect(published.rows.length).toBeGreaterThan(0);
   });
 
   it("la reseña de Elena sigue oculta por el doble ciego", async () => {

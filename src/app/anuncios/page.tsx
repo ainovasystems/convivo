@@ -16,7 +16,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const where = f.ciudad ?? f.provincia;
   return {
     title: where ? `${what} en ${where}` : what,
-    description: `Anuncios de vivienda compartida${where ? ` en ${where}` : ""} con perfiles y reseñas verificadas.`,
+    description: `Anuncios de vivienda compartida${where ? ` en ${where}` : ""} con perfiles y reseñas.`,
     // Una sola URL canónica; las combinaciones de filtros no se indexan (ver el middleware).
     alternates: { canonical: "/anuncios" },
     // Solo si hay filtros: una clave `robots: undefined` taparía la del layout (noindex en pruebas).

@@ -71,6 +71,26 @@ export async function createWorld(db: Db, window: StayWindow = { windowOpenedDay
   return { host, guest, flatmate, pendingFlatmate, stranger, listing: listing.id, stay: stay.id };
 }
 
+/**
+ * Deja constancia de un contrato firmado en Hommie para una estancia (solo las
+ * reseñas de estas estancias puntúan). Se escribe como sistema y sin triggers:
+ * el recorrido real de la firma se prueba en contracts.test.ts.
+ */
+export async function signedContractFor(db: Db, stayId: string) {
+  await db.exec("set session_replication_role = replica");
+  try {
+    await db.query(
+      `insert into public.contracts (listing_id, landlord_id, tenant_id, kind, template_version, status,
+         document_text, document_hash, sent_at, landlord_signed_at, tenant_signed_at, signed_at, stay_id)
+       select listing_id, host_id, guest_id, 'room_habitual', 'prueba', 'signed', 'texto', repeat('0', 64),
+         now(), now(), now(), now(), id from public.stays where id = $1`,
+      [stayId],
+    );
+  } finally {
+    await db.exec("set session_replication_role = origin");
+  }
+}
+
 type ReviewInput = {
   stay: string;
   author: string;

@@ -2,6 +2,7 @@ import "server-only";
 
 import { applyListingFilters, escapeLike, lastPage, PAGE_SIZE, type FilterableQuery, type ListingFilters } from "@/lib/listings/filters";
 import type { RuleKey } from "@/lib/listings/options";
+import { markCounting } from "@/lib/reviews/counting";
 import { createClient } from "@/lib/supabase/server";
 
 /** Lo que hace falta para saber si un anuncio cumple las normas del RDL 29/2026 (src/lib/listings/rdl.ts). */
@@ -71,7 +72,10 @@ export async function getListingDetail(id: string) {
     listing: { ...listing, rules: (listing.rules ?? {}) as Partial<Record<RuleKey, boolean>> },
     address: address.data ?? null,
     stats: stats.data?.[0] && Number(stats.data[0].review_count) > 0 ? stats.data[0] : null,
-    reviews: (reviews.data ?? []).map((r) => ({ ...r, criteria: (r.criteria ?? null) as Record<string, number> | null })),
+    reviews: await markCounting(
+      supabase,
+      (reviews.data ?? []).map((r) => ({ ...r, criteria: (r.criteria ?? null) as Record<string, number> | null })),
+    ),
     ownerStats: (ownerStats.data ?? []).map((r) => ({
       relationship: r.relationship,
       review_count: Number(r.review_count),

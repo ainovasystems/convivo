@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { as, createTestDb, sysInsert, type Db } from "./helpers";
-import { BODY, CRITERIA, createActiveListing, createWorld, visibleReviewIds, writeReview } from "./fixtures";
+import { BODY, CRITERIA, createActiveListing, createWorld, signedContractFor, visibleReviewIds, writeReview } from "./fixtures";
 
 let db: Db;
 beforeAll(async () => {
@@ -267,6 +267,7 @@ describe("regla b) doble ciego", () => {
 
   it("las estadísticas solo cuentan reseñas publicadas", async () => {
     const w = await createWorld(db, { windowOpenedDaysAgo: 3 });
+    await signedContractFor(db, w.stay);
     await writeReview(db, { stay: w.stay, author: w.guest, subjectUser: w.host, criteria: CRITERIA.tenant_to_landlord, rating: 2 });
 
     const statsBefore = await as(db, w.guest, (tx) =>
@@ -385,5 +386,41 @@ describe("regla c) inmutables; solo se borran con motivo", () => {
       review.id,
     ]);
     expect(rows[0].deleted_by).toBe(admin);
+  });
+});
+
+describe("solo puntúan las reseñas de estancias con contrato en Hommie", () => {
+  const stats = (id: string) => as(db, null, (tx) => tx.query("select * from public.profile_review_stats($1)", [id]));
+  const counting = async (id: string) =>
+    (await as(db, null, (tx) => tx.query("select * from public.reviews_that_count(array[$1]::uuid[])", [id]))).rows.length;
+
+  async function publishedReview(signed: boolean, late = false) {
+    const w = await createWorld(db, { windowOpenedDaysAgo: 3 });
+    if (late) await db.query("update public.stays set registered_late = true where id = $1", [w.stay]);
+    if (signed) await signedContractFor(db, w.stay);
+    const r = await writeReview(db, { stay: w.stay, author: w.guest, subjectUser: w.host, criteria: CRITERIA.tenant_to_landlord });
+    await db.query("set session_replication_role = replica");
+    await db.query("update public.reviews set published_at = now() - interval '1 day' where id = $1", [r.id]);
+    await db.query("set session_replication_role = origin");
+    return { ...w, review: r.id };
+  }
+
+  it("sin contrato se ve, pero no puntúa", async () => {
+    const w = await publishedReview(false);
+    expect(await visibleReviewIds(db, null, w.stay)).toEqual([w.review]);
+    expect((await stats(w.host)).rows).toEqual([]);
+    expect(await counting(w.review)).toBe(0);
+  });
+
+  it("con contrato firmado puntúa", async () => {
+    const w = await publishedReview(true);
+    expect((await stats(w.host)).rows).toHaveLength(1);
+    expect(await counting(w.review)).toBe(1);
+  });
+
+  it("registrada a posteriori no puntúa aunque haya contrato", async () => {
+    const w = await publishedReview(true, true);
+    expect((await stats(w.host)).rows).toEqual([]);
+    expect(await counting(w.review)).toBe(0);
   });
 });
