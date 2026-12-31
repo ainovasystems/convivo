@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth";
+import { getMySuspension } from "@/lib/moderation/suspension";
 import { isIndexingEnabled } from "@/lib/seo/indexing";
 import { SITE_NAME } from "@/lib/seo/metadata";
 import { getBaseUrl } from "@/lib/seo/site";
@@ -55,6 +56,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const user = await getCurrentUser();
+  const suspension = await getMySuspension();
   return (
     <html lang="es">
       <body className="flex min-h-dvh flex-col antialiased">
@@ -65,6 +67,14 @@ export default async function RootLayout({
           Saltar al contenido
         </a>
         <SiteHeader />
+        {suspension ? (
+          <p role="alert" className="bg-red-700 px-4 py-2 text-center text-sm text-white print:hidden">
+            Tu cuenta está suspendida.{" "}
+            <Link href="/cuenta" className="font-semibold underline">
+              Ver el motivo y cómo reclamar
+            </Link>
+          </p>
+        ) : null}
         <main id="contenido" className="flex-1">
           {children}
         </main>

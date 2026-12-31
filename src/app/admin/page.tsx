@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 
 import { ListingFlagForm } from "@/components/admin/listing-flag-form";
 import { NoticeDecisionForm } from "@/components/admin/notice-decision-form";
+import { LiftForm, SuspendForm } from "@/components/admin/suspension-forms";
 import { ModerationForms } from "@/components/reviews/moderation-forms";
 import { getCurrentUser } from "@/lib/auth";
 import { NOTICE_REASONS, type NoticeReason } from "@/lib/moderation/notices";
+import { profileIdFromInput } from "@/lib/moderation/suspension";
 import { formatDate } from "@/lib/reviews/labels";
 import { CHAT_REPORT_REASONS } from "@/lib/conversations/schema";
 import { REPORT_REASONS, WITHDRAWAL_REASON, WITHDRAWAL_REASON_LABEL } from "@/lib/reviews/schema";
@@ -28,15 +30,24 @@ const LOG_ACTIONS: Record<string, string> = {
   notice_actioned: "Notificación aceptada",
   notice_rejected: "Notificación rechazada",
   listing_closed: "Anuncio cerrado por moderación",
+  account_suspended: "Cuenta suspendida",
+  account_restored: "Suspensión levantada",
 };
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ suspender?: string }> }) {
   const user = await getCurrentUser();
   if (!user) notFound();
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("am_i_admin");
   // A quien no es admin le respondemos 404: ni siquiera confirmamos que exista.
   if (!isAdmin) notFound();
+  const suspendTarget = profileIdFromInput((await searchParams).suspender ?? "") ? `/perfil/${(await searchParams).suspender}` : "";
+  const { data: suspensions } = await supabase
+    .from("account_suspensions")
+    .select("id, user_id, reason, suspended_at, user:profiles!account_suspensions_user_id_fkey(display_name)")
+    .is("lifted_at", null)
+    .order("suspended_at", { ascending: false })
+    .limit(100);
 
   const [{ data: reports }, { data: flags }, { data: listingFlags }, { data: log }, { data: notices }, { data: returning }] = await Promise.all([
     supabase
@@ -72,6 +83,32 @@ export default async function AdminPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-8 sm:py-12">
       <h1 className="text-2xl font-bold tracking-tight">Moderación</h1>
+
+      <section aria-labelledby="cuentas" className="space-y-4">
+        <h2 id="cuentas" className="scroll-mt-20 text-lg font-semibold">
+          Cuentas suspendidas ({suspensions?.length ?? 0})
+        </h2>
+        <p className="text-sm text-muted">
+          Para estafas, suplantaciones o abusos graves o repetidos. La persona recibe el motivo y puede reclamar. Quien hablaba
+          con ella recibe un aviso para que no le envíe dinero.
+        </p>
+        <SuspendForm key={suspendTarget} initialProfile={suspendTarget} />
+        {suspensions?.length ? (
+          <ul className="space-y-4">
+            {suspensions.map((x) => (
+              <li key={x.id} className="space-y-3 rounded-2xl border border-border bg-background p-4">
+                <p className="text-sm">
+                  <Link className="font-medium underline" href={`/perfil/${x.user_id}`}>
+                    {x.user?.display_name ?? "Cuenta"}
+                  </Link>{" "}
+                  · desde el {formatDate(x.suspended_at)} · «{x.reason}»
+                </p>
+                <LiftForm userId={x.user_id} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
 
       <section aria-labelledby="notificaciones" className="space-y-4">
         <h2 id="notificaciones" className="text-lg font-semibold">
@@ -155,7 +192,12 @@ export default async function AdminPage() {
                   <p className="text-sm">
                     Objetivo:{" "}
                     {r.target_listing_id ? <Link className="underline" href={`/anuncios/${r.target_listing_id}`}>anuncio</Link> : null}
-                    {r.target_user_id ? <Link className="underline" href={`/perfil/${r.target_user_id}`}>perfil de la persona denunciada</Link> : null}
+                    {r.target_user_id ? (
+                      <>
+                        <Link className="underline" href={`/perfil/${r.target_user_id}`}>perfil de la persona denunciada</Link> ·{" "}
+                        <Link className="underline" href={`/admin?suspender=${r.target_user_id}#cuentas`}>suspender esta cuenta</Link>
+                      </>
+                    ) : null}
                     {r.target_message_id ? "mensaje" : null}
                   </p>
                 )}

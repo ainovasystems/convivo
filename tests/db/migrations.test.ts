@@ -9,6 +9,7 @@ describe("migraciones", () => {
       `select tablename, rowsecurity from pg_tables where schemaname = 'public' order by tablename`,
     );
     expect(rows.map((r) => r.tablename)).toEqual([
+      "account_suspensions",
       "admin_users",
       "auth_attempts",
       "blocks",

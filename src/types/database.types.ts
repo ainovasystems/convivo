@@ -3,6 +3,62 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_suspensions: {
+        Row: {
+          id: string;
+          lift_note: string | null;
+          lifted_at: string | null;
+          lifted_by: string | null;
+          reason: string;
+          suspended_at: string;
+          suspended_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          lift_note?: string | null;
+          lifted_at?: string | null;
+          lifted_by?: string | null;
+          reason: string;
+          suspended_at?: string;
+          suspended_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          lift_note?: string | null;
+          lifted_at?: string | null;
+          lifted_by?: string | null;
+          reason?: string;
+          suspended_at?: string;
+          suspended_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "account_suspensions_lifted_by_fkey";
+            columns: ["lifted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "account_suspensions_suspended_by_fkey";
+            columns: ["suspended_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "account_suspensions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       admin_users: {
         Row: {
           created_at: string;
@@ -83,7 +139,7 @@ export type Database = {
           actor_id: string | null;
           contract_id: string;
           created_at: string;
-          data: Json;
+          data: NonNullable<Json>;
           id: number;
           kind: string;
         };
@@ -92,16 +148,16 @@ export type Database = {
           actor_id?: string | null;
           contract_id: string;
           created_at?: string;
-          data?: Json;
-          id?: number;
+          data?: NonNullable<Json>;
+          id?: never;
           kind: string;
         };
         Update: {
           actor_id?: string | null;
           contract_id?: string;
           created_at?: string;
-          data?: Json;
-          id?: number;
+          data?: NonNullable<Json>;
+          id?: never;
           kind?: string;
         };
         Relationships: [
@@ -127,19 +183,19 @@ export type Database = {
           created_at: string;
           deposit_recorded_at: string | null;
           deposited_on: string | null;
-          has_receipt: boolean;
+          has_receipt: boolean | null;
           keys_confirmation: string | null;
           keys_confirmed_at: string | null;
           keys_declared_at: string | null;
           keys_declared_on: string | null;
           receipt_number: string | null;
           receipt_path: string | null;
-          returned_amount: number | null;
           return_due_on: string | null;
           return_marked_at: string | null;
           return_marked_on: string | null;
           return_response: string | null;
           return_response_at: string | null;
+          returned_amount: number | null;
           status: Database["public"]["Enums"]["deposit_status"];
           updated_at: string;
         };
@@ -149,18 +205,19 @@ export type Database = {
           created_at?: string;
           deposit_recorded_at?: string | null;
           deposited_on?: string | null;
+          has_receipt?: never;
           keys_confirmation?: string | null;
           keys_confirmed_at?: string | null;
           keys_declared_at?: string | null;
           keys_declared_on?: string | null;
           receipt_number?: string | null;
           receipt_path?: string | null;
-          returned_amount?: number | null;
           return_due_on?: string | null;
           return_marked_at?: string | null;
           return_marked_on?: string | null;
           return_response?: string | null;
           return_response_at?: string | null;
+          returned_amount?: number | null;
           status?: Database["public"]["Enums"]["deposit_status"];
           updated_at?: string;
         };
@@ -169,18 +226,19 @@ export type Database = {
           created_at?: string;
           deposit_recorded_at?: string | null;
           deposited_on?: string | null;
+          has_receipt?: never;
           keys_confirmation?: string | null;
           keys_confirmed_at?: string | null;
           keys_declared_at?: string | null;
           keys_declared_on?: string | null;
           receipt_number?: string | null;
           receipt_path?: string | null;
-          returned_amount?: number | null;
           return_due_on?: string | null;
           return_marked_at?: string | null;
           return_marked_on?: string | null;
           return_response?: string | null;
           return_response_at?: string | null;
+          returned_amount?: number | null;
           status?: Database["public"]["Enums"]["deposit_status"];
           updated_at?: string;
         };
@@ -190,134 +248,6 @@ export type Database = {
             columns: ["contract_id"];
             isOneToOne: true;
             referencedRelation: "contracts";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      contract_settlements: {
-        Row: {
-          contract_id: string;
-          created_at: string;
-          created_by: string | null;
-          deposit_amount: number;
-          exit_inventory_id: string;
-          final_hash: string | null;
-          id: string;
-          landlord_confirmed_at: string | null;
-          locked_at: string | null;
-          responded_at: string | null;
-          sent_at: string | null;
-          sent_hash: string | null;
-          status: Database["public"]["Enums"]["settlement_status"];
-          tenant_confirmed_at: string | null;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          contract_id: string;
-          created_at?: string;
-          created_by?: string | null;
-          deposit_amount: number;
-          exit_inventory_id: string;
-          final_hash?: string | null;
-          id?: string;
-          landlord_confirmed_at?: string | null;
-          locked_at?: string | null;
-          responded_at?: string | null;
-          sent_at?: string | null;
-          sent_hash?: string | null;
-          status?: Database["public"]["Enums"]["settlement_status"];
-          tenant_confirmed_at?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          contract_id?: string;
-          created_at?: string;
-          created_by?: string | null;
-          deposit_amount?: number;
-          exit_inventory_id?: string;
-          final_hash?: string | null;
-          id?: string;
-          landlord_confirmed_at?: string | null;
-          locked_at?: string | null;
-          responded_at?: string | null;
-          sent_at?: string | null;
-          sent_hash?: string | null;
-          status?: Database["public"]["Enums"]["settlement_status"];
-          tenant_confirmed_at?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "contract_settlements_contract_id_fkey";
-            columns: ["contract_id"];
-            isOneToOne: true;
-            referencedRelation: "contracts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "contract_settlements_exit_inventory_id_fkey";
-            columns: ["exit_inventory_id"];
-            isOneToOne: false;
-            referencedRelation: "contract_inventories";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      settlement_items: {
-        Row: {
-          amount: number;
-          concept: string;
-          created_at: string;
-          id: string;
-          inventory_item_id: string | null;
-          responded_at: string | null;
-          settlement_id: string;
-          sort_order: number;
-          tenant_comment: string | null;
-          tenant_response: string | null;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          amount: number;
-          concept: string;
-          created_at?: string;
-          id?: string;
-          inventory_item_id?: string | null;
-          responded_at?: string | null;
-          settlement_id: string;
-          sort_order?: number;
-          tenant_comment?: string | null;
-          tenant_response?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          amount?: number;
-          concept?: string;
-          created_at?: string;
-          id?: string;
-          inventory_item_id?: string | null;
-          responded_at?: string | null;
-          settlement_id?: string;
-          sort_order?: number;
-          tenant_comment?: string | null;
-          tenant_response?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "settlement_items_inventory_item_id_fkey";
-            columns: ["inventory_item_id"];
-            isOneToOne: false;
-            referencedRelation: "inventory_items";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "settlement_items_settlement_id_fkey";
-            columns: ["settlement_id"];
-            isOneToOne: false;
-            referencedRelation: "contract_settlements";
             referencedColumns: ["id"];
           },
         ];
@@ -419,6 +349,83 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contract_settlements: {
+        Row: {
+          contract_id: string;
+          created_at: string;
+          created_by: string | null;
+          deposit_amount: number;
+          exit_inventory_id: string;
+          final_hash: string | null;
+          id: string;
+          landlord_confirmed_at: string | null;
+          locked_at: string | null;
+          responded_at: string | null;
+          sent_at: string | null;
+          sent_hash: string | null;
+          status: Database["public"]["Enums"]["settlement_status"];
+          tenant_confirmed_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contract_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          deposit_amount: number;
+          exit_inventory_id: string;
+          final_hash?: string | null;
+          id?: string;
+          landlord_confirmed_at?: string | null;
+          locked_at?: string | null;
+          responded_at?: string | null;
+          sent_at?: string | null;
+          sent_hash?: string | null;
+          status?: Database["public"]["Enums"]["settlement_status"];
+          tenant_confirmed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          contract_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deposit_amount?: number;
+          exit_inventory_id?: string;
+          final_hash?: string | null;
+          id?: string;
+          landlord_confirmed_at?: string | null;
+          locked_at?: string | null;
+          responded_at?: string | null;
+          sent_at?: string | null;
+          sent_hash?: string | null;
+          status?: Database["public"]["Enums"]["settlement_status"];
+          tenant_confirmed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_settlements_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: true;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contract_settlements_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contract_settlements_exit_inventory_id_fkey";
+            columns: ["exit_inventory_id"];
+            isOneToOne: false;
+            referencedRelation: "contract_inventories";
             referencedColumns: ["id"];
           },
         ];
@@ -923,8 +930,8 @@ export type Database = {
           rules_deadline: string | null;
           seasonal_cause: string | null;
           size_m2: number | null;
-          sublet_consent_at: string | null;
           status: Database["public"]["Enums"]["listing_status"];
+          sublet_consent_at: string | null;
           title: string;
           updated_at: string;
           zones: string[];
@@ -962,8 +969,8 @@ export type Database = {
           rules_deadline?: string | null;
           seasonal_cause?: string | null;
           size_m2?: number | null;
-          sublet_consent_at?: string | null;
           status?: Database["public"]["Enums"]["listing_status"];
+          sublet_consent_at?: string | null;
           title?: string;
           updated_at?: string;
           zones?: string[];
@@ -1000,8 +1007,8 @@ export type Database = {
           rules_deadline?: string | null;
           seasonal_cause?: string | null;
           size_m2?: number | null;
-          sublet_consent_at?: string | null;
           status?: Database["public"]["Enums"]["listing_status"];
+          sublet_consent_at?: string | null;
           title?: string;
           updated_at?: string;
           zones?: string[];
@@ -1469,6 +1476,64 @@ export type Database = {
           },
         ];
       };
+      settlement_items: {
+        Row: {
+          amount: number;
+          concept: string;
+          created_at: string;
+          id: string;
+          inventory_item_id: string | null;
+          responded_at: string | null;
+          settlement_id: string;
+          sort_order: number;
+          tenant_comment: string | null;
+          tenant_response: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          concept: string;
+          created_at?: string;
+          id?: string;
+          inventory_item_id?: string | null;
+          responded_at?: string | null;
+          settlement_id: string;
+          sort_order?: number;
+          tenant_comment?: string | null;
+          tenant_response?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          concept?: string;
+          created_at?: string;
+          id?: string;
+          inventory_item_id?: string | null;
+          responded_at?: string | null;
+          settlement_id?: string;
+          sort_order?: number;
+          tenant_comment?: string | null;
+          tenant_response?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "settlement_items_inventory_item_id_fkey";
+            columns: ["inventory_item_id"];
+            isOneToOne: false;
+            referencedRelation: "inventory_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settlement_items_settlement_id_fkey";
+            columns: ["settlement_id"];
+            isOneToOne: false;
+            referencedRelation: "contract_settlements";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       stay_participants: {
         Row: {
           added_by: string | null;
@@ -1675,6 +1740,7 @@ export type Database = {
         Args: { p_decision: string; p_note: string; p_notice_id: string };
         Returns: undefined;
       };
+      admin_lift_suspension: { Args: { p_note: string; p_user_id: string }; Returns: undefined };
       admin_resolve_listing_flag: {
         Args: { p_action: string; p_flag_id: string; p_note: string };
         Returns: undefined;
@@ -1701,7 +1767,56 @@ export type Database = {
           subject_user_id: string;
         }[];
       };
+      admin_suspend_account: {
+        Args: { p_reason: string; p_user_id: string };
+        Returns: {
+          id: string;
+          lift_note: string | null;
+          lifted_at: string | null;
+          lifted_by: string | null;
+          reason: string;
+          suspended_at: string;
+          suspended_by: string | null;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "account_suspensions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       am_i_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      attach_deposit_receipt: {
+        Args: { p_contract_id: string; p_receipt_path: string };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          deposit_recorded_at: string | null;
+          deposited_on: string | null;
+          has_receipt: boolean | null;
+          keys_confirmation: string | null;
+          keys_confirmed_at: string | null;
+          keys_declared_at: string | null;
+          keys_declared_on: string | null;
+          receipt_number: string | null;
+          receipt_path: string | null;
+          return_due_on: string | null;
+          return_marked_at: string | null;
+          return_marked_on: string | null;
+          return_response: string | null;
+          return_response_at: string | null;
+          returned_amount: number | null;
+          status: Database["public"]["Enums"]["deposit_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_deposits";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       auth_rate_allowed: {
         Args: { p_email_hash: string; p_ip_hash: string; p_kind: string };
         Returns: boolean;
@@ -1773,31 +1888,23 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      attach_deposit_receipt: {
-        Args: { p_contract_id: string; p_receipt_path: string };
+      confirm_inventory: {
+        Args: { p_inventory_id: string; p_revision: number };
         Returns: {
           contract_id: string;
           created_at: string;
-          deposit_recorded_at: string | null;
-          deposited_on: string | null;
-          has_receipt: boolean;
-          keys_confirmation: string | null;
-          keys_confirmed_at: string | null;
-          keys_declared_at: string | null;
-          keys_declared_on: string | null;
-          receipt_number: string | null;
-          receipt_path: string | null;
-          return_due_on: string | null;
-          return_marked_at: string | null;
-          return_marked_on: string | null;
-          return_response: string | null;
-          return_response_at: string | null;
-          status: Database["public"]["Enums"]["deposit_status"];
+          created_by: string | null;
+          id: string;
+          landlord_confirmed_at: string | null;
+          locked_at: string | null;
+          revision: number;
+          stage: Database["public"]["Enums"]["inventory_stage"];
+          tenant_confirmed_at: string | null;
           updated_at: string;
         };
         SetofOptions: {
           from: "*";
-          to: "contract_deposits";
+          to: "contract_inventories";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -1809,7 +1916,7 @@ export type Database = {
           created_at: string;
           deposit_recorded_at: string | null;
           deposited_on: string | null;
-          has_receipt: boolean;
+          has_receipt: boolean | null;
           keys_confirmation: string | null;
           keys_confirmed_at: string | null;
           keys_declared_at: string | null;
@@ -1821,273 +1928,13 @@ export type Database = {
           return_marked_on: string | null;
           return_response: string | null;
           return_response_at: string | null;
-          status: Database["public"]["Enums"]["deposit_status"];
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_deposits";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      declare_keys_handover: {
-        Args: { p_contract_id: string; p_keys_on: string };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          deposit_recorded_at: string | null;
-          deposited_on: string | null;
-          has_receipt: boolean;
-          keys_confirmation: string | null;
-          keys_confirmed_at: string | null;
-          keys_declared_at: string | null;
-          keys_declared_on: string | null;
-          receipt_number: string | null;
-          receipt_path: string | null;
-          return_due_on: string | null;
-          return_marked_at: string | null;
-          return_marked_on: string | null;
-          return_response: string | null;
-          return_response_at: string | null;
-          status: Database["public"]["Enums"]["deposit_status"];
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_deposits";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      mark_deposit_returned: {
-        Args: { p_contract_id: string; p_returned_amount?: number; p_returned_on: string };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          deposit_recorded_at: string | null;
-          deposited_on: string | null;
-          has_receipt: boolean;
-          keys_confirmation: string | null;
-          keys_confirmed_at: string | null;
-          keys_declared_at: string | null;
-          keys_declared_on: string | null;
-          receipt_number: string | null;
-          receipt_path: string | null;
           returned_amount: number | null;
-          return_due_on: string | null;
-          return_marked_at: string | null;
-          return_marked_on: string | null;
-          return_response: string | null;
-          return_response_at: string | null;
           status: Database["public"]["Enums"]["deposit_status"];
           updated_at: string;
         };
         SetofOptions: {
           from: "*";
           to: "contract_deposits";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      record_deposit: {
-        Args: { p_contract_id: string; p_deposited_on: string; p_receipt_number: string; p_receipt_path?: string };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          deposit_recorded_at: string | null;
-          deposited_on: string | null;
-          has_receipt: boolean;
-          keys_confirmation: string | null;
-          keys_confirmed_at: string | null;
-          keys_declared_at: string | null;
-          keys_declared_on: string | null;
-          receipt_number: string | null;
-          receipt_path: string | null;
-          return_due_on: string | null;
-          return_marked_at: string | null;
-          return_marked_on: string | null;
-          return_response: string | null;
-          return_response_at: string | null;
-          status: Database["public"]["Enums"]["deposit_status"];
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_deposits";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      respond_deposit_return: {
-        Args: { p_contract_id: string; p_received: boolean };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          deposit_recorded_at: string | null;
-          deposited_on: string | null;
-          has_receipt: boolean;
-          keys_confirmation: string | null;
-          keys_confirmed_at: string | null;
-          keys_declared_at: string | null;
-          keys_declared_on: string | null;
-          receipt_number: string | null;
-          receipt_path: string | null;
-          return_due_on: string | null;
-          return_marked_at: string | null;
-          return_marked_on: string | null;
-          return_response: string | null;
-          return_response_at: string | null;
-          status: Database["public"]["Enums"]["deposit_status"];
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_deposits";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      contracts_purge_run: { Args: never; Returns: number };
-      deposit_receipt_path: { Args: { p_contract_id: string }; Returns: string };
-      deposit_timers_run: {
-        Args: never;
-        Returns: {
-          contract_id: string;
-          due_on: string;
-          keys_on: string;
-          kind: string;
-          listing_title: string;
-          party: string;
-          user_id: string;
-        }[];
-      };
-      open_settlement: {
-        Args: { p_contract_id: string };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          created_by: string | null;
-          deposit_amount: number;
-          exit_inventory_id: string;
-          final_hash: string | null;
-          id: string;
-          landlord_confirmed_at: string | null;
-          locked_at: string | null;
-          responded_at: string | null;
-          sent_at: string | null;
-          sent_hash: string | null;
-          status: Database["public"]["Enums"]["settlement_status"];
-          tenant_confirmed_at: string | null;
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_settlements";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      save_settlement_item: {
-        Args: { p_amount: number; p_concept: string; p_inventory_item_id?: string; p_item_id: string; p_settlement_id: string };
-        Returns: {
-          amount: number;
-          concept: string;
-          created_at: string;
-          id: string;
-          inventory_item_id: string | null;
-          responded_at: string | null;
-          settlement_id: string;
-          sort_order: number;
-          tenant_comment: string | null;
-          tenant_response: string | null;
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "settlement_items";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      delete_settlement_item: {
-        Args: { p_item_id: string };
-        Returns: undefined;
-      };
-      send_settlement: {
-        Args: { p_settlement_id: string };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          created_by: string | null;
-          deposit_amount: number;
-          exit_inventory_id: string;
-          final_hash: string | null;
-          id: string;
-          landlord_confirmed_at: string | null;
-          locked_at: string | null;
-          responded_at: string | null;
-          sent_at: string | null;
-          sent_hash: string | null;
-          status: Database["public"]["Enums"]["settlement_status"];
-          tenant_confirmed_at: string | null;
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_settlements";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      respond_settlement: {
-        Args: { p_responses: Json; p_settlement_id: string };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          created_by: string | null;
-          deposit_amount: number;
-          exit_inventory_id: string;
-          final_hash: string | null;
-          id: string;
-          landlord_confirmed_at: string | null;
-          locked_at: string | null;
-          responded_at: string | null;
-          sent_at: string | null;
-          sent_hash: string | null;
-          status: Database["public"]["Enums"]["settlement_status"];
-          tenant_confirmed_at: string | null;
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_settlements";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      reopen_settlement: {
-        Args: { p_settlement_id: string };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          created_by: string | null;
-          deposit_amount: number;
-          exit_inventory_id: string;
-          final_hash: string | null;
-          id: string;
-          landlord_confirmed_at: string | null;
-          locked_at: string | null;
-          responded_at: string | null;
-          sent_at: string | null;
-          sent_hash: string | null;
-          status: Database["public"]["Enums"]["settlement_status"];
-          tenant_confirmed_at: string | null;
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_settlements";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -2118,28 +1965,6 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      confirm_inventory: {
-        Args: { p_inventory_id: string; p_revision: number };
-        Returns: {
-          contract_id: string;
-          created_at: string;
-          created_by: string | null;
-          id: string;
-          landlord_confirmed_at: string | null;
-          locked_at: string | null;
-          revision: number;
-          stage: Database["public"]["Enums"]["inventory_stage"];
-          tenant_confirmed_at: string | null;
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "contract_inventories";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
-      conversation_closed: { Args: { p_interest_id: string }; Returns: boolean };
       confirm_stay: {
         Args: { p_stay_id: string };
         Returns: {
@@ -2185,9 +2010,55 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      contracts_purge_run: { Args: Record<PropertyKey, never>; Returns: number };
+      conversation_closed: { Args: { p_interest_id: string }; Returns: boolean };
+      declare_keys_handover: {
+        Args: { p_contract_id: string; p_keys_on: string };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          deposit_recorded_at: string | null;
+          deposited_on: string | null;
+          has_receipt: boolean | null;
+          keys_confirmation: string | null;
+          keys_confirmed_at: string | null;
+          keys_declared_at: string | null;
+          keys_declared_on: string | null;
+          receipt_number: string | null;
+          receipt_path: string | null;
+          return_due_on: string | null;
+          return_marked_at: string | null;
+          return_marked_on: string | null;
+          return_response: string | null;
+          return_response_at: string | null;
+          returned_amount: number | null;
+          status: Database["public"]["Enums"]["deposit_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_deposits";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       decline_stay_participation: { Args: { p_stay_id: string }; Returns: undefined };
       delete_my_account: { Args: { p_confirm: string }; Returns: undefined };
       delete_review: { Args: { p_reason: string; p_review_id: string }; Returns: undefined };
+      delete_settlement_item: { Args: { p_item_id: string }; Returns: undefined };
+      deposit_receipt_path: { Args: { p_contract_id: string }; Returns: string };
+      deposit_timers_run: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          contract_id: string;
+          due_on: string;
+          keys_on: string;
+          kind: string;
+          listing_title: string;
+          party: string;
+          user_id: string;
+        }[];
+      };
       end_stay: {
         Args: { p_end_date?: string; p_stay_id: string };
         Returns: {
@@ -2225,6 +2096,7 @@ export type Database = {
           opens_at: string;
         }[];
       };
+      is_account_suspended: { Args: { p_user_id: string }; Returns: boolean };
       listing_review_stats: {
         Args: { p_listing_id: string };
         Returns: {
@@ -2234,21 +2106,51 @@ export type Database = {
         }[];
       };
       mark_conversation_read: { Args: { p_interest_id: string }; Returns: undefined };
+      mark_deposit_returned: {
+        Args: { p_contract_id: string; p_returned_amount?: number; p_returned_on: string };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          deposit_recorded_at: string | null;
+          deposited_on: string | null;
+          has_receipt: boolean | null;
+          keys_confirmation: string | null;
+          keys_confirmed_at: string | null;
+          keys_declared_at: string | null;
+          keys_declared_on: string | null;
+          receipt_number: string | null;
+          receipt_path: string | null;
+          return_due_on: string | null;
+          return_marked_at: string | null;
+          return_marked_on: string | null;
+          return_response: string | null;
+          return_response_at: string | null;
+          returned_amount: number | null;
+          status: Database["public"]["Enums"]["deposit_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_deposits";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       my_hidden_reviews: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_notification_count: { Args: Record<PropertyKey, never>; Returns: number };
       my_notifications: {
         Args: { p_limit?: number };
         Returns: {
+          body: string;
+          created_at: string;
           id: string;
           kind: string;
-          title: string;
-          body: string | null;
-          url: string | null;
-          created_at: string;
-          read_at: string | null;
-          resolved_at: string | null;
           needs_action: boolean;
           pending: boolean;
+          read_at: string;
+          resolved_at: string;
+          title: string;
+          url: string;
         }[];
       };
       my_unread_counts: {
@@ -2257,6 +2159,32 @@ export type Database = {
           interest_id: string;
           unread: number;
         }[];
+      };
+      open_settlement: {
+        Args: { p_contract_id: string };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          created_by: string | null;
+          deposit_amount: number;
+          exit_inventory_id: string;
+          final_hash: string | null;
+          id: string;
+          landlord_confirmed_at: string | null;
+          locked_at: string | null;
+          responded_at: string | null;
+          sent_at: string | null;
+          sent_hash: string | null;
+          status: Database["public"]["Enums"]["settlement_status"];
+          tenant_confirmed_at: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_settlements";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       profile_lineage: { Args: { p_user_id: string }; Returns: string[] };
       profile_review_stats: {
@@ -2268,7 +2196,124 @@ export type Database = {
           review_count: number;
         }[];
       };
+      record_deposit: {
+        Args: {
+          p_contract_id: string;
+          p_deposited_on: string;
+          p_receipt_number: string;
+          p_receipt_path?: string;
+        };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          deposit_recorded_at: string | null;
+          deposited_on: string | null;
+          has_receipt: boolean | null;
+          keys_confirmation: string | null;
+          keys_confirmed_at: string | null;
+          keys_declared_at: string | null;
+          keys_declared_on: string | null;
+          receipt_number: string | null;
+          receipt_path: string | null;
+          return_due_on: string | null;
+          return_marked_at: string | null;
+          return_marked_on: string | null;
+          return_response: string | null;
+          return_response_at: string | null;
+          returned_amount: number | null;
+          status: Database["public"]["Enums"]["deposit_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_deposits";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       record_signal: { Args: { p_ip_hash: string; p_ua_hash: string }; Returns: undefined };
+      reopen_settlement: {
+        Args: { p_settlement_id: string };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          created_by: string | null;
+          deposit_amount: number;
+          exit_inventory_id: string;
+          final_hash: string | null;
+          id: string;
+          landlord_confirmed_at: string | null;
+          locked_at: string | null;
+          responded_at: string | null;
+          sent_at: string | null;
+          sent_hash: string | null;
+          status: Database["public"]["Enums"]["settlement_status"];
+          tenant_confirmed_at: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_settlements";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      respond_deposit_return: {
+        Args: { p_contract_id: string; p_received: boolean };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          deposit_recorded_at: string | null;
+          deposited_on: string | null;
+          has_receipt: boolean | null;
+          keys_confirmation: string | null;
+          keys_confirmed_at: string | null;
+          keys_declared_at: string | null;
+          keys_declared_on: string | null;
+          receipt_number: string | null;
+          receipt_path: string | null;
+          return_due_on: string | null;
+          return_marked_at: string | null;
+          return_marked_on: string | null;
+          return_response: string | null;
+          return_response_at: string | null;
+          returned_amount: number | null;
+          status: Database["public"]["Enums"]["deposit_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_deposits";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      respond_settlement: {
+        Args: { p_responses: Json; p_settlement_id: string };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          created_by: string | null;
+          deposit_amount: number;
+          exit_inventory_id: string;
+          final_hash: string | null;
+          id: string;
+          landlord_confirmed_at: string | null;
+          locked_at: string | null;
+          responded_at: string | null;
+          sent_at: string | null;
+          sent_hash: string | null;
+          status: Database["public"]["Enums"]["settlement_status"];
+          tenant_confirmed_at: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_settlements";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       review_criteria_for: {
         Args: { p_relationship: Database["public"]["Enums"]["review_relationship"] };
         Returns: string[];
@@ -2283,6 +2328,34 @@ export type Database = {
           stay_id: string;
           user_id: string;
         }[];
+      };
+      save_settlement_item: {
+        Args: {
+          p_amount: number;
+          p_concept: string;
+          p_inventory_item_id?: string;
+          p_item_id: string;
+          p_settlement_id: string;
+        };
+        Returns: {
+          amount: number;
+          concept: string;
+          created_at: string;
+          id: string;
+          inventory_item_id: string | null;
+          responded_at: string | null;
+          settlement_id: string;
+          sort_order: number;
+          tenant_comment: string | null;
+          tenant_response: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "settlement_items";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       send_contract: {
         Args: { p_cause_proof_checked?: boolean; p_contract_id: string; p_document_text: string };
@@ -2317,6 +2390,32 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "contracts";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      send_settlement: {
+        Args: { p_settlement_id: string };
+        Returns: {
+          contract_id: string;
+          created_at: string;
+          created_by: string | null;
+          deposit_amount: number;
+          exit_inventory_id: string;
+          final_hash: string | null;
+          id: string;
+          landlord_confirmed_at: string | null;
+          locked_at: string | null;
+          responded_at: string | null;
+          sent_at: string | null;
+          sent_hash: string | null;
+          status: Database["public"]["Enums"]["settlement_status"];
+          tenant_confirmed_at: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "contract_settlements";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -2380,7 +2479,6 @@ export type Database = {
       deposit_status: "pending" | "deposited" | "returned" | "claimed";
       interest_status: "pending" | "accepted" | "declined" | "withdrawn";
       inventory_stage: "entry" | "exit";
-      settlement_status: "draft" | "sent" | "agreed" | "disputed";
       item_condition: "new" | "good" | "worn" | "damaged";
       listing_kind: "room" | "flat" | "seeking";
       listing_status: "draft" | "active" | "paused" | "closed";
@@ -2401,6 +2499,7 @@ export type Database = {
         | "landlord_to_tenant"
         | "flatmate_to_flatmate";
       review_subject_type: "listing" | "user";
+      settlement_status: "draft" | "sent" | "agreed" | "disputed";
       stay_status: "proposed" | "active" | "ended" | "cancelled";
       user_role: "tenant" | "landlord" | "flatmate";
     };
@@ -2523,7 +2622,6 @@ export const Constants = {
       deposit_status: ["pending", "deposited", "returned", "claimed"],
       interest_status: ["pending", "accepted", "declined", "withdrawn"],
       inventory_stage: ["entry", "exit"],
-      settlement_status: ["draft", "sent", "agreed", "disputed"],
       item_condition: ["new", "good", "worn", "damaged"],
       listing_kind: ["room", "flat", "seeking"],
       listing_status: ["draft", "active", "paused", "closed"],
@@ -2546,6 +2644,7 @@ export const Constants = {
         "flatmate_to_flatmate",
       ],
       review_subject_type: ["listing", "user"],
+      settlement_status: ["draft", "sent", "agreed", "disputed"],
       stay_status: ["proposed", "active", "ended", "cancelled"],
       user_role: ["tenant", "landlord", "flatmate"],
     },

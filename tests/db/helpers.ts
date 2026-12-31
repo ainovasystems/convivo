@@ -12,13 +12,14 @@ export type Tx = Transaction;
 
 /**
  * Postgres en memoria con el shim de Supabase y todas las migraciones aplicadas.
- * `skipMigrations`: para probar una migración sobre datos anteriores a ella.
+ * `skipMigrations`: para probar una migración sobre datos anteriores a ella. Se omiten esas y
+ * todas las posteriores (que pueden depender de ellas).
  */
 export async function createTestDb(options: { seed?: boolean; skipMigrations?: string[] } = {}): Promise<Db> {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(readFileSync(join(__dirname, "supabase-shim.sql"), "utf8"));
-  const skip = new Set(options.skipMigrations ?? []);
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql") && !skip.has(f)).sort()) {
+  const first = [...(options.skipMigrations ?? [])].sort()[0];
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql") && (!first || f < first)).sort()) {
     try {
       await db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
     } catch (error) {

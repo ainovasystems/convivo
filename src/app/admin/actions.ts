@@ -5,9 +5,10 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { getMailer } from "@/lib/email/mailer";
 import { emailUser } from "@/lib/email/notify";
-import { contentRemovedEmail, noticeDecisionEmail, withdrawalDecisionEmail } from "@/lib/email/templates";
+import { accountSuspensionEmail, contentRemovedEmail, noticeDecisionEmail, withdrawalDecisionEmail } from "@/lib/email/templates";
 import type { FormState } from "@/lib/forms";
 import { WITHDRAWAL_REASON } from "@/lib/reviews/schema";
+import { profileIdFromInput } from "@/lib/moderation/suspension";
 import { getSiteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 
@@ -222,4 +223,44 @@ export async function decideNotice(_prev: FormState, formData: FormData): Promis
     );
   }
   return { status: "success", message: decision === "actioned" ? "Decisión registrada y comunicada." : "Notificación rechazada y comunicada." };
+}
+
+const suspendSchema = z.object({
+  profile: z.string().trim().max(500),
+  reason: z.string().trim().min(10, { error: "Explica el motivo (mínimo 10 caracteres): se le enviará a la persona" }).max(1000),
+});
+
+/** Suspende una cuenta (la BD comprueba que quien llama es admin) y comunica el motivo (DSA art. 17). */
+export async function suspendAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { status: "error", message: "Solo administradores." };
+  const parsed = suspendSchema.safeParse({ profile: formData.get("profile"), reason: formData.get("reason") });
+  if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message };
+  const userId = profileIdFromInput(parsed.data.profile);
+  if (!userId) return { status: "error", message: "Pega el enlace completo al perfil." };
+
+  const { error } = await ctx.supabase.rpc("admin_suspend_account", { p_user_id: userId, p_reason: parsed.data.reason });
+  if (error) return { status: "error", message: error.message };
+  await emailSuspension(ctx, userId, true, parsed.data.reason);
+  return { status: "success", message: "Cuenta suspendida y motivo comunicado." };
+}
+
+const liftSchema = z.object({ userId: z.uuid(), note: z.string().trim().min(5, { error: "Explica brevemente por qué" }).max(1000) });
+
+export async function liftSuspension(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { status: "error", message: "Solo administradores." };
+  const parsed = liftSchema.safeParse({ userId: formData.get("userId"), note: formData.get("note") });
+  if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message };
+
+  const { error } = await ctx.supabase.rpc("admin_lift_suspension", { p_user_id: parsed.data.userId, p_note: parsed.data.note });
+  if (error) return { status: "error", message: error.message };
+  await emailSuspension(ctx, parsed.data.userId, false, "");
+  return { status: "success", message: "Suspensión levantada." };
+}
+
+async function emailSuspension(ctx: AdminContext, userId: string, suspended: boolean, reason: string) {
+  const { data: p } = await ctx.supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle();
+  const url = `${await getSiteUrl()}/cuenta`;
+  await emailUser(userId, () => accountSuspensionEmail({ name: p?.display_name ?? "", suspended, reason, url }));
 }

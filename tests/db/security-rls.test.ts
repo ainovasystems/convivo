@@ -455,6 +455,8 @@ describe("superficie expuesta", () => {
     expect(rows.map((r) => r.proname)).toEqual([
       "auth_rate_allowed",
       "auth_rate_failed",
+      // La ficha pública de un perfil dice si está disponible (nunca el motivo).
+      "is_account_suspended",
       "listing_review_stats",
       "profile_lineage",
       "profile_review_stats",

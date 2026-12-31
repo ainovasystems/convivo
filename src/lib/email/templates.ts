@@ -195,6 +195,23 @@ export function withdrawalDecisionEmail(p: { name: string; accepted: boolean; no
  * A quien escribió una reseña que acaba de quedar oculta de forma cautelar
  * (auditoría 4B, duda 5): el motivo y cómo responder. No dice quién avisó.
  */
+export function accountSuspensionEmail(p: { name: string; suspended: boolean; reason: string; url: string }): Rendered {
+  const subject = p.suspended ? "Hemos suspendido tu cuenta de Hommie" : "Tu cuenta de Hommie vuelve a estar activa";
+  const paragraphs = p.suspended
+    ? [
+        `Hola, ${escapeHtml(p.name)}:`,
+        "Hemos suspendido tu cuenta. Tus anuncios no se ven y no puedes escribir, reseñar ni firmar.",
+        `Motivo: ${escapeHtml(p.reason)}`,
+        "Lo que ya tenías firmado (contratos, inventarios y fianza) sigue disponible. Si crees que es un error, puedes reclamar respondiendo a info@hommie.es: lo revisará una persona.",
+      ]
+    : [`Hola, ${escapeHtml(p.name)}:`, "Hemos levantado la suspensión: tus anuncios y tu cuenta vuelven a funcionar."];
+  return {
+    subject,
+    html: layout(subject, paragraphs, { label: "Ir a Mi cuenta", url: p.url }),
+    text: `${paragraphs.map(strip).join("\n\n")}\n\nIr a Mi cuenta: ${p.url}`,
+  };
+}
+
 export function reviewHiddenEmail(p: { name: string; subjectName: string; url: string; termsUrl: string }): Rendered {
   const subject = "Una reseña tuya está oculta mientras la revisamos";
   const paragraphs = [

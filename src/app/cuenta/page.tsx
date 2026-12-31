@@ -5,6 +5,7 @@ import { BlockedList } from "@/components/account/blocked-list";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyBlocks } from "@/lib/conversations/queries";
+import { getMySuspension } from "@/lib/moderation/suspension";
 import { formatDate } from "@/lib/reviews/labels";
 
 export const metadata: Metadata = { title: "Mi cuenta", robots: { index: false } };
@@ -13,6 +14,7 @@ export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/cuenta");
   const blocks = await getMyBlocks();
+  const suspension = await getMySuspension();
 
   return (
     <div className="mx-auto max-w-2xl space-y-10 px-4 py-8 sm:py-12">
@@ -22,6 +24,20 @@ export default async function AccountPage() {
           Cuenta: <span className="font-semibold text-foreground">{user.email}</span>
         </p>
       </div>
+
+      {suspension ? (
+        <section aria-labelledby="suspension" className="space-y-2 rounded-3xl border border-red-300 bg-red-50 p-5 text-sm text-red-950">
+          <h2 id="suspension" className="text-lg font-bold">
+            Tu cuenta está suspendida
+          </h2>
+          <p>Desde el {formatDate(suspension.suspended_at)}. Motivo: {suspension.reason}</p>
+          <p>
+            Tus anuncios no se ven y no puedes escribir, reseñar ni firmar. Lo que ya tenías firmado sigue disponible. Si crees
+            que es un error, escribe a <a className="underline" href="mailto:info@hommie.es">info@hommie.es</a>: lo revisará una
+            persona.
+          </p>
+        </section>
+      ) : null}
 
       <section aria-labelledby="exportar" className="space-y-3 rounded-3xl border border-border bg-background p-5 shadow-[var(--shadow-card)]">
         <h2 id="exportar" className="text-lg font-bold">

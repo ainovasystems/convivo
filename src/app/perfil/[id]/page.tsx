@@ -9,6 +9,7 @@ import { getHiddenReviewsFor, getWithdrawalPendingFor } from "@/lib/reviews/quer
 import { Chip } from "@/components/ui/chip";
 import { Rating } from "@/components/ui/rating";
 import { getCurrentUser } from "@/lib/auth";
+import { isAccountSuspended } from "@/lib/moderation/suspension";
 import { createClient } from "@/lib/supabase/server";
 import { ageFromBirthYear, habitChips, LANGUAGES, ROLE_LABELS, type LanguageCode } from "@/lib/profile/options";
 import {
@@ -69,6 +70,22 @@ export default async function ProfilePage({ params }: Props) {
         </Link>
       </div>
     );
+  }
+
+  // Cuenta suspendida: su perfil no se enseña (la persona y los admins sí lo ven).
+  if (viewer?.id !== profile.id && (await isAccountSuspended(id))) {
+    const isModerator = viewer ? Boolean((await (await createClient()).rpc("am_i_admin")).data) : false;
+    if (!isModerator) {
+      return (
+        <div className="mx-auto max-w-xl space-y-3 px-4 py-16 text-center">
+          <h1 className="text-2xl font-bold tracking-tight">{UNAVAILABLE_TITLE}</h1>
+          <p className="text-muted">Esta cuenta no está disponible en este momento. Si hablabas con ella, no le envíes dinero.</p>
+          <Link href="/anuncios" className="inline-block font-semibold text-brand underline">
+            Ver anuncios
+          </Link>
+        </div>
+      );
+    }
   }
 
   const withdrawalPending = await getWithdrawalPendingFor(viewer?.id, reviews);
