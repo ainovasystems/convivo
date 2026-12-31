@@ -228,6 +228,8 @@ describe("integración: anuncios", () => {
     availableFrom: "2026-12-01",
     publisherType: "individual",
     publisherRole: "owner",
+    energyConsumption: "E",
+    energyEmissions: "E",
     rentalType: "habitual",
   });
 

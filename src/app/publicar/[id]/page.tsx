@@ -1,3 +1,4 @@
+import { ENERGY_RATINGS } from "@/lib/contracts/schema";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -64,6 +65,12 @@ export default async function EditListingPage({
     subletConsent: l.sublet_consent_at !== null,
     signsInHommie: l.signs_in_hommie,
     seasonalCause: SEASONAL_CAUSES.find((c) => c === l.seasonal_cause) ?? "",
+    energyConsumption: ENERGY_RATINGS.find((r) => r === l.energy_consumption) ?? "",
+    energyEmissions: ENERGY_RATINGS.find((r) => r === l.energy_emissions) ?? "",
+    referenceIndex: str(l.reference_index),
+    rentLimit: str(l.rent_limit),
+    largeHolder: l.large_holder,
+    registryCode: str(l.registry_code),
   };
 
   return (

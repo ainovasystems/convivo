@@ -279,3 +279,8 @@ insert into public.reviews (stay_id, author_id, subject_type, subject_listing_id
    null, 'a0000000-0000-4000-8000-000000000004', 4,
    '{"communication": 4, "treatment": 5, "compliance": 4, "deposit": 4}',
    'Diego fue correcto y resolutivo durante el año y pico que viví en Monte Alto. La devolución de la fianza tardó algo más de lo esperado, pero llegó completa.');
+
+-- Datos obligatorios del anuncio (certificado energético y, en A Coruña, índice y límite de renta).
+update public.listings set energy_consumption = 'E', energy_emissions = 'E' where kind <> 'seeking' and status <> 'closed';
+update public.listings set reference_index = 'Entre 250 y 1000 euros al mes (ejemplo)', rent_limit = 1000
+ where kind <> 'seeking' and status <> 'closed' and city = 'A Coruña';

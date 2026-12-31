@@ -76,6 +76,8 @@ describe("al publicar", () => {
     availableFrom: "2027-09-01",
     publisherType: "individual",
     publisherRole: "owner",
+    energyConsumption: "E",
+    energyEmissions: "E",
     rentalType: "habitual",
   };
 

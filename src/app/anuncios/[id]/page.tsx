@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { energyText } from "@/lib/listings/legal-info";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
@@ -117,6 +118,15 @@ export default async function ListingPage({ params, searchParams }: Props) {
     if (l.bedrooms !== null) facts.push(["Habitaciones", String(l.bedrooms)]);
     if (l.bathrooms !== null) facts.push(["Baños", String(l.bathrooms)]);
     if (l.current_flatmates !== null) facts.push(["Compañeros actuales", String(l.current_flatmates)]);
+  }
+  // Datos obligatorios del anuncio (auditoría legal). Los anteriores pueden no tenerlos todavía.
+  if (l.kind !== "seeking") {
+    const energy = energyText(l.energy_consumption, l.energy_emissions);
+    if (energy) facts.push(["Certificado energético", energy]);
+    if (l.reference_index) facts.push(["Índice de referencia", l.reference_index]);
+    if (l.rent_limit !== null) facts.push(["Límite de renta", `${l.rent_limit} €/mes`]);
+    if (l.registry_code) facts.push(["Número de registro", l.registry_code]);
+    if (l.large_holder) facts.push(["Arrendador", "Gran tenedor"]);
   }
   // RDL 29/2026: «Particular»/«Profesional» y, solo si es vivienda temporal, el tipo de causa (nunca el detalle).
   const tags = listingTags(l);

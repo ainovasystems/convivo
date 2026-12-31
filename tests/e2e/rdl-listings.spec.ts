@@ -58,6 +58,10 @@ test.describe("normas de publicación (RDL 29/2026)", () => {
     await expect(page.locator("#availableUntil-error")).toHaveCount(0);
 
     await page.getByLabel("Publicas como").selectOption("individual");
+    await page.getByLabel("Certificado energético: consumo").selectOption("E");
+    await page.getByLabel("Certificado energético: emisiones").selectOption("E");
+    await page.getByLabel("Índice de referencia del alquiler").fill("Entre ciento cincuenta y mil euros");
+    await page.getByLabel("Límite de renta (€/mes)").fill("900");
     await page.getByLabel("Tu relación con la vivienda").selectOption("owner");
     await expect(page.getByRole("status").filter({ hasText: "Guardado." })).toBeVisible();
 
@@ -83,6 +87,8 @@ test.describe("normas de publicación (RDL 29/2026)", () => {
     await startListing(page, /^Piso entero/, "Hugo Habitual");
     await fillBasics(page, title, "Lugo");
     await page.getByLabel("Publicas como").selectOption("individual");
+    await page.getByLabel("Certificado energético: consumo").selectOption("E");
+    await page.getByLabel("Certificado energético: emisiones").selectOption("E");
     await page.getByLabel("Tu relación con la vivienda").selectOption("owner");
 
     // Sin elegir el tipo no se publica.
@@ -125,6 +131,8 @@ test.describe("normas de publicación (RDL 29/2026)", () => {
     await page.getByLabel("Tipo de alquiler").selectOption("habitual");
     await page.getByLabel("Periodo de alquiler").selectOption("indefinite");
     await page.getByLabel("Publicas como").selectOption("professional");
+    await page.getByLabel("Certificado energético: consumo").selectOption("E");
+    await page.getByLabel("Certificado energético: emisiones").selectOption("E");
 
     const consent = page.getByLabel("Tengo el consentimiento escrito del propietario para realquilar");
     await expect(consent).toHaveCount(0);
@@ -151,6 +159,8 @@ test.describe("normas de publicación (RDL 29/2026)", () => {
     await startListing(page, /^Habitación/, "Diana Filtro");
     await fillBasics(page, title, "Lugo");
     await page.getByLabel("Publicas como").selectOption("individual");
+    await page.getByLabel("Certificado energético: consumo").selectOption("E");
+    await page.getByLabel("Certificado energético: emisiones").selectOption("E");
     await page.getByLabel("Tu relación con la vivienda").selectOption("owner");
     await page.getByLabel("Tipo de alquiler").selectOption("habitual");
 

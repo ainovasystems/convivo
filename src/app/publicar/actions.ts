@@ -6,6 +6,8 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { LISTING_KINDS, type ListingKind, type ListingStatus } from "@/lib/listings/options";
+import { ENERGY_RATINGS } from "@/lib/contracts/schema";
+import { legalInfoErrors } from "@/lib/listings/legal-info";
 import { listingRuleIssues } from "@/lib/listings/rdl";
 import {
   type ListingDraft,
@@ -201,10 +203,22 @@ export async function setListingStatus(id: string, status: ListingStatus): Promi
     // RDL 29/2026: un anuncio que no cumple las normas no se reactiva; se explica qué corregir.
     const { data: row } = await ctx.supabase
       .from("listings")
-      .select("kind, rental_type, rental_term, available_from, move_in_date, available_until, min_stay_days, publisher_type, publisher_role, sublet_consent_at, seasonal_cause")
+      .select("kind, rental_type, rental_term, available_from, move_in_date, available_until, min_stay_days, publisher_type, publisher_role, sublet_consent_at, seasonal_cause, city, energy_consumption, energy_emissions, reference_index, rent_limit")
       .eq("id", id)
       .single();
-    const issues = row ? listingRuleIssues(row) : [];
+    const legal =
+      row && row.kind !== "seeking"
+        ? Object.values(
+            legalInfoErrors({
+              city: row.city,
+              energyConsumption: ENERGY_RATINGS.find((r) => r === row.energy_consumption) ?? null,
+              energyEmissions: ENERGY_RATINGS.find((r) => r === row.energy_emissions) ?? null,
+              referenceIndex: row.reference_index,
+              rentLimit: row.rent_limit,
+            }),
+          )
+        : [];
+    const issues = row ? [...listingRuleIssues(row), ...legal] : [];
     if (issues.length) return { ok: false, message: `Antes de reactivarlo, edítalo: ${issues.join(" ")}` };
   }
   const { error } = await ctx.supabase.from("listings").update({ status }).eq("id", id);

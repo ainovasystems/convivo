@@ -31,6 +31,8 @@ const base = {
   availableFrom: "2027-09-01",
   publisherType: "individual",
   publisherRole: "owner",
+  energyConsumption: "E",
+  energyEmissions: "E",
   rentalType: "habitual",
 };
 const seasonal = { rentalType: "seasonal" };
@@ -188,7 +190,17 @@ describe("zona tensionada", () => {
     expect(TENSIONED_ZONE_NOTICES.listing).toBe(
       "Esta zona está declarada tensionada y puede haber un límite al precio del alquiler. Compruébalo antes de publicar.",
     );
-    // Publicar en A Coruña no tiene ningún error por la zona.
-    expect(errs({ city: "A Coruña", monthlyRent: 2000 })).toEqual({});
+    // En A Coruña hay que poner el índice y el límite (RDL 29/2026, art. 20); Hommie no calcula ni compara el precio.
+    expect(Object.keys(errs({ city: "A Coruña", monthlyRent: 2000 }))).toEqual(["referenceIndex", "rentLimit"]);
+    expect(errs({ city: "A Coruña", monthlyRent: 2000, referenceIndex: "Entre 500 y 700 euros", rentLimit: 700 })).toEqual({});
+  });
+});
+
+describe("datos obligatorios del anuncio", () => {
+  it("el certificado energético es obligatorio en habitación y piso, no en «busco»", () => {
+    expect(errs({ energyConsumption: null, energyEmissions: null })).toHaveProperty("energyConsumption");
+    const seeking = { energyConsumption: null, energyEmissions: null, zones: ["Centro"], maxBudget: 300, moveInDate: "2027-09-01" };
+    expect(errs(seeking, "seeking")).not.toHaveProperty("energyConsumption");
+    expect(toListingRow("seeking", listingDraftSchema.parse({ ...base, largeHolder: true }))).toMatchObject({ energy_consumption: null, large_holder: false });
   });
 });

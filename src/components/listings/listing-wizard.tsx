@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 
 import { publishListing, saveListing, type SaveResult } from "@/app/publicar/actions";
 import { PhotoManager } from "@/components/listings/photo-manager";
+import { ENERGY_RATINGS, ENERGY_RATING_LABELS } from "@/lib/contracts/schema";
+import { energyText, LARGE_HOLDER_LABEL, type EnergyRating } from "@/lib/listings/legal-info";
 import { TensionedZoneNotice } from "@/components/listings/tensioned-zone-notice";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
@@ -86,6 +88,12 @@ export type WizardValues = {
   subletConsent: boolean;
   signsInHommie: boolean;
   seasonalCause: SeasonalCause | "";
+  energyConsumption: EnergyRating | "";
+  energyEmissions: EnergyRating | "";
+  referenceIndex: string;
+  rentLimit: string;
+  largeHolder: boolean;
+  registryCode: string;
 };
 
 type Step = "datos" | "fotos" | "revision";
@@ -130,6 +138,12 @@ export function toDraftInput(v: WizardValues) {
     subletConsent: v.publisherRole === "tenant" && v.subletConsent,
     signsInHommie: v.signsInHommie,
     seasonalCause: v.rentalType === "seasonal" ? v.seasonalCause || null : null,
+    energyConsumption: v.energyConsumption || null,
+    energyEmissions: v.energyEmissions || null,
+    referenceIndex: v.referenceIndex,
+    rentLimit: v.rentLimit,
+    largeHolder: v.largeHolder,
+    registryCode: v.registryCode,
   };
 }
 
@@ -407,6 +421,37 @@ export function ListingWizard({
 
           {!isSeeking ? (
             <fieldset className="space-y-4">
+              <legend className="text-lg font-semibold">Datos obligatorios por ley</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(["energyConsumption", "energyEmissions"] as const).map((key) => (
+                  <SelectField
+                    key={key}
+                    id={key}
+                    label={key === "energyConsumption" ? "Certificado energético: consumo" : "Certificado energético: emisiones"}
+                    options={ENERGY_RATINGS.map((r) => ({ value: r, label: ENERGY_RATING_LABELS[r] }))}
+                    placeholder="Elige la letra"
+                    value={values[key]}
+                    onChange={(e) => set(key, e.target.value as EnergyRating | "")}
+                    error={errors[key]}
+                  />
+                ))}
+              </div>
+              {isTensionedZone(values.city) || hasTensionedAreas(findCity(values.city)?.province ?? values.province) ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {text("referenceIndex", "Índice de referencia del alquiler", { maxLength: 200, hint: "El que da el índice oficial para esta vivienda. Obligatorio en zona tensionada." })}
+                  {text("rentLimit", "Límite de renta (€/mes)", { type: "number", inputMode: "numeric", min: 1, hint: "El máximo que se puede pedir según la ley. Obligatorio en zona tensionada." })}
+                </div>
+              ) : null}
+              {text("registryCode", "Número de registro (opcional)", { maxLength: 60, hint: "Si tu comunidad te ha dado un número o código para esta vivienda." })}
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" checked={values.largeHolder} onChange={(e) => set("largeHolder", e.target.checked)} className="mt-0.5 size-4 accent-[var(--brand)]" />
+                {LARGE_HOLDER_LABEL}
+              </label>
+            </fieldset>
+          ) : null}
+
+          {!isSeeking ? (
+            <fieldset className="space-y-4">
               <legend className="text-lg font-semibold">Quién publica</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <SelectField
@@ -605,6 +650,12 @@ export function ListingWizard({
               <dt className="text-muted">{isSeeking ? "Presupuesto" : "Precio"}</dt>
               <dd className="font-medium">{(isSeeking ? values.maxBudget : values.monthlyRent) ? `${isSeeking ? values.maxBudget : values.monthlyRent} €/mes` : "—"}</dd>
             </div>
+            {!isSeeking ? (
+              <div>
+                <dt className="text-muted">Certificado energético</dt>
+                <dd className="font-medium">{energyText(values.energyConsumption || null, values.energyEmissions || null) ?? "Sin elegir"}</dd>
+              </div>
+            ) : null}
             {!isSeeking ? (
               <div>
                 <dt className="text-muted">Publicas como</dt>

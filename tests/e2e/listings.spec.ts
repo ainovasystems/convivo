@@ -38,6 +38,8 @@ test.describe("anuncios", () => {
     await page.getByLabel("Código postal").fill("32003");
     // RDL 29/2026: quien publica lo declara (obligatorio).
     await page.getByLabel("Publicas como").selectOption("individual");
+    await page.getByLabel("Certificado energético: consumo").selectOption("E");
+    await page.getByLabel("Certificado energético: emisiones").selectOption("E");
     await page.getByLabel("Tu relación con la vivienda").selectOption("owner");
     await page.getByLabel("Tipo de alquiler").selectOption("habitual");
     // Autoguardado del borrador.

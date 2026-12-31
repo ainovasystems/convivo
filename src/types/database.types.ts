@@ -1211,9 +1211,12 @@ export type Database = {
           current_flatmates: number | null;
           deposit: number | null;
           description: string;
+          energy_consumption: string | null;
+          energy_emissions: string | null;
           furnished: boolean | null;
           id: string;
           kind: Database["public"]["Enums"]["listing_kind"];
+          large_holder: boolean;
           max_budget: number | null;
           min_stay_days: number | null;
           min_stay_months: number | null;
@@ -1226,6 +1229,9 @@ export type Database = {
           published_at: string | null;
           publisher_role: string | null;
           publisher_type: string | null;
+          reference_index: string | null;
+          registry_code: string | null;
+          rent_limit: number | null;
           rental_term: Database["public"]["Enums"]["rental_term"];
           rental_type: string | null;
           rules: NonNullable<Json>;
@@ -1251,9 +1257,12 @@ export type Database = {
           current_flatmates?: number | null;
           deposit?: number | null;
           description?: string;
+          energy_consumption?: string | null;
+          energy_emissions?: string | null;
           furnished?: boolean | null;
           id?: string;
           kind: Database["public"]["Enums"]["listing_kind"];
+          large_holder?: boolean;
           max_budget?: number | null;
           min_stay_days?: number | null;
           min_stay_months?: number | null;
@@ -1266,6 +1275,9 @@ export type Database = {
           published_at?: string | null;
           publisher_role?: string | null;
           publisher_type?: string | null;
+          reference_index?: string | null;
+          registry_code?: string | null;
+          rent_limit?: number | null;
           rental_term?: Database["public"]["Enums"]["rental_term"];
           rental_type?: string | null;
           rules?: NonNullable<Json>;
@@ -1290,9 +1302,12 @@ export type Database = {
           current_flatmates?: number | null;
           deposit?: number | null;
           description?: string;
+          energy_consumption?: string | null;
+          energy_emissions?: string | null;
           furnished?: boolean | null;
           id?: string;
           kind?: Database["public"]["Enums"]["listing_kind"];
+          large_holder?: boolean;
           max_budget?: number | null;
           min_stay_days?: number | null;
           min_stay_months?: number | null;
@@ -1305,6 +1320,9 @@ export type Database = {
           published_at?: string | null;
           publisher_role?: string | null;
           publisher_type?: string | null;
+          reference_index?: string | null;
+          registry_code?: string | null;
+          rent_limit?: number | null;
           rental_term?: Database["public"]["Enums"]["rental_term"];
           rental_type?: string | null;
           rules?: NonNullable<Json>;

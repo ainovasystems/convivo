@@ -1,3 +1,5 @@
+import { ENERGY_RATINGS } from "@/lib/contracts/schema";
+import { legalInfoErrors } from "@/lib/listings/legal-info";
 import { z } from "zod";
 
 import { madridToday } from "@/lib/contracts/deposit-tracking";
@@ -73,6 +75,13 @@ export const listingDraftSchema = z.object({
   subletConsent: z.boolean().catch(false).default(false),
   signsInHommie: z.boolean().catch(false).default(false),
   seasonalCause: z.enum(SEASONAL_CAUSES).nullable().catch(null).default(null),
+  // Datos obligatorios del anuncio (src/lib/listings/legal-info.ts).
+  energyConsumption: z.enum(ENERGY_RATINGS).nullable().catch(null).default(null),
+  energyEmissions: z.enum(ENERGY_RATINGS).nullable().catch(null).default(null),
+  referenceIndex: nullableText(200).default(null),
+  rentLimit: optionalInt(1, 20000, "Límite de renta").default(null),
+  largeHolder: z.boolean().catch(false).default(false),
+  registryCode: nullableText(60).default(null),
 });
 
 export type ListingDraft = z.infer<typeof listingDraftSchema>;
@@ -198,7 +207,7 @@ export function publishErrors(
     if (!required(d.monthlyRent)) e.monthlyRent = "Indica el precio mensual";
     if (!required(d.availableFrom)) e.availableFrom = "Indica desde cuándo está disponible";
     // Habitual o temporal, particular o profesional, propietario o realquiler (con consentimiento) y causa del temporal.
-    Object.assign(e, declarationErrors(d));
+    Object.assign(e, declarationErrors(d), legalInfoErrors(d));
   }
   for (const [field, message] of Object.entries(liveTextErrors(d))) addError(e, field, message);
 
@@ -251,6 +260,12 @@ export function toListingRow(kind: (typeof LISTING_KINDS)[number], d: ListingDra
     rental_type: isSeeking ? null : d.rentalType,
     // Solo donde Hommie tiene contrato para ese tipo de vivienda.
     signs_in_hommie: kind !== "seeking" && d.signsInHommie && contractAvailability(kind, known?.province ?? d.province).available,
+    energy_consumption: isSeeking ? null : d.energyConsumption,
+    energy_emissions: isSeeking ? null : d.energyEmissions,
+    reference_index: isSeeking ? null : d.referenceIndex,
+    rent_limit: isSeeking ? null : d.rentLimit,
+    large_holder: !isSeeking && d.largeHolder,
+    registry_code: isSeeking ? null : d.registryCode,
     // La causa solo existe en un temporal.
     seasonal_cause: !isSeeking && d.rentalType === "seasonal" ? d.seasonalCause : null,
   };
