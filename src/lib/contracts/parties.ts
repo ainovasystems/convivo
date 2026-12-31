@@ -25,13 +25,21 @@ export function isValidSpanishId(value: string): boolean {
 
 export const ID_NUMBER_ERROR = "Escribe un DNI (8 cifras y letra) o un NIE (X, Y o Z, 7 cifras y letra) válido";
 
+export const ID_TYPES = ["dni_nie", "passport"] as const;
+export type IdType = (typeof ID_TYPES)[number];
+export const ID_TYPE_LABELS: Record<IdType, string> = { dni_nie: "DNI o NIE", passport: "Pasaporte" };
+export const PASSPORT_ERROR = "Escribe el número de tu pasaporte (letras y cifras, entre 5 y 20)";
+
+/** Igual que el CHECK de la base de datos. */
+export const isValidPassport = (value: string) => /^[A-Z0-9]{5,20}$/.test(value) && /[0-9]/.test(value);
+
 export const partyDetailsSchema = z.object({
+  id_type: z.enum(ID_TYPES).default("dni_nie"),
   id_number: z
     .string()
     .trim()
-    .min(1, { error: "Escribe tu DNI o NIE" })
-    .transform(normalizeIdNumber)
-    .refine(isValidSpanishId, { error: ID_NUMBER_ERROR }),
+    .min(1, { error: "Escribe el número de tu documento" })
+    .transform(normalizeIdNumber),
   address: z
     .string()
     .trim()
@@ -43,8 +51,14 @@ export const partyDetailsSchema = z.object({
     .toLowerCase()
     .max(254, { error: "Escribe un email válido" })
     .refine((v) => z.email().safeParse(v).success, { error: "Escribe un email válido" }),
+}).superRefine((v, ctx) => {
+  const ok = v.id_type === "passport" ? isValidPassport(v.id_number) : isValidSpanishId(v.id_number);
+  if (v.id_number && !ok) {
+    ctx.addIssue({ code: "custom", path: ["id_number"], message: v.id_type === "passport" ? PASSPORT_ERROR : ID_NUMBER_ERROR });
+  }
 });
-export type PartyDetails = z.infer<typeof partyDetailsSchema>;
+/** Sin `id_type` se entiende DNI/NIE. */
+export type PartyDetails = Omit<z.infer<typeof partyDetailsSchema>, "id_type"> & { id_type?: IdType };
 export type PartyRole = "landlord" | "tenant";
 
 export const PARTY_DETAILS_HINT =

@@ -67,7 +67,7 @@ const ORDINALS = ["Primera", "Segunda", "Tercera", "Cuarta", "Quinta", "Sexta", 
 
 function partyLine(role: string, name: string, p: PartyDetails | null, userId: string) {
   return (
-    `${role}, ${name}, con DNI/NIE ${p?.id_number ?? PENDING("el DNI/NIE")}, ` +
+    `${role}, ${name}, con ${p?.id_type === "passport" ? "pasaporte número" : "DNI/NIE"} ${p?.id_number ?? PENDING("el DNI/NIE o pasaporte")}, ` +
     `con domicilio a efectos de notificaciones en ${p?.address ?? PENDING("el domicilio")} ` +
     `y correo electrónico ${p?.email ?? PENDING("el email")}. Usuario de Hommie con identificador ${userId}.`
   );

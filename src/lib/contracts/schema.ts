@@ -40,13 +40,13 @@ export function currentKind(kind: string, listingKind: "room" | "flat"): Contrac
 }
 
 /** Cambia la versión cada vez que cambie el texto de las plantillas. */
-export const TEMPLATE_VERSION = "2026-12-borrador-5";
+export const TEMPLATE_VERSION = "2026-12-borrador-6";
 /** Fecha de la última revisión de cada plantilla (se muestra en el editor y en el texto). */
 export const TEMPLATE_REVIEWED_ON: Record<ContractKind, string> = {
-  flat_habitual: "2026-12-03",
-  flat_seasonal: "2026-12-03",
-  room_habitual: "2026-12-03",
-  room_seasonal: "2026-12-03",
+  flat_habitual: "2026-12-31",
+  flat_seasonal: "2026-12-31",
+  room_habitual: "2026-12-31",
+  room_seasonal: "2026-12-31",
 };
 
 /** Causas del contrato temporal. Sin causa no hay contrato temporal. */

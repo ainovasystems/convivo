@@ -94,11 +94,11 @@ export async function getContractParties(contractId: string): Promise<Record<Par
   const supabase = await createClient();
   const { data } = await supabase
     .from("contract_parties")
-    .select("role, id_number, address, email")
+    .select("role, id_type, id_number, address, email")
     .eq("contract_id", contractId);
   const pick = (role: PartyRole) => {
     const row = data?.find((r) => r.role === role);
-    return row ? { id_number: row.id_number, address: row.address, email: row.email } : null;
+    return row ? { id_type: row.id_type === "passport" ? ("passport" as const) : ("dni_nie" as const), id_number: row.id_number, address: row.address, email: row.email } : null;
   };
   return { landlord: pick("landlord"), tenant: pick("tenant") };
 }

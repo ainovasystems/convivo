@@ -112,7 +112,7 @@ describe("plantillas de contrato (RDL 29/2026)", () => {
 
   it("sin los datos de una parte o sin la causa, la vista previa marca el hueco y no se puede enviar", () => {
     const text = contractToText(renderContract("flat_seasonal", { ...seasonal, seasonal_cause: "" }, { ...meta, tenant: null }));
-    expect(text).toContain("[falta el DNI/NIE]");
+    expect(text).toContain("[falta el DNI/NIE o pasaporte]");
     expect(text).toContain("Causa: [falta la causa] en Lugo");
     expect(hasPendingGaps(text)).toBe(true);
   });

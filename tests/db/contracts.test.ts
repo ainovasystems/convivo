@@ -202,3 +202,38 @@ describe("contratos", () => {
     expect((await contract(pending.id)).status).toBe("cancelled");
   });
 });
+
+describe("pasaporte y anuncio pausado al firmar", () => {
+  const party = (user: string, contract: string, role: string, type: string, number: string) =>
+    as(db, user, (tx) =>
+      tx.query(
+        "insert into public.contract_parties (contract_id, role, user_id, id_type, id_number, address, email) values ($1, $2, $3, $4, $5, 'Calle Mayor 1, 27001 Lugo', 'a@example.com')",
+        [contract, role, user, type, number],
+      ),
+    );
+
+  it("admite pasaporte (solo letras y cifras) y sigue exigiendo un DNI/NIE correcto", async () => {
+    const w = await world();
+    const c = await draft(w);
+    await expect(party(w.guest, c.id, "tenant", "dni_nie", "AB1234567")).rejects.toThrow(/contract_parties_id_number/);
+    await expect(party(w.guest, c.id, "tenant", "passport", "ABCDEF")).rejects.toThrow(/contract_parties_id_number/);
+    await party(w.guest, c.id, "tenant", "passport", "ab-123 4567");
+    const { rows } = await db.query<{ id_number: string }>("select id_number from public.contract_parties where contract_id = $1", [c.id]);
+    expect(rows[0].id_number).toBe("AB1234567");
+  });
+
+  it("al firmar las dos partes, el anuncio se pausa y se avisa a la propietaria", async () => {
+    const w = await world();
+    const c = await draft(w);
+    await send(w.host, c.id);
+    const status = async () => (await db.query<{ status: string }>("select status from public.listings where id = $1", [w.listing])).rows[0].status;
+    await sign(w.guest, c.id, "Bruno Inquilino Pérez");
+    expect(await status()).toBe("active");
+    await sign(w.host, c.id, "Ana Casera López");
+    expect(await status()).toBe("paused");
+    const n = await db.query("select 1 from public.notifications where user_id = $1 and kind = 'listing_paused'", [w.host]);
+    expect(n.rows).toHaveLength(1);
+    await as(db, w.host, (tx) => tx.query("update public.listings set status = 'active' where id = $1", [w.listing]));
+    expect(await status()).toBe("active");
+  });
+});

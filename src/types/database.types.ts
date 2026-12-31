@@ -313,6 +313,7 @@ export type Database = {
           contract_id: string;
           email: string;
           id_number: string;
+          id_type: string;
           role: string;
           updated_at: string;
           user_id: string;
@@ -323,6 +324,7 @@ export type Database = {
           contract_id: string;
           email: string;
           id_number: string;
+          id_type?: string;
           role: string;
           updated_at?: string;
           user_id: string;
@@ -332,6 +334,7 @@ export type Database = {
           contract_id?: string;
           email?: string;
           id_number?: string;
+          id_type?: string;
           role?: string;
           updated_at?: string;
           user_id?: string;

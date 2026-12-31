@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { savePartyDetails, type ContractResult } from "@/app/contratos/actions";
-import { TextField } from "@/components/ui/field";
+import { inputClass, TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
-import { PARTY_DETAILS_HINT, type PartyDetails } from "@/lib/contracts/parties";
+import { ID_TYPE_LABELS, ID_TYPES, PARTY_DETAILS_HINT, type PartyDetails } from "@/lib/contracts/parties";
 
 function Message({ result }: { result: ContractResult | null }) {
   if (!result?.message) return null;
@@ -31,15 +31,27 @@ export function PartyDetailsFields({
 }) {
   return (
     <>
+      <div className="space-y-1">
+        <label htmlFor={`${prefix}id_type`} className="block text-sm font-medium">
+          Documento
+        </label>
+        <select id={`${prefix}id_type`} className={inputClass} value={values.id_type ?? "dni_nie"} onChange={(e) => onChange("id_type", e.target.value)}>
+          {ID_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {ID_TYPE_LABELS[t]}
+            </option>
+          ))}
+        </select>
+      </div>
       <TextField
         id={`${prefix}id_number`}
-        label="DNI o NIE"
+        label={values.id_type === "passport" ? "Número de pasaporte" : "DNI o NIE"}
         value={values.id_number}
         onChange={(e) => onChange("id_number", e.target.value)}
         error={errors[`${prefix}id_number`]}
         autoComplete="off"
-        maxLength={15}
-        hint="Por ejemplo: 12345678Z o X1234567L."
+        maxLength={25}
+        hint={values.id_type === "passport" ? "Tal como aparece en el pasaporte." : "Por ejemplo: 12345678Z o X1234567L."}
       />
       <TextField
         id={`${prefix}address`}

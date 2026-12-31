@@ -30,7 +30,7 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
         .select("id, kind, status, template_version, terms, document_text, document_hash, sent_at, landlord_signed_at, landlord_signature, landlord_signed_name, tenant_signed_at, tenant_signature, tenant_signed_name, signed_at, cancelled_at, cause_proof_confirmed_at, personal_data_deleted_at, landlord_id, tenant_id, listing_id, stay_id, created_at")
         .or(`landlord_id.eq.${uid},tenant_id.eq.${uid}`),
       // Mis datos en cada contrato (DNI/NIE, domicilio y email): solo los míos.
-      supabase.from("contract_parties").select("contract_id, role, id_number, address, email, updated_at").eq("user_id", uid),
+      supabase.from("contract_parties").select("contract_id, role, id_type, id_number, address, email, updated_at").eq("user_id", uid),
       // Del anexo, solo los datos del fichero (el documento se descarga desde el contrato).
       supabase.from("contract_inventories").select("*"),
       supabase.from("inventory_items").select("id, inventory_id, area, name, condition, notes, photos, created_by, created_at"),
