@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 import { expectLoggedIn, requireSupabase, uniqueEmail } from "./support";
 
@@ -6,6 +7,25 @@ import { expectLoggedIn, requireSupabase, uniqueEmail } from "./support";
 const LISTING = "/anuncios/b0000000-0000-4000-8000-000000000005";
 // Foto real en formato HEIC (el del iPhone): Chromium no la abre por sí mismo, se convierte con libheif.
 const HEIC = "tests/e2e/fixtures/foto-iphone.heic";
+
+/**
+ * Copia propia de la habitación de Elviña: al firmar, el anuncio se pausa solo y
+ * otras pruebas necesitan que el del seed siga publicado.
+ */
+async function ownRoomCopy(suffix: string) {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const seed = LISTING.split("/").pop()!;
+  const { data: row } = await admin.from("listings").select("*").eq("id", seed).single().throwOnError();
+  const { data: address } = await admin.from("listing_addresses").select("*").eq("listing_id", seed).maybeSingle();
+  const { data: copy } = await admin
+    .from("listings")
+    .insert({ ...row, id: undefined, title: `Habitación para firmar ${suffix}`, photos: [] })
+    .select("id")
+    .single()
+    .throwOnError();
+  if (address) await admin.from("listing_addresses").insert({ ...address, listing_id: copy.id }).throwOnError();
+  return `/anuncios/${copy.id}`;
+}
 
 /** Las acciones definitivas piden confirmación con un diálogo del navegador: aquí se acepta siempre. */
 async function newPage(browser: Browser) {
@@ -66,7 +86,7 @@ test.describe("contrato firmado en Hommie", () => {
     const guestLegal = `Lara ${suffix} Pérez Gómez`;
     const guest = await newUser(browser, guestName);
 
-    await guest.goto(LISTING);
+    await guest.goto(await ownRoomCopy(suffix));
     await guest.getByLabel(/Escribe a Diego/).fill("Hola Diego, soy estudiante y me interesa la habitación para todo el curso.");
     await guest.getByRole("button", { name: "Me interesa" }).click();
     await expect(guest).toHaveURL(/\/mensajes\/[0-9a-f-]{36}$/);

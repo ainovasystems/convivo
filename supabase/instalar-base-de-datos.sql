@@ -10138,3 +10138,11 @@ create policy contract_timestamps_parties on public.contract_timestamps
     select 1 from public.contracts c
      where c.id = contract_id and (select auth.uid()) in (c.landlord_id, c.tenant_id)
   ));
+
+
+-- >>> 20270105000100_signs_in_hommie.sql
+-- «Firma en Hommie»: quien anuncia dice que el contrato se firmará en Hommie.
+-- Se ve en el anuncio y se puede filtrar (modelo aprobado, medidas contra saltarse el cobro).
+alter table public.listings
+  add column signs_in_hommie boolean not null default false,
+  add constraint listings_signs_not_seeking check (kind <> 'seeking' or not signs_in_hommie);

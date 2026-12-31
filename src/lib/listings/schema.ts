@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { madridToday } from "@/lib/contracts/deposit-tracking";
 import { SEASONAL_CAUSES } from "@/lib/contracts/schema";
+import { contractAvailability } from "@/lib/contracts/availability";
 import { findCity } from "@/lib/listings/cities";
 import { listingTextSchema } from "@/lib/listings/discrimination";
 import { listingPersonalDataSchema } from "@/lib/moderation/personal-data";
@@ -70,6 +71,7 @@ export const listingDraftSchema = z.object({
   publisherType: z.enum(PUBLISHER_TYPES).nullable().catch(null).default(null),
   publisherRole: z.enum(PUBLISHER_ROLES).nullable().catch(null).default(null),
   subletConsent: z.boolean().catch(false).default(false),
+  signsInHommie: z.boolean().catch(false).default(false),
   seasonalCause: z.enum(SEASONAL_CAUSES).nullable().catch(null).default(null),
 });
 
@@ -247,6 +249,8 @@ export function toListingRow(kind: (typeof LISTING_KINDS)[number], d: ListingDra
     // La fecha la fija la BD la primera vez que se marca (y la conserva después).
     sublet_consent_at: !isSeeking && d.publisherRole === "tenant" && d.subletConsent ? new Date().toISOString() : null,
     rental_type: isSeeking ? null : d.rentalType,
+    // Solo donde Hommie tiene contrato para ese tipo de vivienda.
+    signs_in_hommie: kind !== "seeking" && d.signsInHommie && contractAvailability(kind, known?.province ?? d.province).available,
     // La causa solo existe en un temporal.
     seasonal_cause: !isSeeking && d.rentalType === "seasonal" ? d.seasonalCause : null,
   };

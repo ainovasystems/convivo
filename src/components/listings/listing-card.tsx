@@ -63,6 +63,7 @@ export function ListingCard({
             {place}
           </p>
         ) : null}
+        {listing.signs_in_hommie ? <p className="text-xs font-semibold text-brand-strong">✓ Firma en Hommie</p> : null}
         {date || period ? (
           <p className="mt-auto pt-1 text-sm font-medium text-foreground/80">
             {date ? `${listing.kind === "seeking" ? "Entrada" : "Disponible"}: ${formatShortDate(date)}` : null}

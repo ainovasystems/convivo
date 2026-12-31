@@ -1,10 +1,14 @@
 import { textToBlocks } from "@/lib/contracts/templates";
 
 /** Muestra el texto de un contrato: las líneas en mayúsculas son títulos de sección. */
-export function ContractText({ text }: { text: string }) {
+export function ContractText({ text, printable }: { text: string; printable: boolean }) {
   const blocks = textToBlocks(text);
   return (
-    <article className="space-y-3 rounded-3xl border border-border bg-background p-5 text-[15px] leading-relaxed shadow-[var(--shadow-card)] sm:p-8 print:border-0 print:p-0 print:shadow-none">
+    <>
+      {printable ? null : (
+        <p className="hidden print:block">El contrato se puede imprimir cuando lo hayan firmado las dos partes.</p>
+      )}
+      <article className={(printable ? "" : "select-none print:hidden ") + "space-y-3 rounded-3xl border border-border bg-background p-5 text-[15px] leading-relaxed shadow-[var(--shadow-card)] sm:p-8 print:border-0 print:p-0 print:shadow-none"}>
       {blocks.map((b, i) =>
         i === 0 ? (
           <h2 key={i} className="text-center text-lg font-extrabold">
@@ -21,5 +25,6 @@ export function ContractText({ text }: { text: string }) {
         ),
       )}
     </article>
+    </>
   );
 }

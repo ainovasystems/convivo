@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 export const RULE_COLUMNS = "rental_type, min_stay_days, publisher_type, publisher_role, sublet_consent_at, seasonal_cause, rules_deadline";
 
 export const CARD_COLUMNS =
-  "id, kind, title, city, province, neighborhood, monthly_rent, max_budget, available_from, move_in_date, rental_term, available_until, furnished, bills_included, photos, published_at";
+  "id, kind, title, city, province, neighborhood, monthly_rent, max_budget, available_from, move_in_date, rental_term, available_until, furnished, bills_included, photos, published_at, signs_in_hommie";
 
 /**
  * Búsqueda paginada. Si se pide una página que no existe (un enlace viejo o

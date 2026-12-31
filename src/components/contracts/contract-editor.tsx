@@ -327,7 +327,7 @@ export function ContractEditor({
 
       <section aria-label="Vista previa" className="space-y-2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
         <h2 className="text-sm font-semibold text-muted">Vista previa</h2>
-        {preview ? <ContractText text={preview} /> : <p className="text-sm text-muted">Completa los datos para ver el contrato.</p>}
+        {preview ? <ContractText text={preview} printable={false} /> : <p className="text-sm text-muted">Completa los datos para ver el contrato.</p>}
       </section>
     </div>
   );

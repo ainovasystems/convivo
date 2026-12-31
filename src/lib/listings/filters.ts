@@ -37,6 +37,7 @@ export const filtersSchema = z.object({
   gastos: flag,
   mascotas: flag,
   fumadores: flag,
+  firma: flag,
   orden: z.enum(SORTS).optional().catch(undefined),
   pagina: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),
 });
@@ -136,6 +137,7 @@ export function filterChips(f: ListingFilters): FilterChip[] {
   if (f.gastos) add("gastos", "Gastos incluidos", "gastos");
   if (f.mascotas) add("mascotas", "Admite mascotas", "mascotas");
   if (f.fumadores) add("fumadores", "Se puede fumar", "fumadores");
+  if (f.firma) add("firma", "Firma en Hommie", "firma");
   if (f.orden && f.orden !== "recientes") add("orden", SORT_CHIP_LABELS[f.orden], "orden");
   return chips;
 }
@@ -177,6 +179,7 @@ export function applyListingFilters<Q extends FilterableQuery<Q>>(query: Q, f: L
   if (f.gastos) q = q.eq("bills_included", true);
   if (f.mascotas) q = q.eq("rules->>pets", "true");
   if (f.fumadores) q = q.eq("rules->>smoking", "true");
+  if (f.firma) q = q.eq("signs_in_hommie", true);
 
   switch (f.orden) {
     case "precio_asc":

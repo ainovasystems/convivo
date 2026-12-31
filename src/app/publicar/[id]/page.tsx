@@ -62,6 +62,7 @@ export default async function EditListingPage({
     publisherType: PUBLISHER_TYPES.find((t) => t === l.publisher_type) ?? "",
     publisherRole: PUBLISHER_ROLES.find((r) => r === l.publisher_role) ?? "",
     subletConsent: l.sublet_consent_at !== null,
+    signsInHommie: l.signs_in_hommie,
     seasonalCause: SEASONAL_CAUSES.find((c) => c === l.seasonal_cause) ?? "",
   };
 

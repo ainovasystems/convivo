@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/ui/submit-button";
 import { inputClass } from "@/components/ui/field";
 import { shouldSendOnEnter } from "@/lib/conversations/keys";
 import { CONVERSATION_CLOSED_TEXT, DECLINED_GUEST_TEXT } from "@/lib/conversations/schema";
+import { mentionsContactOrBank, SIGN_INSIDE_WARNING } from "@/lib/conversations/sign-inside";
 import { createClient } from "@/lib/supabase/client";
 
 // Siempre en hora de España: el servidor (UTC) y el navegador tienen que pintar lo
@@ -23,6 +24,7 @@ export function ChatThread({
   isGuest,
   listingId,
   serverStatus,
+  signNotice = false,
 }: {
   interestId: string;
   currentUserId: string;
@@ -32,6 +34,8 @@ export function ChatThread({
   isGuest: boolean;
   listingId: string;
   serverStatus: string;
+  /** Aviso de firmar dentro de Hommie (solo a quien busca casa, sin contrato firmado aún). */
+  signNotice?: boolean;
 }) {
   // Estado del interés recibido por Realtime: se muestra al momento, sin
   // depender de que llegue el refresco completo de la página.
@@ -102,6 +106,20 @@ export function ChatThread({
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  const contactShared = signNotice && mentionsContactOrBank(messages.map((m) => m.body));
+  const signWarning = signNotice ? (
+    <p
+      role="note"
+      data-testid="sign-inside"
+      className={
+        "rounded-xl px-3 py-2 text-sm " +
+        (contactShared ? "border-2 border-amber-400 bg-amber-100 font-semibold text-amber-900" : "border border-border bg-surface")
+      }
+    >
+      {SIGN_INSIDE_WARNING}
+    </p>
+  ) : null;
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const body = draft.trim();
@@ -127,6 +145,7 @@ export function ChatThread({
         <strong>Nunca pagues antes de ver el piso.</strong> Desconfía de quien pida transferencias, Western Union o Bizum por
         adelantado, o diga que está en el extranjero. Si te pasa, denúncialo con «Denunciar», al final de esta conversación.
       </p>
+      {contactShared ? null : signWarning}
       {liveStatus === "accepted" && serverStatus !== "accepted" && isGuest ? (
         <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
           ¡El anunciante ha aceptado tu interés! Ya puedes ver la{" "}
@@ -163,6 +182,8 @@ export function ChatThread({
         })}
         <li ref={endRef} aria-hidden="true" className="h-0 list-none" />
       </ol>
+
+      {contactShared ? signWarning : null}
 
       {canWrite ? (
         <form onSubmit={submit} className="space-y-2">

@@ -99,6 +99,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         isGuest={role === "guest"}
         listingId={listing.id}
         serverStatus={interest.status}
+        signNotice={role === "guest" && Boolean(availability?.available) && contract?.status !== "signed"}
       />
 
       {listing.kind !== "seeking" && (interest.status === "accepted" || contract) ? (

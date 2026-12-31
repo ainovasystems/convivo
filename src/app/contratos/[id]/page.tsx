@@ -134,7 +134,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
           {c.document_text ? (
-            <ContractText text={c.document_text} />
+            <ContractText text={c.document_text} printable={c.status === "signed"} />
           ) : c.personal_data_deleted_at ? (
             <p className="rounded-2xl bg-surface p-4 text-sm text-muted" data-testid="contract-text-deleted">
               El texto de este contrato se borró a los 30 días de cancelarse, con el DNI/NIE y el domicilio de las partes. Queda solo la constancia de la cancelación.

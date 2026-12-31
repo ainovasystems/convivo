@@ -202,12 +202,13 @@ export function rulesDeadlineState(
 export const daysLeftText = (n: number) => (n === 1 ? "Queda 1 día" : `Quedan ${n} días`);
 
 /** Etiquetas de la ficha: «Particular»/«Profesional» y, solo si es temporal, su causa. */
-export function listingTags(l: Pick<ListingRuleRow, "kind" | "rental_type" | "publisher_type" | "seasonal_cause">): string[] {
+export function listingTags(l: Pick<ListingRuleRow, "kind" | "rental_type" | "publisher_type" | "seasonal_cause"> & { signs_in_hommie?: boolean }): string[] {
   if (l.kind === "seeking") return [];
   const tags: string[] = [];
   const type = asType(l.publisher_type);
   if (type) tags.push(PUBLISHER_TYPE_LABELS[type]);
   const cause = asCause(l.seasonal_cause);
   if (l.rental_type === "seasonal" && cause) tags.push(SEASONAL_CAUSE_TAGS[cause]);
+  if (l.signs_in_hommie) tags.push("Firma en Hommie");
   return tags;
 }

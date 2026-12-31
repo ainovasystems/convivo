@@ -965,6 +965,7 @@ export type Database = {
           rules: NonNullable<Json>;
           rules_deadline: string | null;
           seasonal_cause: string | null;
+          signs_in_hommie: boolean;
           size_m2: number | null;
           status: Database["public"]["Enums"]["listing_status"];
           sublet_consent_at: string | null;
@@ -1004,6 +1005,7 @@ export type Database = {
           rules?: NonNullable<Json>;
           rules_deadline?: string | null;
           seasonal_cause?: string | null;
+          signs_in_hommie?: boolean;
           size_m2?: number | null;
           status?: Database["public"]["Enums"]["listing_status"];
           sublet_consent_at?: string | null;
@@ -1042,6 +1044,7 @@ export type Database = {
           rules?: NonNullable<Json>;
           rules_deadline?: string | null;
           seasonal_cause?: string | null;
+          signs_in_hommie?: boolean;
           size_m2?: number | null;
           status?: Database["public"]["Enums"]["listing_status"];
           sublet_consent_at?: string | null;

@@ -64,7 +64,8 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
     avisos: notifications.data ?? [],
     bloqueos: blocks.data ?? [],
     denuncias_hechas: reports.data ?? [],
-    contratos: contracts.data ?? [],
+    // El texto de un contrato pendiente de firma no se descarga: se puede leer en su pantalla.
+    contratos: (contracts.data ?? []).map((c) => (c.status === "sent" ? { ...c, document_text: null } : c)),
     mis_datos_en_los_contratos: myContractDetails.data ?? [],
     inventarios: inventories.data ?? [],
     elementos_de_inventario: inventoryItems.data ?? [],

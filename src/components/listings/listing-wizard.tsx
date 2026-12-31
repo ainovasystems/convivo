@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { contractAvailability } from "@/lib/contracts/availability";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
@@ -83,6 +84,7 @@ export type WizardValues = {
   publisherType: PublisherType | "";
   publisherRole: PublisherRole | "";
   subletConsent: boolean;
+  signsInHommie: boolean;
   seasonalCause: SeasonalCause | "";
 };
 
@@ -126,6 +128,7 @@ export function toDraftInput(v: WizardValues) {
     publisherType: v.publisherType || null,
     publisherRole: v.publisherRole || null,
     subletConsent: v.publisherRole === "tenant" && v.subletConsent,
+    signsInHommie: v.signsInHommie,
     seasonalCause: v.rentalType === "seasonal" ? v.seasonalCause || null : null,
   };
 }
@@ -447,6 +450,20 @@ export function ListingWizard({
                       Obligatoria para realquilar. Guardamos que la has marcado y cuándo.
                     </p>
                   )}
+                </div>
+              ) : null}
+              {listing.kind !== "seeking" && contractAvailability(listing.kind, (knownCity ? knownCity.province : values.province) || null).available ? (
+                <div className="flex items-start gap-2">
+                  <input
+                    id="signsInHommie"
+                    type="checkbox"
+                    checked={values.signsInHommie}
+                    onChange={(e) => set("signsInHommie", e.target.checked)}
+                    className="mt-1 size-4 accent-[var(--brand)]"
+                  />
+                  <label htmlFor="signsInHommie" className="text-sm font-medium">
+                    Firmaré el contrato en Hommie (tu anuncio lo dirá y saldrá al filtrar por ello)
+                  </label>
                 </div>
               ) : null}
             </fieldset>

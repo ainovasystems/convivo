@@ -16,6 +16,7 @@ const CHECKS = [
   ["gastos", "Gastos incluidos"],
   ["mascotas", "Admite mascotas"],
   ["fumadores", "Se puede fumar"],
+  ["firma", "Firma en Hommie"],
 ] as const;
 
 /**
