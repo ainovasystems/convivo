@@ -460,6 +460,8 @@ describe("superficie expuesta", () => {
       "profile_review_stats",
       "review_criteria_for",
       "submit_legal_notice",
+      // Baja de avisos al móvil al cerrar sesión: solo con el identificador de ese móvil.
+      "unregister_push_device",
     ]);
   });
 });

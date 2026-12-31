@@ -12,6 +12,8 @@
 - **Perfiles** con biografía, ciudad, ocupación, edad (mínimo 18), hábitos y reputación.
 - **Lo que nos diferencia: reseñas verificadas.** Solo se reseña tras una **estancia confirmada por las dos partes**, en cuatro direcciones (inquilino → vivienda, inquilino → casero, casero → inquilino y entre compañeros). Doble ciego (no se publican hasta que reseña la otra parte o pasan 14 días) e inmutables.
 
+**App móvil:** hay una app para Google Play y App Store (carpeta `mobile/`) que muestra la web y añade avisos al móvil. Falta publicarla: cuentas de las tiendas, web de producción y pruebas en teléfonos reales (`docs/APP-MOVIL.md`).
+
 ## 2. Estado actual
 
 **Todo el producto funciona en la web de pruebas** (https://convivo-six.vercel.app, base de datos «Convivo pruebas» en Europa). **No hay producción** y **nada se abre al público sin el abogado**.

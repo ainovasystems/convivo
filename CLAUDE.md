@@ -355,6 +355,16 @@ Los fallos intermitentes (Sentry apagado, autoguardado del asistente, tiempo rea
 - **Pendiente (sin causa aislada):** «Sentry apagado» (`monitoring.spec.ts`) exige cero errores de página. En las pasadas normales no falla, pero con carga artificial muy alta (16 páginas a la vez, 8 procesos) alrededor de 1 de cada 70 cargas de `/anuncios` da el error 418 de React (lo pintado por el servidor no coincide al hidratar; React se recupera solo y la página queda igual). Solo pasa en la **segunda** carga, con los ficheros ya en caché y el servidor saturado; el HTML final es idéntico en estructura y textos. La prueba no se ha tocado.
 - La CI mantiene `retries: 2` como red de seguridad; no es la forma de arreglar una prueba. **Nunca se salta ni se borra una prueba para ponerla en verde.**
 
+## App móvil (Google Play y App Store)
+
+`mobile/` es una app Expo que muestra la web en un WebView y añade avisos push, enlaces que abren la app, PDF y descargas. **Todo lo de la app está en `docs/APP-MOVIL.md`.** Reglas para no romperla:
+
+- Nada de pantallas ni reglas propias en la app: se hacen en la web. No vender destacados (obligaría al pago de Apple) y cobrar por redirección en la misma ventana.
+- `window.print()` y `a[download]` los atiende la app; una descarga nueva debe usar `<a download>` en la misma web.
+- Un dominio externo que deba abrirse dentro de la app se añade en `mobile/src/links.ts`.
+- **Cuarto uso de service_role:** `POST /api/push/send` (webhook de Supabase, protegido con `PUSH_WEBHOOK_SECRET`). El aviso de un mensaje nunca lleva su texto.
+- `mobile/` queda fuera del lint, los tipos y el despliegue de la web; tiene `npm run typecheck` propio (trabajo «app-movil» de la CI). Su lógica pura se prueba en `tests/unit/mobile-app.test.ts`.
+
 ## Diagnóstico y errores
 
 - **`/estado`**: página de diagnóstico para quien despliega. Dice si existen las variables (nunca su valor), si la base de datos responde, si la instalación SQL está completa (comprueba objetos de la última migración) y si funciona el login. Tiene `noindex`.

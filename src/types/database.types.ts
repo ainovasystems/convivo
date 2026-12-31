@@ -1206,6 +1206,27 @@ export type Database = {
           },
         ];
       };
+      push_devices: {
+        Row: {
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           created_at: string;
@@ -2066,6 +2087,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      unregister_push_device: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
+      register_push_device: {
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
       reopen_settlement: {
         Args: { p_settlement_id: string };
         Returns: {

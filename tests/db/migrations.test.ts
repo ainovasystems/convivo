@@ -30,6 +30,7 @@ describe("migraciones", () => {
       "moderation_log",
       "notifications",
       "profiles",
+      "push_devices",
       "reports",
       "review_responses",
       "review_window_notices",

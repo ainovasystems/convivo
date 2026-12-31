@@ -192,4 +192,4 @@ Se mantienen los números; las superadas están en el historial. **Lo más urgen
 **Más adelante**
 
 - **Fase B de pagos** con socio regulado (cobro de rentas o fianzas; el seguro de impago, en duda por el RDL). Antes, preguntas 12, 14 y 15.
-- **App nativa:** requisitos de la App Store y estudiar un MCP de App Store Connect.
+- **App móvil (hecha, ver `docs/APP-MOVIL.md`):** probarla en teléfonos reales, capturas para las fichas, enviarla a las tiendas; después, estudiar un MCP de App Store Connect.

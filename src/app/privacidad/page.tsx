@@ -47,6 +47,11 @@ export default function PrivacyPage() {
             con el abogado la base legal de ese caso]
           </li>
           <li>
+            <strong>App móvil:</strong> si aceptas recibir avisos, un identificador de tu móvil (lo da el servicio de avisos de
+            Expo) y si es iPhone o Android. Se borra al cerrar sesión o al borrar la cuenta. No pedimos tu ubicación ni tus
+            contactos.
+          </li>
+          <li>
             <strong>Datos técnicos de seguridad:</strong> una huella cifrada (HMAC) de tu dirección IP y de tu navegador. No
             guardamos la IP en claro y no se puede recuperar a partir de la huella.
           </li>
@@ -122,6 +127,10 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase</strong>: base de datos, cuentas y almacenamiento de fotos. Servidores en la Unión Europea. [POR COMPLETAR: región exacta y contrato de encargo]</li>
           <li><strong>Vercel</strong>: alojamiento de la web. Funciones en París (UE). [POR COMPLETAR: transferencias internacionales y cláusulas contractuales tipo]</li>
+          <li>
+            <strong>Expo, Apple y Google</strong>: entrega de los avisos al móvil (el identificador del móvil y el texto del
+            aviso, nunca el de un mensaje). [POR COMPLETAR: contrato de encargo y garantías de transferencia]
+          </li>
           <li><strong>Resend</strong>: envío de emails. [POR COMPLETAR: ubicación y garantías de transferencia]</li>
           <li>
             <strong>Sentry</strong>: avisos de errores y vigilancia de las tareas programadas de la web. Solo recibe la configuración y
