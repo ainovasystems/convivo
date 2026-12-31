@@ -107,13 +107,19 @@ export function FiltersForm({ filters }: { filters: ListingFilters }) {
         </label>
         <label className="block space-y-1 text-sm font-medium">
           Ordenar por
-          <select name="orden" defaultValue={filters.orden ?? "recientes"} className={inputClass}>
+          <select name="orden" aria-describedby="orden-ayuda" defaultValue={filters.orden ?? "recientes"} className={inputClass}>
             {SORTS.map((s) => (
               <option key={s} value={s}>
                 {SORT_LABELS[s]}
               </option>
             ))}
           </select>
+          <span id="orden-ayuda" className="block text-xs font-normal text-muted">
+            Nadie paga para salir antes.{" "}
+            <a href="/terminos#orden" className="underline">
+              Cómo se ordenan
+            </a>
+          </span>
         </label>
       </div>
       <fieldset className="grid gap-x-6 sm:grid-cols-2">

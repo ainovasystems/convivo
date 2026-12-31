@@ -40,7 +40,7 @@ export function currentKind(kind: string, listingKind: "room" | "flat"): Contrac
 }
 
 /** Cambia la versión cada vez que cambie el texto de las plantillas. */
-export const TEMPLATE_VERSION = "2026-12-borrador-8";
+export const TEMPLATE_VERSION = "2026-12-borrador-9";
 /** Fecha de la última revisión de cada plantilla (se muestra en el editor y en el texto). */
 export const TEMPLATE_REVIEWED_ON: Record<ContractKind, string> = {
   flat_habitual: "2026-12-31",

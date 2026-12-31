@@ -51,6 +51,7 @@ describe("migraciones", () => {
       "stay_participants",
       "stays",
       "substitution_requests",
+      "terms_acceptances",
       "user_signals",
     ]);
     // RLS activada en TODAS las tablas públicas.

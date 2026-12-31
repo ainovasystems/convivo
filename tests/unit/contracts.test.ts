@@ -80,6 +80,8 @@ describe("plantillas de contrato (RDL 29/2026)", () => {
     // Tratamiento médico: solo el tipo, nunca un detalle.
     const medical = contractToText(renderContract("room_seasonal", { ...seasonal, seasonal_cause: "medical", seasonal_reason: "oncología" }, meta));
     expect(medical).toContain("Causa: tratamiento médico en Lugo; acreditada con justificante entregado al arrendador.");
+    expect(medical).toContain("consiente expresamente");
+    expect(s).not.toContain("consiente expresamente");
     expect(medical).not.toContain("oncología");
     expect(medical).toContain("HABITACIÓN COMO VIVIENDA TEMPORAL");
     // «Otra»: lleva el detalle, en pocas palabras.

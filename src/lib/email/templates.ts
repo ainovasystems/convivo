@@ -1,6 +1,7 @@
 /** Plantillas de email transaccional en español. Devuelven asunto, HTML y texto plano. */
 
 import { formatDay } from "@/lib/contracts/deposit-tracking";
+import { COMPANY_LINE } from "@/lib/legal/company";
 
 export function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -26,6 +27,7 @@ ${body}
 <p style="margin:24px 0 0;font-size:13px;color:#57534e">Consejo de seguridad: nunca pagues ni envíes dinero antes de ver la vivienda y firmar un contrato.</p>
 </td></tr></table>
 <p style="font-size:12px;color:#57534e">${escapeHtml(footer)}</p>
+<p style="font-size:12px;color:#57534e">${escapeHtml(COMPANY_LINE)}</p>
 </td></tr></table></body></html>`;
 }
 

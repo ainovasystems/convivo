@@ -46,7 +46,7 @@ export const signUpSchema = z.object({
 });
 
 /** Versión de las condiciones que se acepta al registrarse (cámbiala al modificarlas). */
-export const TERMS_VERSION = "2026-12-31-borrador";
+export const TERMS_VERSION = "2026-12-31-borrador-2";
 
 /**
  * Respuesta ÚNICA del registro, tenga o no ya una cuenta ese email (auditoría

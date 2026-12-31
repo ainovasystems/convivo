@@ -200,7 +200,7 @@ export default async function ProfilePage({ params }: Props) {
           Reseñas recibidas
         </h2>
         <p className="text-sm text-muted">
-          Solo pueden opinar personas que han convivido de verdad, tras una estancia confirmada por ambas partes.
+          Solo pueden opinar personas con una estancia confirmada por ambas partes.
         </p>
         {PROFILE_REVIEW_GROUPS.map((group) => {
           const groupStats = stats.find((s) => s.relationship === group.relationship);

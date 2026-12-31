@@ -2,19 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LegalPage } from "@/components/legal/legal-page";
+import { COMPANY } from "@/lib/legal/company";
 
 export const metadata: Metadata = { title: "Política de privacidad (borrador)", robots: { index: false } };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de privacidad" updated="1 de diciembre de 2026">
+    <LegalPage title="Política de privacidad" updated="31 de diciembre de 2026">
       <section>
         <h2>1. Quién es el responsable</h2>
         <ul>
-          <li>Responsable: [POR COMPLETAR: nombre o razón social]</li>
-          <li>NIF/CIF: [POR COMPLETAR]</li>
-          <li>Domicilio: [POR COMPLETAR]</li>
-          <li>Email de contacto para privacidad: [POR COMPLETAR]</li>
+          <li>Responsable: {COMPANY.name}</li>
+          <li>NIF: {COMPANY.taxId}</li>
+          <li>Domicilio: {COMPANY.address}</li>
+          <li>Email de contacto para privacidad: {COMPANY.email}</li>
           <li>Delegado de protección de datos: [POR COMPLETAR: indicar si se nombra o si no es obligatorio]</li>
         </ul>
       </section>
@@ -34,7 +35,7 @@ export default function PrivacyPage() {
           <li><strong>Conversaciones:</strong> los mensajes que intercambias con otros usuarios.</li>
           <li><strong>Estancias y reseñas:</strong> las fechas de convivencia confirmadas y las reseñas que escribes o recibes.</li>
           <li>
-            <strong>Contratos firmados en Hommie:</strong> tu nombre y apellidos, tu DNI o NIE (solo el número: nunca una foto del
+            <strong>Contratos firmados en Hommie:</strong> tu nombre y apellidos, tu DNI, NIE o pasaporte (solo el número: nunca una foto del
             documento), tu domicilio a efectos de notificaciones, tu email y tu firma electrónica (el nombre que tecleas, la fecha y
             la hora, y la huella del texto firmado). Los escribe cada parte y solo los ve la otra parte de ese contrato. Entran en el
             texto que se firma.
@@ -48,6 +49,22 @@ export default function PrivacyPage() {
             datos en claro) de la conexión desde la que se pidió.
           </li>
           <li>
+            <strong>Si hay varios inquilinos:</strong> los mismos datos de cada uno. Los ven las demás partes de ese contrato.
+          </li>
+          <li>
+            <strong>Pagos (solo quien arrienda):</strong> la marca y los cuatro últimos números de la tarjeta, los importes y el
+            estado de cada cargo.
+          </li>
+          <li>
+            <strong>Cómo llegaste:</strong> si te registras desde un enlace de invitación o de una campaña, anotamos cuál.
+          </li>
+          <li>
+            <strong>Suspensiones:</strong> si suspendemos tu cuenta, el motivo, las fechas y quién lo decidió.
+          </li>
+          <li>
+            <strong>Aceptación de las condiciones:</strong> qué versión aceptaste y cuándo.
+          </li>
+          <li>
             <strong>App móvil:</strong> si aceptas recibir avisos, un identificador de tu móvil (lo da el servicio de avisos de
             Expo) y si es iPhone o Android. Se borra al cerrar sesión o al borrar la cuenta. No pedimos tu ubicación ni tus
             contactos.
@@ -58,8 +75,10 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Fuera de los contratos <strong>no pedimos el DNI</strong>, y en ningún caso pedimos nacionalidad, origen, religión, datos de
-          salud ni otras categorías especiales de datos. Te pedimos que no los incluyas en tus textos: no escribas sobre la salud, la religión, el origen
+          Fuera de los contratos <strong>no pedimos el DNI</strong>, y no pedimos nacionalidad, origen ni religión. El único dato
+          relacionado con la salud que puede aparecer es que un alquiler temporal se hace <strong>por un tratamiento médico</strong>,
+          si las partes eligen esa causa: figura en el contrato, sin diagnóstico ni documentos, y la parte arrendataria lo
+          consiente expresamente al firmarlo (art. 9.2.a RGPD). Te pedimos que no los incluyas en tus textos: no escribas sobre la salud, la religión, el origen
           racial o étnico, la orientación o la vida sexual, la ideología política o sindical ni los antecedentes penales de
           nadie. Si un contenido publicado incluye datos personales de terceros, en especial sensibles, podemos ocultarlo o
           retirarlo, y cualquier persona puede pedirlo desde el{" "}
@@ -109,6 +128,18 @@ export default function PrivacyPage() {
                 cuentan)
               </td>
               <td>Obligación legal (Reglamento de Servicios Digitales, arts. 16 y 17)</td>
+            </tr>
+            <tr>
+              <td>Cobrar la tarifa a quien arrienda y llevar la contabilidad</td>
+              <td>Ejecución del contrato y obligación legal</td>
+            </tr>
+            <tr>
+              <td>Saber por qué vía llegan las personas usuarias</td>
+              <td>Interés legítimo</td>
+            </tr>
+            <tr>
+              <td>Suspender cuentas que incumplen y guardar el motivo</td>
+              <td>Interés legítimo y obligación legal (Reglamento de Servicios Digitales)</td>
             </tr>
             <tr>
               <td>Moderación de denuncias y cumplimiento de obligaciones legales</td>
@@ -166,6 +197,11 @@ export default function PrivacyPage() {
           </li>
           <li>Huellas de seguridad de los intentos de acceso: se eliminan a partir de las 24 horas.</li>
           <li>
+            Contratos cancelados sin firmar: los datos de las partes se borran al cancelar y el texto, a los 30 días.
+          </li>
+          <li>Aceptación de las condiciones y suspensiones: mientras puedan reclamarse responsabilidades.</li>
+          <li>Cargos y facturas: los años que exigen las normas fiscales y mercantiles (hasta 6).</li>
+          <li>
             Tras borrar una cuenta: una huella cifrada del email y de la conexión durante 2 años, para que nadie pueda escapar de
             sus reseñas creando una cuenta nueva. Si vuelves con el mismo email, recuperas tu historial (interés legítimo:
             prevención del fraude).
@@ -202,8 +238,8 @@ export default function PrivacyPage() {
         <h2>7. Cookies</h2>
         <p>
           Solo usamos <strong>cookies técnicas imprescindibles</strong>: las de inicio de sesión (empiezan por{" "}
-          <code>sb-</code>), que sirven para recordar que has entrado. No usamos cookies de analítica, publicidad ni de
-          terceros, así que no te mostramos un aviso de cookies. Si eso cambia, te pediremos permiso antes.
+          <code>sb-</code>), que sirven para recordar que has entrado, y <code>hommie_zona</code>, que recuerda durante un año la
+          comunidad autónoma que eliges. No usamos cookies de analítica, publicidad ni de terceros, así que no te mostramos un aviso de cookies. Si eso cambia, te pediremos permiso antes.
         </p>
       </section>
 

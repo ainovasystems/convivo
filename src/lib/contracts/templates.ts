@@ -252,7 +252,15 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
       ? [
           {
             heading: "Anexo I. Causa del arrendamiento temporal",
-            paragraphs: [causeAnnexLine(t, meta.city)],
+            paragraphs: [
+              causeAnnexLine(t, meta.city),
+              // Dato de salud (RGPD art. 9.2.a): consentimiento expreso que queda firmado.
+              ...(t.seasonal_cause === "medical"
+                ? [
+                    "La parte arrendataria consiente expresamente que conste en este contrato, y que Hommie trate para prepararlo, firmarlo y conservarlo, que la causa del arrendamiento es un tratamiento médico. No se indica ningún diagnóstico ni se entrega a Hommie ningún documento médico.",
+                  ]
+                : []),
+            ],
           },
         ]
       : []),

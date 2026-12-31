@@ -206,7 +206,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
               Reseñas que sí te puedes creer
             </h2>
             <p className="mt-2 max-w-2xl text-foreground/80">
-              Solo puede opinar quien ha vivido de verdad en la casa, con la estancia confirmada por ambas partes. Las
+              Solo puede opinar quien tiene una estancia confirmada por ambas partes, y en la nota solo cuentan las de
+              contratos firmados en Hommie. Las
               reseñas son a doble ciego: nadie ve la del otro hasta que los dos han opinado. Sin venganzas ni favores.
             </p>
             <p className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand">
