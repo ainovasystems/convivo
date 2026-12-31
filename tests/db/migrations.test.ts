@@ -17,6 +17,7 @@ describe("migraciones", () => {
       "billing_prices",
       "billing_regions",
       "blocks",
+      "contract_cosigners",
       "contract_deposit_events",
       "contract_deposits",
       "contract_end_notices",

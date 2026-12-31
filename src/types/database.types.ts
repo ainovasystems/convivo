@@ -257,6 +257,58 @@ export type Database = {
           },
         ];
       };
+      contract_cosigners: {
+        Row: {
+          address: string | null;
+          contract_id: string;
+          created_at: string;
+          email: string | null;
+          full_name: string | null;
+          id_number: string | null;
+          id_type: string;
+          signed_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          contract_id: string;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id_number?: string | null;
+          id_type?: string;
+          signed_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          address?: string | null;
+          contract_id?: string;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id_number?: string | null;
+          id_type?: string;
+          signed_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_cosigners_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: false;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contract_cosigners_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       contract_deposit_events: {
         Row: {
           actor_id: string | null;
@@ -2137,6 +2189,7 @@ export type Database = {
         Args: { p_listing_id: string; p_payment_ref: string; p_user_id: string };
         Returns: undefined;
       };
+      add_cosigner: { Args: { p_contract_id: string; p_interest_id: string }; Returns: undefined };
       add_stay_participant: {
         Args: { p_stay_id: string; p_user_id: string };
         Returns: {
@@ -2457,6 +2510,14 @@ export type Database = {
       };
       contracts_purge_run: { Args: Record<PropertyKey, never>; Returns: number };
       conversation_closed: { Args: { p_interest_id: string }; Returns: boolean };
+      cosigner_candidates: {
+        Args: { p_contract_id: string };
+        Returns: {
+          display_name: string;
+          interest_id: string;
+          user_id: string;
+        }[];
+      };
       declare_keys_handover: {
         Args: { p_contract_id: string; p_keys_on: string };
         Returns: {
@@ -2704,6 +2765,7 @@ export type Database = {
         Returns: undefined;
       };
       record_signal: { Args: { p_ip_hash: string; p_ua_hash: string }; Returns: undefined };
+      remove_cosigner: { Args: { p_contract_id: string; p_user_id: string }; Returns: undefined };
       reopen_settlement: {
         Args: { p_settlement_id: string };
         Returns: {
@@ -2803,6 +2865,17 @@ export type Database = {
         }[];
       };
       reviews_that_count: { Args: { p_review_ids: string[] }; Returns: string[] };
+      save_cosigner_details: {
+        Args: {
+          p_address: string;
+          p_contract_id: string;
+          p_email: string;
+          p_full_name: string;
+          p_id_number: string;
+          p_id_type: string;
+        };
+        Returns: undefined;
+      };
       save_move_out: {
         Args: { p_contract_id: string; p_keys_on: string; p_state: string };
         Returns: undefined;
@@ -2934,6 +3007,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      sign_cosigner: {
+        Args: { p_contract_id: string; p_document_hash: string; p_full_name: string };
+        Returns: undefined;
       };
       sign_move_out: {
         Args: { p_contract_id: string; p_document_hash: string; p_full_name: string };

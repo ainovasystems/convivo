@@ -29,7 +29,7 @@ import {
   regimeOf,
   type ContractRegime,
 } from "@/lib/contracts/schema";
-import { contractToText, hasPendingGaps, longDate, renderContract } from "@/lib/contracts/templates";
+import { contractToText, hasPendingGaps, longDate, renderContract, type ContractMeta } from "@/lib/contracts/templates";
 import { formatMoney } from "@/lib/money";
 import { fieldErrors } from "@/lib/validation/profile";
 import { PRIVATE_TEXT_HINT } from "@/lib/moderation/personal-data";
@@ -54,7 +54,7 @@ export function ContractEditor({
   listingKind: "room" | "flat";
   initialKind: string;
   initialTerms: Record<string, unknown>;
-  meta: { city: string | null; landlordId: string; tenantId: string };
+  meta: Pick<ContractMeta, "city" | "landlordId" | "tenantId" | "coTenants">;
   /** Hoy en España (AAAA-MM-DD), calculado en el servidor. */
   today: string;
   /** Mis datos ya guardados (o, si no los hay, el email de mi cuenta para empezar). */

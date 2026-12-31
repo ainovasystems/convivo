@@ -18,7 +18,7 @@ import {
   TEMPLATE_VERSION,
   type ContractKind,
 } from "@/lib/contracts/schema";
-import { buildDraftFromInterest, getContract, getContractParties } from "@/lib/contracts/queries";
+import { buildDraftFromInterest, getContract, getCoTenants, getContractParties } from "@/lib/contracts/queries";
 import { contractToText, hasPendingGaps, renderContract } from "@/lib/contracts/templates";
 import { requestTimestamp, signedContractHash } from "@/lib/contracts/timestamp";
 import { getMailer } from "@/lib/email/mailer";
@@ -172,6 +172,7 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
       tenantId: contract.tenant_id,
       landlord: parties.landlord,
       tenant: parties.tenant,
+      coTenants: await getCoTenants(id),
     }),
   );
   if (hasPendingGaps(text)) return { ok: false, message: "Faltan datos en el contrato: revisa la vista previa." };
@@ -184,6 +185,16 @@ export async function sendContract(id: string, input: unknown): Promise<Contract
   if (error) return { ok: false, message: error.message };
 
   const url = `${await getSiteUrl()}/contratos/${id}`;
+  for (const k of await getCoTenants(id)) {
+    await emailUser(k.userId, () =>
+      contractToSignEmail({
+        name: k.displayName,
+        landlordName: contract.landlord?.display_name ?? "",
+        listingTitle: contract.listing?.title ?? "el anuncio",
+        url,
+      }),
+    );
+  }
   await emailUser(contract.tenant_id, () =>
     contractToSignEmail({
       name: contract.tenant?.display_name ?? "",
@@ -288,4 +299,53 @@ export async function cancelContract(id: string): Promise<ContractResult> {
   const { error } = await supabase.rpc("cancel_contract", { p_contract_id: id });
   if (error) return { ok: false, message: error.message };
   return { ok: true, message: "Contrato cancelado." };
+}
+
+/** Piso entero: el casero añade o quita inquilinos entre las personas a las que aceptó. */
+export async function addCoTenant(contractId: string, interestId: string): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success || !uuid.safeParse(interestId).success) return { ok: false, message: "Datos no válidos." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_cosigner", { p_contract_id: contractId, p_interest_id: interestId });
+  return error ? { ok: false, message: error.message } : { ok: true, message: "Añadido. Tiene que escribir sus datos en este contrato." };
+}
+
+export async function removeCoTenant(contractId: string, userId: string): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success || !uuid.safeParse(userId).success) return { ok: false, message: "Datos no válidos." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_cosigner", { p_contract_id: contractId, p_user_id: userId });
+  return error ? { ok: false, message: error.message } : { ok: true };
+}
+
+export async function saveCoTenantDetails(contractId: string, fullName: string, input: unknown): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success) return { ok: false, message: "Contrato no encontrado." };
+  const name = fullName.trim();
+  if (name.length < 3 || name.length > 120) return { ok: false, errors: { full_name: "Escribe tu nombre y apellidos" }, message: "Revisa los campos marcados." };
+  const parsed = partyDetailsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Revisa los campos marcados." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_cosigner_details", {
+    p_contract_id: contractId,
+    p_full_name: name,
+    p_id_type: parsed.data.id_type,
+    p_id_number: parsed.data.id_number,
+    p_address: parsed.data.address,
+    p_email: parsed.data.email,
+  });
+  return error ? { ok: false, message: error.message } : { ok: true, message: "Tus datos están guardados." };
+}
+
+export async function signAsCoTenant(contractId: string, input: { fullName: string; hash: string; accept: boolean; code?: string }): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success) return { ok: false, message: "Contrato no encontrado." };
+  if (!input.accept) return { ok: false, message: "Marca que has leído el contrato y lo aceptas." };
+  const supabase = await createClient();
+  if (input.code !== undefined) {
+    const { data: valid } = await supabase.rpc("verify_signature_code", { p_contract_id: contractId, p_code: input.code.trim() });
+    if (!valid) return { ok: false, errors: { code: "El código no es correcto o ha caducado" }, message: "Revisa el código." };
+  }
+  const { error } = await supabase.rpc("sign_cosigner", {
+    p_contract_id: contractId,
+    p_full_name: input.fullName.slice(0, 200),
+    p_document_hash: input.hash.slice(0, 100),
+  });
+  return error ? { ok: false, message: error.message } : { ok: true };
 }

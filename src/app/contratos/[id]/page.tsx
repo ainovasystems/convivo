@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { ContractFeeCard } from "@/components/billing/contract-fee";
+import { CoTenantDetailsForm, CoTenantsManager } from "@/components/contracts/co-tenants";
 import { ContractEditor } from "@/components/contracts/contract-editor";
 import { PartyDetailsForm } from "@/components/contracts/contract-parties";
 import { ContractSign } from "@/components/contracts/contract-sign";
@@ -22,10 +23,11 @@ import { madridToday } from "@/lib/contracts/deposit-tracking";
 import { pastDates, pastDatesNotice } from "@/lib/stays/past-dates";
 import { STAGE_LABELS, STAGE_SLUGS, INVENTORY_STAGES } from "@/lib/contracts/inventory";
 import { listContractInventories } from "@/lib/contracts/inventory-queries";
-import { getContract, getContractParties } from "@/lib/contracts/queries";
+import { getContract, getContractParties, getCoTenants } from "@/lib/contracts/queries";
 import { CAUSE_PROOF_TENANT_TEXT, CONTRACT_KIND_LABELS, isSeasonalKind, type AnyContractKind } from "@/lib/contracts/schema";
 import { signatureLabel } from "@/lib/contracts/signature";
 import { getSignatureInfo } from "@/lib/contracts/signature-queries";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Contrato", robots: { index: false } };
 
@@ -56,8 +58,16 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
 
   const isLandlord = c.landlord_id === user.id;
   const terms = (c.terms ?? {}) as Record<string, unknown>;
-  const myName = String((isLandlord ? terms.landlord_name : terms.tenant_name) ?? "");
-  const iSigned = Boolean(isLandlord ? c.landlord_signed_at : c.tenant_signed_at);
+  const coTenants = await getCoTenants(c.id);
+  // Inquilino adicional de un piso entero: lee y firma; lo demás lo lleva el principal.
+  const me = c.tenant_id !== user.id && !isLandlord ? coTenants.find((k) => k.userId === user.id) : undefined;
+  const myName = String(me ? (me.fullName ?? "") : ((isLandlord ? terms.landlord_name : terms.tenant_name) ?? ""));
+  const iSigned = Boolean(me ? me.signedAt : isLandlord ? c.landlord_signed_at : c.tenant_signed_at);
+  const coPending = coTenants.filter((k) => !k.signedAt);
+  const candidates =
+    isLandlord && c.status === "draft" && c.kind.startsWith("flat")
+      ? ((await (await createClient()).rpc("cosigner_candidates", { p_contract_id: c.id })).data ?? [])
+      : [];
   const today = madridToday();
   // Fechas pasadas (auditoría 4B): aviso visible antes de firmar.
   const { needsCode, evidence, stamp } = await getSignatureInfo(c.id);
@@ -70,7 +80,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const myDetails = parties[myRole] ?? { id_number: "", address: "", email: user.email ?? "" };
   const seasonal = isSeasonalKind(c.kind);
   const inventories = c.status === "signed" ? await listContractInventories(c.id) : [];
-  const deposit = await (c.status === "signed" ? getDepositView(c, isLandlord) : Promise.resolve(null));
+  const deposit = await (c.status === "signed" && !me ? getDepositView(c, isLandlord) : Promise.resolve(null));
   const entryLocked = inventories.some((i) => i.stage === "entry" && i.locked_at);
   const inventoryStatus = (stage: (typeof INVENTORY_STAGES)[number]) => {
     const inv = inventories.find((i) => i.stage === stage);
@@ -110,18 +120,32 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
         </div>
       ) : null}
       {c.status === "draft" && isLandlord ? <div className="max-w-2xl">{feeCard}</div> : null}
+      {c.status === "draft" && isLandlord && (candidates.length || coTenants.length) ? (
+        <CoTenantsManager
+          contractId={c.id}
+          coTenants={coTenants.map((k) => ({ userId: k.userId, displayName: k.displayName, ready: Boolean(k.fullName && k.details) }))}
+          candidates={candidates.map((x) => ({ interestId: x.interest_id, name: x.display_name }))}
+        />
+      ) : null}
       {c.status === "draft" && isLandlord ? (
         <ContractEditor
           contractId={c.id}
           listingKind={c.kind.startsWith("room") ? "room" : "flat"}
           initialKind={c.kind}
           initialTerms={terms}
-          meta={{ city: c.listing?.city ?? null, landlordId: c.landlord_id, tenantId: c.tenant_id }}
+          meta={{ city: c.listing?.city ?? null, landlordId: c.landlord_id, tenantId: c.tenant_id, coTenants }}
           today={today}
           myDetails={myDetails}
           tenantDetails={parties.tenant}
           tenantName={c.tenant?.display_name ?? "La otra parte"}
         />
+      ) : c.status === "draft" && me ? (
+        <div className="max-w-2xl space-y-4">
+          <p className="rounded-2xl bg-surface p-4 text-muted">
+            {c.landlord?.display_name} está preparando el contrato. Te avisaremos cuando esté listo para firmar.
+          </p>
+          <CoTenantDetailsForm contractId={c.id} initialName={me.fullName ?? ""} initial={me.details ?? { id_number: "", address: "", email: user.email ?? "" }} />
+        </div>
       ) : c.status === "draft" ? (
         <div className="max-w-2xl space-y-4">
           <p className="rounded-2xl bg-surface p-4 text-muted">
@@ -149,7 +173,13 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             {feeCard}
             {lateNotice ? <PastDatesNotice notice={lateNotice} /> : null}
             {c.status === "sent" ? (
-              <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} needsCode={needsCode} />
+              !me && coPending.length ? (
+                <p role="status" className="rounded-2xl bg-surface p-4 text-sm print:hidden">
+                  Antes tienen que firmar: {coPending.map((k) => k.displayName).join(", ")}.
+                </p>
+              ) : (
+                <ContractSign contractId={c.id} hash={c.document_hash ?? ""} expectedName={myName} canSign={!iSigned} needsCode={needsCode} coTenant={Boolean(me)} />
+              )
             ) : null}
             {c.status === "signed" ? (
               <div className="space-y-3 rounded-3xl bg-emerald-50 p-5 text-emerald-950 ring-1 ring-emerald-200 print:hidden">
@@ -158,7 +188,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
                 <PrintButton />
               </div>
             ) : null}
-            {c.status === "signed" ? (
+            {c.status === "signed" && !me ? (
               <section aria-label="Inventario" className="space-y-3 rounded-3xl border border-border p-5 text-sm print:hidden">
                 <h2 className="font-bold">Inventario con fotos</h2>
                 <p className="text-muted">Anotad juntos el estado de la vivienda al entrar y al salir. Sirve para devolver la fianza sin discusiones.</p>
@@ -198,9 +228,14 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
               <p>
                 Parte arrendataria: {c.tenant_signed_at ? `${signatureLabel(c.tenant_signed_name, terms.tenant_name, c.tenant_signature)} · ${dateTime.format(new Date(c.tenant_signed_at))}` : "pendiente"}
               </p>
+              {coTenants.map((k) => (
+                <p key={k.userId}>
+                  Parte arrendataria: {k.signedAt ? `${k.fullName} · ${dateTime.format(new Date(k.signedAt))}` : `${k.fullName ?? k.displayName} · pendiente`}
+                </p>
+              ))}
               {evidence.map((e) =>
                 e.code_verified_at ? (
-                  <p key={e.role} className="text-xs text-muted">
+                  <p key={`${e.role}-${e.email}`} className="text-xs text-muted">
                     Parte {e.role === "landlord" ? "arrendadora" : "arrendataria"}: firmó con el código enviado a {e.email}.
                   </p>
                 ) : null,

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { cancelContract, requestSignatureCode, signContract, type ContractResult } from "@/app/contratos/actions";
+import { cancelContract, requestSignatureCode, signAsCoTenant, signContract, type ContractResult } from "@/app/contratos/actions";
 import { TextField } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/submit-button";
 
@@ -13,12 +13,15 @@ export function ContractSign({
   expectedName,
   canSign,
   needsCode,
+  coTenant = false,
 }: {
   contractId: string;
   hash: string;
   expectedName: string;
   canSign: boolean;
   needsCode: boolean;
+  /** Inquilino adicional de un piso entero. */
+  coTenant?: boolean;
 }) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
@@ -85,7 +88,7 @@ export function ContractSign({
             type="button"
             className={buttonClass}
             disabled={pending}
-            onClick={() => run(() => signContract(contractId, { fullName, hash, accept, code: needsCode ? code : undefined }))}
+            onClick={() => run(() => (coTenant ? signAsCoTenant : signContract)(contractId, { fullName, hash, accept, code: needsCode ? code : undefined }))}
           >
             {pending ? "Firmando…" : "Firmar"}
           </button>
@@ -100,16 +103,18 @@ export function ContractSign({
           {result.message}
         </p>
       ) : null}
-      <button
-        type="button"
-        className="text-sm font-semibold text-red-700 underline"
-        disabled={pending}
-        onClick={() => {
-          if (window.confirm("¿Cancelar este contrato? La otra parte recibirá un aviso.")) run(() => cancelContract(contractId));
-        }}
-      >
-        Cancelar el contrato
-      </button>
+      {coTenant ? null : (
+        <button
+          type="button"
+          className="text-sm font-semibold text-red-700 underline"
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm("¿Cancelar este contrato? La otra parte recibirá un aviso.")) run(() => cancelContract(contractId));
+          }}
+        >
+          Cancelar el contrato
+        </button>
+      )}
     </div>
   );
 }

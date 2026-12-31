@@ -102,3 +102,24 @@ export async function getContractParties(contractId: string): Promise<Record<Par
   };
   return { landlord: pick("landlord"), tenant: pick("tenant") };
 }
+
+/** Inquilinos adicionales de un piso entero (RLS: cada cual ve los suyos; las dos partes, todos). */
+export async function getCoTenants(contractId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("contract_cosigners")
+    .select("user_id, full_name, id_type, id_number, address, email, signed_at, profile:profiles!contract_cosigners_user_id_fkey(display_name)")
+    .eq("contract_id", contractId)
+    .order("created_at");
+  return (data ?? []).map((k) => ({
+    userId: k.user_id,
+    displayName: k.profile?.display_name ?? "Inquilino",
+    fullName: k.full_name,
+    signedAt: k.signed_at,
+    details:
+      k.id_number && k.address && k.email
+        ? { id_type: k.id_type === "passport" ? ("passport" as const) : ("dni_nie" as const), id_number: k.id_number, address: k.address, email: k.email }
+        : null,
+  }));
+}
+export type CoTenant = Awaited<ReturnType<typeof getCoTenants>>[number];

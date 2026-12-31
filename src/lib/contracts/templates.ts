@@ -35,6 +35,8 @@ export type ContractMeta = {
   /** Datos de cada parte (null mientras no los haya escrito). */
   landlord: PartyDetails | null;
   tenant: PartyDetails | null;
+  /** Piso entero: los demás inquilinos (nombre y datos; null mientras no los hayan escrito). */
+  coTenants?: { userId: string; fullName: string | null; details: PartyDetails | null }[];
 };
 
 /** Frase del Anexo I de un temporal (la base de datos comprueba que esté en el texto al enviarlo). */
@@ -172,6 +174,17 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
     ],
   });
 
+  const coTenants = meta.coTenants ?? [];
+  if (coTenants.length) {
+    clauses.push({
+      heading: "Varios arrendatarios",
+      paragraphs: [
+        "La parte arrendataria la forman todas las personas identificadas como tales, que responden solidariamente de las obligaciones del contrato.",
+        `Designan a ${t.tenant_name} para recibir las comunicaciones, confirmar el inventario, declarar la entrega de llaves y recibir la fianza en nombre de todas, sin perjuicio de los acuerdos entre ellas.`,
+      ],
+    });
+  }
+
   const sections: ContractSection[] = [
     { heading: "Aviso", paragraphs: [DRAFT_NOTICE] },
     {
@@ -180,6 +193,7 @@ export function renderContract(kind: ContractKind, t: ContractTerms, meta: Contr
         `En ${place}, en la fecha de la última firma electrónica que figura al final de este documento.`,
         `De una parte, ${partyLine("como PARTE ARRENDADORA", t.landlord_name, meta.landlord, meta.landlordId)}`,
         `De otra parte, ${partyLine("como PARTE ARRENDATARIA", t.tenant_name, meta.tenant, meta.tenantId)}`,
+        ...coTenants.map((k) => `Y ${partyLine("también como PARTE ARRENDATARIA", k.fullName ?? PENDING("el nombre del otro inquilino"), k.details, k.userId)}`),
         "Ambas partes se reconocen capacidad legal suficiente para celebrar este contrato y declaran que los datos que constan en él son ciertos.",
       ],
     },
