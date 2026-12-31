@@ -10,6 +10,7 @@ export async function BillingAdmin() {
   const supabase = await createClient();
   const { data: regions } = await supabase.from("billing_regions").select("code, name, charging_active").order("name");
   const { data: review } = await supabase.rpc("admin_fees_in_review");
+  const { data: channels } = await supabase.rpc("admin_landlord_channels");
   const active = (regions ?? []).filter((r) => r.charging_active).length;
   return (
     <section aria-labelledby="cobros" className="space-y-3">
@@ -36,6 +37,11 @@ export async function BillingAdmin() {
           ))}
         </ul>
       </details>
+      {channels?.length ? (
+        <p className="text-sm text-muted">
+          Propietarios con anuncio, según el enlace por el que llegaron: {channels.map((ch) => `${ch.channel} (${ch.landlords})`).join(", ")}.
+        </p>
+      ) : null}
       {(review ?? []).map((f) => (
         <div key={f.contract_id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border p-3 text-sm">
           <span>

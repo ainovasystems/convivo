@@ -349,3 +349,18 @@ export async function signAsCoTenant(contractId: string, input: { fullName: stri
   });
   return error ? { ok: false, message: error.message } : { ok: true };
 }
+
+/** Quien alquila propone que se busque sustituto; el casero responde. No cambia el contrato. */
+export async function requestSubstitute(contractId: string, leaveOn: string, note: string): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success || !z.iso.date().safeParse(leaveOn).success) return { ok: false, message: "Pon la fecha en la que te irías." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_substitute", { p_contract_id: contractId, p_leave_on: leaveOn, p_note: note.slice(0, 500) });
+  return error ? { ok: false, message: error.message } : { ok: true, message: "Enviado a tu casero." };
+}
+
+export async function answerSubstitute(contractId: string, accept: boolean): Promise<ContractResult> {
+  if (!uuid.safeParse(contractId).success) return { ok: false, message: "Contrato no encontrado." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("answer_substitute", { p_contract_id: contractId, p_accept: accept === true });
+  return error ? { ok: false, message: error.message } : { ok: true };
+}

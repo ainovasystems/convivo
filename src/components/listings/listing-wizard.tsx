@@ -495,6 +495,11 @@ export function ListingWizard({
                   {tri("billsIncluded", "¿Gastos incluidos?")}
                   {tri("furnished", "¿Amueblado?")}
                 </div>
+                {listing.kind === "room" && values.publisherRole !== "tenant" ? (
+                  <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="rooms-sum-notice">
+                    Si alquilas el piso por habitaciones, lo que cobres entre todas no puede superar la renta del piso entero (art. 17.9 LAU). Compruébalo antes de poner el precio.
+                  </p>
+                ) : null}
                 {periodFields("availableFrom")}
               </fieldset>
               <fieldset className="space-y-4">

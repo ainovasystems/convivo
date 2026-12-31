@@ -15,6 +15,7 @@ const OPTIONS = [
   { href: "/mis-estancias", label: "Estancias", hint: "Confirmadas y propuestas" },
   { href: "/contratos", label: "Contratos", hint: "Firmar, inventario y fianza" },
   { href: "/mis-resenas", label: "Reseñas", hint: "Pendientes y escritas" },
+  { href: "/invita-casero", label: "Invita a tu casero", hint: "Para firmar y guardar todo en Hommie" },
 ];
 const ADMIN_OPTION = { href: "/admin", label: "Moderación", hint: "Denuncias y anuncios marcados" };
 

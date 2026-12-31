@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { ContractFeeCard } from "@/components/billing/contract-fee";
 import { CoTenantDetailsForm, CoTenantsManager } from "@/components/contracts/co-tenants";
+import { SubstituteBox } from "@/components/contracts/substitute-box";
 import { ContractEditor } from "@/components/contracts/contract-editor";
 import { PartyDetailsForm } from "@/components/contracts/contract-parties";
 import { ContractSign } from "@/components/contracts/contract-sign";
@@ -64,6 +65,23 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const myName = String(me ? (me.fullName ?? "") : ((isLandlord ? terms.landlord_name : terms.tenant_name) ?? ""));
   const iSigned = Boolean(me ? me.signedAt : isLandlord ? c.landlord_signed_at : c.tenant_signed_at);
   const coPending = coTenants.filter((k) => !k.signedAt);
+  // Temporales encadenados con la misma persona: solo se avisa.
+  const previousSeasonal =
+    isLandlord && c.status === "draft"
+      ? ((
+          await (await createClient())
+            .from("contracts")
+            .select("id", { count: "exact", head: true })
+            .eq("landlord_id", c.landlord_id)
+            .eq("tenant_id", c.tenant_id)
+            .eq("status", "signed")
+            .in("kind", ["flat_seasonal", "room_seasonal"])
+        ).count ?? 0)
+      : 0;
+  const substitute =
+    c.status === "signed" && !me
+      ? (await (await createClient()).from("substitution_requests").select("leave_on, note, status").eq("contract_id", c.id).maybeSingle()).data
+      : null;
   const candidates =
     isLandlord && c.status === "draft" && c.kind.startsWith("flat")
       ? ((await (await createClient()).rpc("cosigner_candidates", { p_contract_id: c.id })).data ?? [])
@@ -120,6 +138,11 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
         </div>
       ) : null}
       {c.status === "draft" && isLandlord ? <div className="max-w-2xl">{feeCard}</div> : null}
+      {previousSeasonal >= 2 ? (
+        <p className="max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="note">
+          Con esta persona ya tienes {previousSeasonal} contratos temporales firmados. Encadenar temporales puede hacer que se consideren vivienda habitual: consúltalo antes de enviar otro.
+        </p>
+      ) : null}
       {c.status === "draft" && isLandlord && (candidates.length || coTenants.length) ? (
         <CoTenantsManager
           contractId={c.id}
@@ -206,6 +229,9 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
                   Acta de salida
                 </Link>
               </section>
+            ) : null}
+            {c.status === "signed" && !me && (!isLandlord || substitute) ? (
+              <SubstituteBox contractId={c.id} isLandlord={isLandlord} request={substitute} listingPath={c.listing ? `/anuncios/${c.listing.id}` : null} />
             ) : null}
             {isLandlord && (c.status === "signed" || c.status === "sent") ? (
               <DepositGuide province={c.listing?.province ?? null} deposit={Number(terms.deposit ?? 0)} kind={c.kind} />

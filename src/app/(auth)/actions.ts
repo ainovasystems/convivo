@@ -31,6 +31,11 @@ function keep(formData: FormData, ...keys: string[]) {
   return Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "").slice(0, 200)]));
 }
 
+function signupChannel(value: FormDataEntryValue | null) {
+  const v = String(value ?? "").toLowerCase();
+  return /^[a-z0-9-]{1,30}$/.test(v) ? v : undefined;
+}
+
 export async function signInWithPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = signInSchema.safeParse({
     email: formData.get("email"),
@@ -180,6 +185,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
         terms_version: TERMS_VERSION,
         terms_accepted_at: new Date().toISOString(),
         adult_declared_at: new Date().toISOString(),
+        // Por qué enlace llegó (sin cookies): solo letras, cifras y guiones.
+        signup_channel: signupChannel(formData.get("canal")),
       },
       emailRedirectTo: `${await getSiteUrl()}/auth/callback?next=${encodeURIComponent("/perfil/editar?bienvenida=1")}`,
     },

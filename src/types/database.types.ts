@@ -2147,6 +2147,52 @@ export type Database = {
           },
         ];
       };
+      substitution_requests: {
+        Row: {
+          answered_at: string | null;
+          contract_id: string;
+          created_at: string;
+          leave_on: string;
+          note: string;
+          requested_by: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          contract_id: string;
+          created_at?: string;
+          leave_on: string;
+          note?: string;
+          requested_by: string;
+          status?: string;
+        };
+        Update: {
+          answered_at?: string | null;
+          contract_id?: string;
+          created_at?: string;
+          leave_on?: string;
+          note?: string;
+          requested_by?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "substitution_requests_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: true;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "substitution_requests_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_signals: {
         Row: {
           first_seen_at: string;
@@ -2219,6 +2265,13 @@ export type Database = {
           landlord_name: string;
         }[];
       };
+      admin_landlord_channels: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          channel: string;
+          landlords: number;
+        }[];
+      };
       admin_lift_suspension: { Args: { p_note: string; p_user_id: string }; Returns: undefined };
       admin_resolve_fee: { Args: { p_charge: boolean; p_contract_id: string }; Returns: undefined };
       admin_resolve_listing_flag: {
@@ -2276,6 +2329,7 @@ export type Database = {
         Args: { p_contract_id: string; p_would_pay: boolean };
         Returns: undefined;
       };
+      answer_substitute: { Args: { p_accept: boolean; p_contract_id: string }; Returns: undefined };
       attach_deposit_receipt: {
         Args: { p_contract_id: string; p_receipt_path: string };
         Returns: {
@@ -2793,6 +2847,10 @@ export type Database = {
         };
       };
       report_no_entry: { Args: { p_contract_id: string }; Returns: undefined };
+      request_substitute: {
+        Args: { p_contract_id: string; p_leave_on: string; p_note?: string };
+        Returns: undefined;
+      };
       respond_deposit_return: {
         Args: { p_contract_id: string; p_received: boolean };
         Returns: {

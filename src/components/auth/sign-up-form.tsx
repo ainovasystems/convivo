@@ -11,7 +11,7 @@ import { initialFormState } from "@/lib/forms";
 import { useClientValidation } from "@/lib/use-client-validation";
 import { SIGN_UP_EXISTING_HINT, signUpSchema } from "@/lib/validation/auth";
 
-export function SignUpForm() {
+export function SignUpForm({ canal }: { canal?: string }) {
   const [state, action] = useActionState(signUp, initialFormState);
   const { clientErrors, onSubmit } = useClientValidation(signUpSchema);
   const errors = { ...state.errors, ...clientErrors };
@@ -38,6 +38,7 @@ export function SignUpForm() {
 
   return (
     <form action={action} onSubmit={onSubmit} noValidate className="space-y-4">
+      {canal ? <input type="hidden" name="canal" value={canal} /> : null}
       <FormAlert state={state} />
       <TextField
         id="displayName"
