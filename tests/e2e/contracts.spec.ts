@@ -12,14 +12,20 @@ const HEIC = "tests/e2e/fixtures/foto-iphone.heic";
  * Copia propia de la habitación de Elviña: al firmar, el anuncio se pausa solo y
  * otras pruebas necesitan que el del seed siga publicado.
  */
-async function ownRoomCopy(suffix: string) {
+async function ownRoomCopy(suffix: string, asFlat = false) {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const seed = LISTING.split("/").pop()!;
   const { data: row } = await admin.from("listings").select("*").eq("id", seed).single().throwOnError();
   const { data: address } = await admin.from("listing_addresses").select("*").eq("listing_id", seed).maybeSingle();
   const { data: copy } = await admin
     .from("listings")
-    .insert({ ...row, id: undefined, title: `Habitación para firmar ${suffix}`, photos: [] })
+    .insert({
+      ...row,
+      id: undefined,
+      title: `Habitación para firmar ${suffix}`,
+      photos: [],
+      ...(asFlat ? { kind: "flat", current_flatmates: null } : {}),
+    })
     .select("id")
     .single()
     .throwOnError();
@@ -423,5 +429,80 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(host.getByRole("button", { name: "Preparar contrato" })).toHaveCount(0);
     // La estancia se puede proponer igualmente desde el chat.
     await expect(host.getByRole("heading", { name: "Estancia", exact: true })).toBeVisible();
+  });
+
+  test("piso entero: el casero añade a otro inquilino, escribe sus datos y firma antes que el principal", async ({ browser }, info) => {
+    test.skip(info.project.name === "movil", "Un navegador basta para el circuito completo.");
+    test.slow();
+    const suffix = Math.random().toString(36).slice(2, 7);
+    const listing = await ownRoomCopy(suffix, true);
+    const lead = await newUser(browser, `Lola ${suffix}`);
+    const second = await newUser(browser, `Saul ${suffix}`);
+    const host = await login(browser, "diego@convivo.test");
+    let leadConversation = "";
+    for (const page of [lead, second]) {
+      await page.goto(listing);
+      await page.getByLabel(/Escribe a Diego/).fill("Hola Diego, queremos alquilar el piso entero entre dos personas.");
+      await page.getByRole("button", { name: "Me interesa" }).click();
+      await expect(page).toHaveURL(/\/mensajes\/[0-9a-f-]{36}$/);
+      leadConversation ||= page.url();
+      await host.goto(page.url());
+      await host.getByRole("button", { name: "Aceptar interés" }).click();
+      await expect(host.getByText(/Interés\s+aceptado/)).toBeVisible();
+    }
+
+    await host.goto(leadConversation);
+    await host.getByRole("button", { name: "Preparar contrato" }).click();
+    await expect(host).toHaveURL(/\/contratos\/[0-9a-f-]{36}$/);
+    const contractUrl = host.url();
+    await host.getByRole("combobox", { name: "Persona" }).selectOption({ label: `Saul ${suffix}` });
+    await host.getByRole("button", { name: "Añadir inquilino" }).click();
+    await expect(host.getByText("faltan sus datos")).toBeVisible();
+
+    await lead.goto(contractUrl);
+    await lead.getByLabel("DNI o NIE").fill("12345678Z");
+    await lead.getByLabel("Domicilio a efectos de notificaciones").fill("Calle Mayor 5, 3º A, 28013 Madrid");
+    await lead.getByRole("button", { name: /Guardar/ }).click();
+    await expect(lead.getByText("Tus datos están guardados.")).toBeVisible();
+    await second.goto(contractUrl);
+    await second.getByLabel("Nombre y apellidos").fill(`Saul ${suffix} Vila Rey`);
+    await second.getByLabel("DNI o NIE").fill("00000000T");
+    await second.getByLabel("Domicilio a efectos de notificaciones").fill("Rúa Nova 8, 2º B, 27001 Lugo");
+    await second.getByRole("button", { name: "Guardar mis datos" }).click();
+    await expect(second.getByText("Tus datos están guardados.")).toBeVisible();
+
+    await host.reload();
+    await host.getByLabel(/Tu nombre y apellidos/).fill("Diego Fernández Castro");
+    await host.getByLabel(/Nombre y apellidos de la parte arrendataria/).fill(`Lola ${suffix} Sanz Gil`);
+    await host.getByLabel("DNI o NIE").fill("87654321X");
+    await host.getByLabel("Domicilio a efectos de notificaciones").fill("Praza Maior 2, 1º, 27001 Lugo");
+    const kind = host.getByLabel("Tipo de contrato");
+    await kind.selectOption({ label: "Vivienda habitual" });
+    await expect(host.getByRole("region", { name: "Vista previa" }).getByText(`Saul ${suffix} Vila Rey`).first()).toBeVisible();
+    await host.getByRole("button", { name: "Enviar para firmar" }).click();
+    await expect(host.getByText(`Antes tienen que firmar: Saul ${suffix}.`)).toBeVisible();
+
+    await second.goto(contractUrl);
+    await second.getByLabel("Escribe tu nombre completo").fill(`Saul ${suffix} Vila Rey`);
+    await second.getByLabel(/He leído el contrato completo/).check();
+    await fillSignatureCode(second);
+    await second.getByRole("button", { name: "Firmar" }).click();
+    await expect(second.getByText("Ya has firmado.", { exact: false })).toBeVisible();
+
+    await lead.goto(contractUrl);
+    await lead.getByLabel("Escribe tu nombre completo").fill(`Lola ${suffix} Sanz Gil`);
+    await lead.getByLabel(/He leído el contrato completo/).check();
+    await fillSignatureCode(lead);
+    await lead.getByRole("button", { name: "Firmar" }).click();
+    await expect(lead.getByText("Ya has firmado.", { exact: false })).toBeVisible();
+    await host.reload();
+    await host.getByLabel("Escribe tu nombre completo").fill("Diego Fernández Castro");
+    await host.getByLabel(/He leído el contrato completo/).check();
+    await fillSignatureCode(host);
+    await host.getByRole("button", { name: "Firmar" }).click();
+    await expect(host.getByText("Firmado por las dos partes.")).toBeVisible();
+    await second.goto(contractUrl);
+    await expect(second.getByText("Firmado por las dos partes.")).toBeVisible();
+    await expect(second.getByRole("link", { name: "Acta de salida" })).toHaveCount(0);
   });
 });
