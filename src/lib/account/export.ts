@@ -12,7 +12,7 @@ import type { Database } from "@/types/database.types";
  */
 export async function buildDataExport(supabase: SupabaseClient<Database>, user: { id: string; email: string | null }) {
   const uid = user.id;
-  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, myContractDetails, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems, suspensions, signatures, fees, card, moveOuts, coTenancy, substitutions] =
+  const [profile, listings, interests, messages, stays, participations, written, received, notifications, blocks, reports, contracts, myContractDetails, inventories, inventoryItems, deposits, depositEvents, settlements, settlementItems, suspensions, signatures, fees, card, moveOuts, coTenancy, substitutions, pushDevices] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("listings").select("*, address:listing_addresses(address_line, floor_door, postal_code), archive:listing_archives(archived_at)").eq("owner_id", uid),
@@ -49,6 +49,7 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
       supabase.from("move_out_records").select("*"),
       supabase.from("contract_cosigners").select("contract_id, full_name, id_type, id_number, address, email, signed_at").eq("user_id", uid),
       supabase.from("substitution_requests").select("*").eq("requested_by", uid),
+      supabase.from("push_devices").select("platform, updated_at").eq("user_id", uid),
     ]);
 
   return {
@@ -85,5 +86,6 @@ export async function buildDataExport(supabase: SupabaseClient<Database>, user: 
     actas_de_salida: moveOuts.data ?? [],
     contratos_como_inquilino_adicional: coTenancy.data ?? [],
     sustitutos_propuestos: substitutions.data ?? [],
+    moviles_con_avisos: pushDevices.data ?? [],
   };
 }

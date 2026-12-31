@@ -1566,6 +1566,28 @@ export type Database = {
           },
         ];
       };
+      push_devices: {
+        Row: {
+          platform: string;
+          token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          platform: string;
+          token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          platform?: string;
+          token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       reports: {
         Row: {
           created_at: string;
@@ -2819,6 +2841,7 @@ export type Database = {
         Returns: undefined;
       };
       record_signal: { Args: { p_ip_hash: string; p_ua_hash: string }; Returns: undefined };
+      register_push_device: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       remove_cosigner: { Args: { p_contract_id: string; p_user_id: string }; Returns: undefined };
       reopen_settlement: {
         Args: { p_settlement_id: string };
@@ -3090,6 +3113,7 @@ export type Database = {
         };
         Returns: string;
       };
+      unregister_push_device: { Args: { p_token: string }; Returns: undefined };
       verify_signature_code: { Args: { p_code: string; p_contract_id: string }; Returns: boolean };
     };
     Enums: {

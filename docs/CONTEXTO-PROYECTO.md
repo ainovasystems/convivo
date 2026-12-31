@@ -12,6 +12,8 @@
 - **Perfiles** con biografía, ciudad, ocupación, edad (mínimo 18), hábitos y reputación.
 - **Lo que nos diferencia: reseñas verificadas.** Solo se reseña tras una **estancia confirmada por las dos partes**, en cuatro direcciones (inquilino → vivienda, inquilino → casero, casero → inquilino y entre compañeros). Doble ciego (no se publican hasta que reseña la otra parte o pasan 14 días) e inmutables.
 
+**App móvil:** hay una app para Google Play y App Store (carpeta `mobile/`) que muestra la web y añade avisos al móvil. Falta publicarla: cuentas de las tiendas, web de producción y pruebas en teléfonos reales (`docs/APP-MOVIL.md`).
+
 ## 2. Estado actual
 
 **31 de diciembre de 2026:** en la rama de desarrollo (aún sin publicar) están las suspensiones, la firma con código, el cobro (apagado), toda España, el acta de salida, el piso con varios firmantes, «proponer sustituto» e «invita a tu casero» (decisiones 114 a 121). Lo de abajo describe la web publicada.

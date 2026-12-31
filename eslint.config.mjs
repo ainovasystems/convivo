@@ -14,6 +14,8 @@ const eslintConfig = [
   {
     ignores: [
       "node_modules/**",
+      // La app móvil tiene sus propias comprobaciones (mobile/package.json).
+      "mobile/**",
       ".next/**",
       "out/**",
       "build/**",

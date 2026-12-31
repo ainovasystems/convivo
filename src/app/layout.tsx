@@ -89,6 +89,7 @@ export default async function RootLayout({
               <Link href="/privacidad" className="inline-block py-2 hover:text-brand">Privacidad</Link>
               <Link href="/terminos" className="inline-block py-2 hover:text-brand">Condiciones</Link>
               <Link href="/denunciar" className="inline-block py-2 hover:text-brand">Denunciar contenido</Link>
+              <Link href="/soporte" className="inline-block py-2 hover:text-brand">Ayuda</Link>
             </nav>
             <p>© {new Date().getFullYear()} Hommie · Hecho en España</p>
           </div>

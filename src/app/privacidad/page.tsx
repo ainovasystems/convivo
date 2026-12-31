@@ -48,6 +48,11 @@ export default function PrivacyPage() {
             datos en claro) de la conexión desde la que se pidió.
           </li>
           <li>
+            <strong>App móvil:</strong> si aceptas recibir avisos, un identificador de tu móvil (lo da el servicio de avisos de
+            Expo) y si es iPhone o Android. Se borra al cerrar sesión o al borrar la cuenta. No pedimos tu ubicación ni tus
+            contactos.
+          </li>
+          <li>
             <strong>Datos técnicos de seguridad:</strong> una huella cifrada (HMAC) de tu dirección IP y de tu navegador. No
             guardamos la IP en claro y no se puede recuperar a partir de la huella.
           </li>
@@ -126,6 +131,10 @@ export default function PrivacyPage() {
           <li>
             <strong>Stripe</strong>: pago de la tarifa de quien arrienda. Los datos de la tarjeta los recoge Stripe; Hommie guarda solo
             la marca y los cuatro últimos números. [POR COMPLETAR: ubicación y garantías de transferencia]
+          </li>
+          <li>
+            <strong>Expo, Apple y Google</strong>: entrega de los avisos al móvil (el identificador del móvil y el texto del
+            aviso, nunca el de un mensaje). [POR COMPLETAR: contrato de encargo y garantías de transferencia]
           </li>
           <li><strong>Resend</strong>: envío de emails. [POR COMPLETAR: ubicación y garantías de transferencia]</li>
           <li>
