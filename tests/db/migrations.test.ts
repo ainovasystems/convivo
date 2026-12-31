@@ -46,6 +46,8 @@ describe("migraciones", () => {
       "review_responses",
       "review_window_notices",
       "reviews",
+      "saved_search_matches",
+      "saved_searches",
       "settlement_items",
       "signature_codes",
       "signature_evidence",

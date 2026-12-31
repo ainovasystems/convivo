@@ -65,6 +65,10 @@ export default function PrivacyPage() {
             <strong>Aceptación de las condiciones:</strong> qué versión aceptaste y cuándo.
           </li>
           <li>
+            <strong>Alertas:</strong> las búsquedas que guardes para que te avisemos. Puedes borrarlas o quitar los emails
+            cuando quieras en «Mis alertas».
+          </li>
+          <li>
             <strong>App móvil:</strong> si aceptas recibir avisos, un identificador de tu móvil (lo da el servicio de avisos de
             Expo) y si es iPhone o Android. Se borra al cerrar sesión o al borrar la cuenta. No pedimos tu ubicación ni tus
             contactos.

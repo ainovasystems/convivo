@@ -499,3 +499,17 @@ export function planWithdrawalEmail(p: { refund: string; url: string }): Rendere
     text: `${paragraphs.map(strip).join("\n\n")}\n\nIr a Mi cuenta: ${p.url}\n\n${COMPANY_LINE}`,
   };
 }
+
+export function searchAlertEmail(p: { listings: { title: string; url: string }[]; manageUrl: string }): Rendered {
+  const paragraphs = [
+    "Hola:",
+    "Ha salido algo que buscas:",
+    ...p.listings.map((l) => `<a href="${escapeHtml(l.url)}">${escapeHtml(l.title)}</a>`),
+    `Para dejar de recibir estos avisos, entra en <a href="${escapeHtml(p.manageUrl)}">Mis alertas</a>.`,
+  ];
+  return {
+    subject: "Ha salido algo que buscas en Hommie",
+    html: layout("Anuncios nuevos para ti", paragraphs, { label: "Ver el anuncio", url: p.listings[0].url }),
+    text: `Ha salido algo que buscas:\n\n${p.listings.map((l) => `${l.title}: ${l.url}`).join("\n")}\n\nGestionar tus alertas: ${p.manageUrl}\n\n${COMPANY_LINE}`,
+  };
+}

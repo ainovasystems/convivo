@@ -563,6 +563,8 @@ Migraciones `20270101000100`–`20270109000100`. Detalle en el SQL y en los test
 
 - **Desistimiento de quien arrienda** (`20270109000400`, textos en `src/lib/billing/consent.ts`): con cobro activo, enviar un contrato exige la casilla (`record_contract_consent`; lo impone la BD) y el botón dice «con obligación de pago»; antes de la firma, «Desistir del contrato aquí» lo cancela. Plan Casero: casilla, 14 días (`withdraw_plan`), devolución = precio − máx(tiempo usado, tarifas de contratos firmados con el plan); la devuelve la app o la tarea diaria.
 
+- **Alertas de búsqueda** (`20270109000500`): «Avísame cuando salga algo así» en `/anuncios` guarda los filtros (`saved_searches`, máx. 10); `/mis-alertas` (en las opciones del perfil) quita emails o borra. Un trigger al activar un anuncio crea el aviso `saved_search_match` (tope 5 al día; el móvil lo recibe por los avisos de siempre); `private.listing_matches` es el **espejo de `applyListingFilters`**: si cambias uno, cambia el otro. Emails: `runSearchAlertEmails()` (service_role) al publicar o reactivar y en la tarea diaria.
+
 ## Decisiones tomadas
 
 1. **Next.js 15.5** (no 16) con middleware clásico (`src/middleware.ts`): es el patrón documentado de `@supabase/ssr` y es estable en Vercel.

@@ -19,6 +19,7 @@ import {
   salvageDraft,
   toListingRow,
 } from "@/lib/listings/schema";
+import { runSearchAlertEmails } from "@/lib/searches/notify";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors } from "@/lib/validation/profile";
 
@@ -159,6 +160,7 @@ export async function publishListing(id: string, input: unknown): Promise<SaveRe
 
   const result = await persist(ctx, parsed.data, "active");
   if (!result.ok) return result;
+  await runSearchAlertEmails();
 
   revalidatePath("/anuncios");
   revalidatePath("/mis-anuncios");
@@ -223,6 +225,7 @@ export async function setListingStatus(id: string, status: ListingStatus): Promi
   }
   const { error } = await ctx.supabase.from("listings").update({ status }).eq("id", id);
   if (error) return { ok: false, message: "No hemos podido cambiar el estado." };
+  if (status === "active") await runSearchAlertEmails();
   revalidatePath("/mis-anuncios");
   revalidatePath("/anuncios");
   revalidatePath(`/anuncios/${id}`);

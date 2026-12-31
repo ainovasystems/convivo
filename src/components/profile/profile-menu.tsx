@@ -12,6 +12,7 @@ const OPTIONS = [
   { href: "/perfil/editar", label: "Editar perfil", hint: "Foto, presentación y hábitos" },
   { href: "/cuenta", label: "Mi cuenta", hint: "Tus datos, personas bloqueadas y borrar la cuenta" },
   { href: "/mis-anuncios", label: "Mis anuncios", hint: "Editar, pausar o cerrar" },
+  { href: "/mis-alertas", label: "Mis alertas", hint: "Avisos de anuncios que encajen" },
   { href: "/mis-estancias", label: "Estancias", hint: "Confirmadas y propuestas" },
   { href: "/contratos", label: "Contratos", hint: "Firmar, inventario y fianza" },
   { href: "/mis-resenas", label: "Reseñas", hint: "Pendientes y escritas" },

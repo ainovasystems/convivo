@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
+import { saveSearch } from "@/app/mis-alertas/actions";
 import { FiltersPanel } from "@/components/listings/filters-form";
 import { ListingCard } from "@/components/listings/listing-card";
 import { Pagination } from "@/components/listings/pagination";
@@ -50,6 +51,12 @@ export default async function ListingsPage({ searchParams }: Props) {
             {total === 1 ? "1 anuncio" : `${total} anuncios`}
           </p>
         </div>
+        <form action={saveSearch}>
+          <input type="hidden" name="query" value={serializeFilters(filters).slice(1)} />
+          <button className="rounded-full border border-brand px-4 py-2 text-sm font-bold text-brand hover:bg-brand-soft">
+            Avísame cuando salga algo así
+          </button>
+        </form>
         {inverted ? (
           <div role="status" data-testid="price-inverted" className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <p>

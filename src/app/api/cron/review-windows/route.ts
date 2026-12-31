@@ -7,6 +7,7 @@ import { reviewWindowEmail } from "@/lib/email/templates";
 import { emailUser } from "@/lib/email/notify";
 import { getSentryDsn, REVIEW_WINDOWS_MONITOR } from "@/lib/monitoring/sentry-options";
 import { formatDate } from "@/lib/reviews/labels";
+import { runSearchAlertEmails } from "@/lib/searches/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -89,6 +90,7 @@ async function runReviewWindows(request: NextRequest) {
   if (purgeError) throw new Error(`contracts_purge_run: ${purgeError.message}`);
 
   const fees = await runFeeCharges();
+  const alerts = await runSearchAlertEmails();
 
-  return NextResponse.json({ sent, deposits, purged, fees });
+  return NextResponse.json({ sent, deposits, purged, fees, alerts });
 }

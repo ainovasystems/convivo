@@ -1937,6 +1937,89 @@ export type Database = {
           },
         ];
       };
+      saved_search_matches: {
+        Row: {
+          created_at: string;
+          emailed_at: string | null;
+          listing_id: string;
+          notified: boolean;
+          search_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          emailed_at?: string | null;
+          listing_id: string;
+          notified?: boolean;
+          search_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          emailed_at?: string | null;
+          listing_id?: string;
+          notified?: boolean;
+          search_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saved_search_matches_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "saved_search_matches_search_id_fkey";
+            columns: ["search_id"];
+            isOneToOne: false;
+            referencedRelation: "saved_searches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "saved_search_matches_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      saved_searches: {
+        Row: {
+          created_at: string;
+          email: boolean;
+          filters: NonNullable<Json>;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email?: boolean;
+          filters: NonNullable<Json>;
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: boolean;
+          filters?: NonNullable<Json>;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saved_searches_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       settlement_items: {
         Row: {
           amount: number;
