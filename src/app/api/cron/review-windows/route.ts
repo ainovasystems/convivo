@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { runFeeCharges } from "@/lib/billing/charges";
+import { forgetDeletedPayments } from "@/lib/billing/forget";
 import { runDepositTimers } from "@/lib/contracts/deposit-timers";
 import { reviewWindowEmail } from "@/lib/email/templates";
 import { emailUser } from "@/lib/email/notify";
@@ -90,7 +91,9 @@ async function runReviewWindows(request: NextRequest) {
   if (purgeError) throw new Error(`contracts_purge_run: ${purgeError.message}`);
 
   const fees = await runFeeCharges();
+  // Tarjetas de cuentas borradas a las que ya no les queda nada por cobrar.
+  const forgotten = await forgetDeletedPayments();
   const alerts = await runSearchAlertEmails();
 
-  return NextResponse.json({ sent, deposits, purged, fees, alerts });
+  return NextResponse.json({ sent, deposits, purged, fees, forgotten, alerts });
 }

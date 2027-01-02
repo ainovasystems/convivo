@@ -1,25 +1,38 @@
+import { isMissing } from "@/lib/billing/customer";
 import { billingConfig, stripeRequest } from "@/lib/billing/provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Antes de borrar una cuenta: borra su cliente en Stripe (con él, la tarjeta), salvo que quede por
- * cobrar un contrato firmado. Un fallo del proveedor no impide borrar la cuenta.
+ * Borra los datos de pago (en Stripe y aquí) de las cuentas ya borradas a las que no les quede
+ * nada por cobrar. Se llama al borrar la cuenta y en la tarea diaria. Devuelve cuántas.
  */
-export async function forgetPaymentCustomer(userId: string) {
-  if (billingConfig().mode !== "stripe") return;
-  try {
-    const admin = createAdminClient();
-    const { data: card } = await admin.from("billing_cards").select("customer_ref").eq("user_id", userId).maybeSingle();
-    if (!card) return;
-    const { count } = await admin
-      .from("contract_fees")
-      .select("contract_id, contracts!inner(status)", { count: "exact", head: true })
-      .eq("landlord_id", userId)
-      .in("status", ["pending", "failed"])
-      .eq("contracts.status", "signed");
-    if (count) return;
-    await stripeRequest(`customers/${encodeURIComponent(card.customer_ref)}`, undefined, undefined, "DELETE");
-  } catch (e) {
-    console.error("[cobros] no se pudo borrar el cliente de pago", e instanceof Error ? e.message : e);
+export async function forgetDeletedPayments(userId?: string): Promise<number> {
+  const { mode } = billingConfig();
+  // Sin proveedor no se puede borrar allí: se conserva la referencia para hacerlo después.
+  if (mode === "off") return 0;
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("billing_forget_due");
+  if (error) throw error;
+  let done = 0;
+  for (const row of data ?? []) {
+    if (userId && row.user_id !== userId) continue;
+    try {
+      if (mode === "stripe" && row.customer_ref && row.customer_ref !== "simulado") {
+        try {
+          // Borrar el cliente borra también su tarjeta.
+          await stripeRequest(`customers/${encodeURIComponent(row.customer_ref)}`, undefined, undefined, "DELETE");
+        } catch (e) {
+          if (!isMissing(e)) throw e;
+        }
+      }
+      for (const table of ["billing_cards", "billing_customers"] as const) {
+        const { error: e } = await admin.from(table).delete().eq("user_id", row.user_id);
+        if (e) throw e;
+      }
+      done++;
+    } catch (e) {
+      console.error("[cobros] no se pudo borrar el cliente de pago", e instanceof Error ? e.message : e);
+    }
   }
+  return done;
 }

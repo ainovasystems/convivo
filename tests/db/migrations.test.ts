@@ -14,6 +14,7 @@ describe("migraciones", () => {
       "auth_attempts",
       "billing_cards",
       "billing_consents",
+      "billing_customers",
       "billing_plans",
       "billing_prices",
       "billing_regions",

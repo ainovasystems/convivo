@@ -165,7 +165,8 @@ export default function PrivacyPage() {
           <li><strong>Vercel</strong>: alojamiento de la web. Funciones en París (UE). [POR COMPLETAR: transferencias internacionales y cláusulas contractuales tipo]</li>
           <li>
             <strong>Stripe</strong>: pago de la tarifa de quien arrienda. Los datos de la tarjeta los recoge Stripe; Hommie guarda solo
-            la marca y los cuatro últimos números. [POR COMPLETAR: ubicación y garantías de transferencia]
+            la marca y los cuatro últimos números. Si borras la cuenta, se elimina tu tarjeta en cuanto no quede ningún cargo pendiente. [POR
+            COMPLETAR: ubicación y garantías de transferencia]
           </li>
           <li>
             <strong>Expo, Apple y Google</strong>: entrega de los avisos al móvil (el identificador del móvil y el texto del

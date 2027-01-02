@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { runPlanRefunds } from "@/lib/billing/charges";
 import { CONSENT_VERSION } from "@/lib/billing/consent";
+import { paymentCustomer } from "@/lib/billing/customer";
 import { billingConfig, stripeRequest } from "@/lib/billing/provider";
 import { formatPrice } from "@/lib/billing/queries";
 import { emailUser } from "@/lib/email/notify";
@@ -41,10 +42,10 @@ export async function saveCard(formData: FormData): Promise<void> {
   }
   if (mode !== "stripe") redirect(`${back}?pago=no`);
   const site = await getSiteUrl();
-  const customer = await stripeRequest("customers", { email: user.email ?? "", "metadata[user_id]": user.id });
+  const customer = await paymentCustomer(user.id, user.email ?? "");
   const session = await stripeRequest("checkout/sessions", {
     mode: "setup",
-    customer: customer.id,
+    customer,
     "payment_method_types[0]": "card",
     "metadata[user_id]": user.id,
     success_url: `${site}${back}?tarjeta=1`,

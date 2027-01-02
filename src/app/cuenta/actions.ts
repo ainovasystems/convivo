@@ -1,11 +1,11 @@
 "use server";
 
-import { forgetPaymentCustomer } from "@/lib/billing/forget";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
+import { forgetDeletedPayments } from "@/lib/billing/forget";
 import type { FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 
@@ -50,10 +50,15 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
     }
   }
 
-  await forgetPaymentCustomer(user.id);
-
   const { error } = await supabase.rpc("delete_my_account", { p_confirm: parsed.data.confirm });
   if (error) return { status: "error", message: "No hemos podido borrar la cuenta. Inténtalo de nuevo." };
+
+  // Con la cuenta ya borrada; si el proveedor falla, lo repite la tarea diaria.
+  try {
+    await forgetDeletedPayments(user.id);
+  } catch (e) {
+    console.error("[cobros] datos de pago pendientes de borrar", e instanceof Error ? e.message : e);
+  }
 
   await supabase.auth.signOut();
   redirect("/?cuenta=borrada");

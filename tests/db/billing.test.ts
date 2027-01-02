@@ -232,4 +232,32 @@ describe("atajos cerrados", () => {
     );
     expect(left.rows[0].n).toBe(0);
   });
+
+  it("la tarjeta de una cuenta borrada se conserva mientras quede un cargo y luego sale para borrarse", async () => {
+    const c = await draft();
+    await saveCard(c.landlord);
+    await db.query("insert into public.billing_customers (user_id, customer_ref) values ($1, 'cus_borrar')", [c.landlord]);
+    await send(c);
+    await signBoth(c);
+    const forgettable = async () =>
+      (await db.query<{ user_id: string; customer_ref: string }>("select * from public.billing_forget_due()")).rows.filter((r) => r.user_id === c.landlord);
+    expect(await forgettable()).toEqual([]); // cuenta activa
+    await db.query("update public.profiles set deleted_at = now() where id = $1", [c.landlord]);
+    expect(await forgettable()).toEqual([]);
+    expect((await db.query("select 1 from public.billing_cards where user_id = $1", [c.landlord])).rows).toHaveLength(1);
+    await result(c.contract, "paid");
+    expect(await forgettable()).toEqual([{ user_id: c.landlord, customer_ref: "cus_borrar" }]);
+  });
+
+  it("declarar otra provincia no evita la tarifa si la dirección es de una comunidad con cobro", async () => {
+    const c = await draft();
+    await db.query("update public.listings set province = 'Madrid' where id = $1", [c.listing]);
+    await expect(send(c)).rejects.toThrow(/Guarda una tarjeta/);
+  });
+
+  it("nadie lee ni escribe los clientes de pago ni la lista de borrado", async () => {
+    const u = await createUser(db, "Curiosa");
+    await expect(as(db, u, (tx) => tx.query("select * from public.billing_customers"))).rejects.toThrow(/permission denied/);
+    await expect(as(db, u, (tx) => tx.query("select * from public.billing_forget_due()"))).rejects.toThrow(/permission denied/);
+  });
 });

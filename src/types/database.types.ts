@@ -192,6 +192,33 @@ export type Database = {
           },
         ];
       };
+      billing_customers: {
+        Row: {
+          created_at: string;
+          customer_ref: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          customer_ref: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_ref?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "billing_customers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       billing_plans: {
         Row: {
           dwelling_key: string;
@@ -2583,6 +2610,13 @@ export type Database = {
         Returns: boolean;
       };
       auth_rate_failed: { Args: { p_email_hash: string; p_ip_hash: string }; Returns: undefined };
+      billing_forget_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          customer_ref: string;
+          user_id: string;
+        }[];
+      };
       cancel_contract: {
         Args: { p_contract_id: string };
         Returns: {
