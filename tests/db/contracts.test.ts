@@ -237,3 +237,46 @@ describe("pasaporte y anuncio pausado al firmar", () => {
     expect(await status()).toBe("active");
   });
 });
+
+describe("tras pausarse el anuncio y avisos de interés y estancia", () => {
+  const sees = async (user: string, listing: string) =>
+    (await as(db, user, (tx) => tx.query("select 1 from public.listings where id = $1", [listing]))).rows.length === 1;
+  const pending = async (user: string, kind: string) =>
+    (
+      await db.query("select 1 from public.notifications where user_id = $1 and kind = $2 and resolved_at is null", [user, kind])
+    ).rows.length;
+
+  it("quien firmó sigue viendo el anuncio pausado; quien no tiene nada que ver, no", async () => {
+    const w = await world();
+    const c = await draft(w);
+    await send(w.host, c.id);
+    await sign(w.guest, c.id, "Bruno Inquilino Pérez");
+    await sign(w.host, c.id, "Ana Casera López");
+    expect(await sees(w.guest, w.listing)).toBe(true);
+    expect(await sees(await createUser(db, "Otra"), w.listing)).toBe(false);
+    // La estancia nace confirmada con la firma: no hay nada que pedir a nadie.
+    expect(await pending(w.guest, "stay_to_confirm")).toBe(0);
+    expect(await pending(w.host, "stay_to_confirm")).toBe(0);
+  });
+
+  it("el interés avisa a quien anuncia hasta que responde, y la aceptación avisa a quien preguntó", async () => {
+    const w = await world();
+    // world() ya lo deja aceptado.
+    expect(await pending(w.host, "interest_received")).toBe(0);
+    expect(await pending(w.guest, "interest_accepted")).toBe(1);
+  });
+
+  it("proponer una estancia avisa a la otra parte hasta que la confirma", async () => {
+    const w = await world();
+    const { rows } = await as(db, w.guest, (tx) =>
+      tx.query<{ id: string }>(
+        "insert into public.stays (listing_id, interest_id, host_id, guest_id, start_date) select listing_id, id, $2, from_user, current_date from public.interests where listing_id = $1 returning id",
+        [w.listing, w.host],
+      ),
+    );
+    expect(await pending(w.host, "stay_to_confirm")).toBe(1);
+    expect(await pending(w.guest, "stay_to_confirm")).toBe(0);
+    await as(db, w.host, (tx) => tx.query("select public.confirm_stay($1)", [rows[0].id]));
+    expect(await pending(w.host, "stay_to_confirm")).toBe(0);
+  });
+});

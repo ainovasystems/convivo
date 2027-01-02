@@ -33,6 +33,8 @@ async function sentContract() {
     (await tx.query<{ id: string }>("insert into public.interests (listing_id, from_user, message) values ($1, $2, $3) returning id", [listing, guest, MSG])).rows[0].id,
   );
   await as(db, host, (tx) => tx.query("update public.interests set status = 'accepted' where id = $1", [interest]));
+  // Estas pruebas cuentan los avisos del contrato, no el de «han aceptado tu interés».
+  await db.query("delete from public.notifications where user_id = $1 and kind = 'interest_accepted'", [guest]);
   const id = await as(db, host, async (tx) =>
     (await tx.query<{ id: string }>(
       "insert into public.contracts (listing_id, interest_id, landlord_id, tenant_id, kind, template_version, terms) values ($1, $2, $3, $4, 'room_habitual', 'v1', $5) returning id",

@@ -188,6 +188,15 @@ export function dateErrors(
  * el paso "Revisión" qué falta exactamente. `newListing`: es un borrador (las
  * fechas pasadas no valen al publicarlo por primera vez).
  */
+/** La fianza es de una mensualidad como máximo: lo demás es garantía adicional y va en el contrato. */
+export const DEPOSIT_TOO_HIGH_MESSAGE =
+  "La fianza es de una mensualidad como máximo. Si vas a pedir una garantía adicional, acuérdala en el contrato, donde va aparte.";
+
+export function depositErrors(kind: (typeof LISTING_KINDS)[number], d: ListingDraft): Record<string, string> {
+  const tooHigh = kind !== "seeking" && d.deposit !== null && d.monthlyRent !== null && d.deposit > d.monthlyRent;
+  return tooHigh ? { deposit: DEPOSIT_TOO_HIGH_MESSAGE } : {};
+}
+
 export function publishErrors(
   kind: (typeof LISTING_KINDS)[number],
   d: ListingDraft,
@@ -207,7 +216,7 @@ export function publishErrors(
     if (!required(d.monthlyRent)) e.monthlyRent = "Indica el precio mensual";
     if (!required(d.availableFrom)) e.availableFrom = "Indica desde cuándo está disponible";
     // Habitual o temporal, particular o profesional, propietario o realquiler (con consentimiento) y causa del temporal.
-    Object.assign(e, declarationErrors(d), legalInfoErrors(d));
+    Object.assign(e, declarationErrors(d), legalInfoErrors(d), depositErrors(kind, d));
   }
   for (const [field, message] of Object.entries(liveTextErrors(d))) addError(e, field, message);
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { PartyDetails, PartyRole } from "@/lib/contracts/parties";
-import { contractTermsSchema, SEASONAL_CAUSES, suggestedKind, type ContractKind, type ContractTerms } from "@/lib/contracts/schema";
+import { contractTermsSchema, SEASONAL_CAUSES, suggestedKind, type ContractKind, type ContractTerms, ENERGY_RATINGS } from "@/lib/contracts/schema";
 import { RULE_KEYS, RULE_LABELS, type RuleKey } from "@/lib/listings/options";
 import { createClient } from "@/lib/supabase/server";
 
@@ -44,7 +44,7 @@ export async function buildDraftFromInterest(interestId: string, landlordId: str
   const supabase = await createClient();
   const { data: interest } = await supabase
     .from("interests")
-    .select("id, status, from_user, listing:listings!interests_listing_id_fkey(id, owner_id, kind, city, province, rental_type, rental_term, seasonal_cause, available_from, available_until, monthly_rent, deposit, bills_included, furnished, rules), guest:profiles!interests_from_user_fkey(display_name)")
+    .select("id, status, from_user, listing:listings!interests_listing_id_fkey(id, owner_id, kind, city, province, rental_type, rental_term, seasonal_cause, available_from, available_until, monthly_rent, deposit, bills_included, furnished, rules, energy_consumption, energy_emissions, reference_index), guest:profiles!interests_from_user_fkey(display_name)")
     .eq("id", interestId)
     .maybeSingle();
   const listing = interest?.listing;
@@ -80,6 +80,10 @@ export async function buildDraftFromInterest(interestId: string, landlordId: str
     // La causa del anuncio temporal (o «Estudios» si es por curso).
     seasonal_cause: listingCause ?? (listing.rental_term === "academic_year" ? "studies" : ""),
     seasonal_reason: "",
+    // Lo que ya se declaró en el anuncio no se vuelve a preguntar.
+    energy_consumption: ENERGY_RATINGS.find((r) => r === listing.energy_consumption),
+    energy_emissions: ENERGY_RATINGS.find((r) => r === listing.energy_emissions),
+    reference_index: listing.reference_index ?? "",
   };
   return { listing, province: listing.province, interestId: interest.id, tenantId: interest.from_user, kind, terms };
 }

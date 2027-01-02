@@ -27,6 +27,8 @@ async function conversation(accepted = true) {
     (await tx.query<{ id: string }>("insert into public.interests (listing_id, from_user, message) values ($1, $2, $3) returning id", [listing, guest, MSG])).rows[0].id,
   );
   if (accepted) await as(db, host, (tx) => tx.query("update public.interests set status = 'accepted' where id = $1", [interest]));
+  // Estas pruebas cuentan otros avisos, no los del interés.
+  await db.query("delete from public.notifications where kind in ('interest_received', 'interest_accepted') and user_id in ($1, $2)", [host, guest]);
   return { host, guest, listing, interest };
 }
 type World = Awaited<ReturnType<typeof conversation>>;

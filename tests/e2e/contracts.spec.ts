@@ -180,7 +180,8 @@ test.describe("contrato firmado en Hommie", () => {
 
     // Auditoría I1: el inquilino se entera por el contador de avisos y llega al contrato desde el aviso.
     await guest.goto("/");
-    await expect(guest.getByTestId("avisos-contador")).toHaveText(/^1/);
+    // Dos: el contrato por firmar y la novedad de que aceptaron su interés (aún sin volver al chat).
+    await expect(guest.getByTestId("avisos-contador")).toHaveText(/^2/);
     await guest.getByRole("link", { name: /^Avisos/ }).first().click();
     await expect(guest).toHaveURL(/\/avisos$/);
     const todo = guest.getByTestId("avisos-pendientes");
@@ -188,7 +189,7 @@ test.describe("contrato firmado en Hommie", () => {
     await todo.getByRole("link", { name: /Tienes un contrato para firmar/ }).click();
     await expect(guest).toHaveURL(contractUrl);
     // Abrirlo no lo da por atendido: sigue contando hasta que firme.
-    await expect(guest.getByTestId("avisos-contador")).toHaveText(/^1/);
+    await expect(guest.getByTestId("avisos-contador")).toHaveText(/^2/);
 
     // El inquilino lo ve desde el chat y firma.
     await guest.goto(conversation);
@@ -336,6 +337,12 @@ test.describe("contrato firmado en Hommie", () => {
     await expect(guest.getByText("Activa", { exact: true })).toBeVisible();
     await guest.goto("/contratos");
     await expect(guest.getByText("Firmado", { exact: true })).toBeVisible();
+
+    // Al firmar, el anuncio se pausa solo: quien lo alquila no pierde la conversación ni el título.
+    await expect(guest.getByText(`Habitación para firmar ${suffix}`)).toBeVisible();
+    await guest.goto(conversation);
+    await expect(guest.getByRole("link", { name: `Habitación para firmar ${suffix}` })).toBeVisible();
+    await expect(guest.getByRole("textbox", { name: /mensaje/i })).toBeVisible();
   });
 
   test("contrato temporal (RDL 29/2026): causa sin documento, con justificante entregado al casero", async ({ browser }, info) => {

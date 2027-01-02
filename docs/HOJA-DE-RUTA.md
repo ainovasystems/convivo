@@ -195,3 +195,7 @@ Se mantienen los números; las superadas están en el historial. **Lo más urgen
 
 - **Fase B de pagos** con socio regulado (cobro de rentas o fianzas; el seguro de impago, en duda por el RDL). Antes, preguntas 12, 14 y 15.
 - **App móvil (hecha, ver `docs/APP-MOVIL.md`):** probarla en teléfonos reales, capturas para las fichas, enviarla a las tiendas; después, estudiar un MCP de App Store Connect.
+
+## Prueba de principio a fin (2-ene-2027)
+
+Recorrido en móvil con cuentas inventadas. Arreglado: el inquilino perdía la conversación y el título al firmar (el anuncio se pausa solo); sin aviso en la app al recibir un interés, aceptarlo o proponer una estancia; fianza del anuncio por encima de una mensualidad; el contrato no copiaba el certificado energético; texto del contrato firmado interminable en móvil. Migración `20270122000100`.

@@ -50,7 +50,7 @@ import {
 import { hasTensionedAreas, isTensionedZone } from "@/lib/listings/tensioned-zones";
 import type { SeasonalCause } from "@/lib/contracts/schema";
 import { PERSONAL_DATA_HINT } from "@/lib/moderation/personal-data";
-import { dateErrors, listingDraftSchema, liveTextErrors, publishErrors } from "@/lib/listings/schema";
+import { dateErrors, depositErrors, listingDraftSchema, liveTextErrors, publishErrors } from "@/lib/listings/schema";
 import { fieldErrors } from "@/lib/validation/profile";
 
 /** Valores del formulario tal como los escribe el usuario (texto). */
@@ -189,7 +189,11 @@ export function ListingWizard({
   // Se marcan mientras se escribe, a la vez y en su campo: requisitos
   // discriminatorios, datos personales y fechas que no encajan. El resto de lo
   // que falta para publicar se enseña en el paso Revisión.
-  const live = parsed.success ? { ...liveTextErrors(parsed.data), ...dateErrors(listing.kind, parsed.data, { newListing: isDraft }) } : {};
+  const live = parsed.success ? {
+        ...liveTextErrors(parsed.data),
+        ...dateErrors(listing.kind, parsed.data, { newListing: isDraft }),
+        ...depositErrors(listing.kind, parsed.data),
+      } : {};
   const errors = { ...serverErrors, ...live, ...fieldErrs };
 
   const set = useCallback(<K extends keyof WizardValues>(key: K, value: WizardValues[K]) => {

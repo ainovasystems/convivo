@@ -121,7 +121,7 @@ test.describe("chat: denunciar y bloquear (menor 17)", () => {
     await expect(host.getByLabel("Escribe un mensaje")).toHaveCount(0);
     await expect(host.getByTestId("blocked-by-me")).toHaveCount(0);
     await expect(host.getByText(/bloquead/i)).toHaveCount(0);
-    const notified = await admin.from("notifications").select("id").eq("user_id", DIEGO).like("body", `%${tag}%`);
+    const notified = await admin.from("notifications").select("id").eq("user_id", DIEGO).neq("kind", "interest_received").like("body", `%${tag}%`);
     expect(notified.data ?? []).toHaveLength(0);
 
     // --- Quien bloquea lo ve en su cuenta y lo deshace: la conversación vuelve a abrirse.
