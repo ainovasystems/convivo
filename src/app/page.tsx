@@ -66,7 +66,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </p>
       ) : (
         <div className="mx-auto max-w-6xl px-4 py-6">
-          <RegionPicker />
+          <RegionPicker compact />
         </div>
       )}
       {/* HERO */}
